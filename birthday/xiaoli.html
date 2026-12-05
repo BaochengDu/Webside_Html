@@ -334,8 +334,11 @@ body{
     <div class="cd-cell"><span class="cd-num" id="cdS">00</span><span class="cd-lab">秒</span></div>
   </div>
   <p class="cd-tip" id="cdTip" style="display:none;">这封信还封着<br>时间到了，它自己会开</p>
+  <p class="cd-tip" id="localClock" style="display:none;font-size:10px;opacity:.55;margin-top:14px;">本机时间 --:--:--</p>
 
   <button id="enter" style="display:none;">轻 触 开 启</button>
+
+  <p style="position:absolute;bottom:16px;left:0;right:0;text-align:center;font-family:var(--sans);font-size:9px;letter-spacing:.2em;color:rgba(185,148,162,.45);">BUILD 0612</p>
 </div>
 
 <canvas id="petals"></canvas>
@@ -551,93 +554,14 @@ body{
   "use strict";
 
   /* =========================================================
-     一、时间锁：未到 OPEN_TIME 只显示倒计时，不出现开启按钮
+     一、时间锁
+     倒计时的显示与跳动，全部放在文件最底部那段独立脚本里。
+     这样做的好处：即使下面任何一段业务代码报错，也拖不住倒计时。
+     这里只保留开门后要做的事。
      ========================================================= */
-  /* 2026-12-06 00:00 (UTC+8)。用时间戳构造，避开部分浏览器
-     对 "2026-12-06T00:00:00+08:00" 字符串解析不一致的问题 */
-  var OPEN_TIME = Date.UTC(2026, 11, 6, 16, 0, 0);
-
-  /* 想预览倒计时效果，可在链接后加 ?open=2026-12-25T00:00:00 */
-  try{
-    var q = new URLSearchParams(location.search);
-    if(q.get('open')){
-      var t = new Date(q.get('open')).getTime();
-      if(!isNaN(t)) OPEN_TIME = t;
-    }
-  }catch(e){}
-
   var gate     = document.getElementById('gate');
   var enterBtn = document.getElementById('enter');
-  var cdBox    = document.getElementById('countdown');
-  var cdTip    = document.getElementById('cdTip');
-  var gateSub  = document.getElementById('gateSub');
   var dotsWrap = document.getElementById('dots');
-  var cdD = document.getElementById('cdD'),
-      cdH = document.getElementById('cdH'),
-      cdM = document.getElementById('cdM'),
-      cdS = document.getElementById('cdS');
-  var unlocked = false;
-  var cdTimer  = null;
-
-  function pad(n){ return (n < 10 ? '0' : '') + n; }
-
-  var lastShown = -1;
-
-  /* 每次都用 Date.now() 现算，不做累加，所以不会越走越偏 */
-  function paintCountdown(){
-    var left = OPEN_TIME - Date.now();
-    if(left <= 0){ unlockAndShow(); return; }
-
-    var total = Math.floor(left / 1000);
-    if(total === lastShown) return;
-    lastShown = total;
-
-    var s = total;
-    var d = Math.floor(s / 86400); s -= d * 86400;
-    var h = Math.floor(s / 3600);  s -= h * 3600;
-    var m = Math.floor(s / 60);    s -= m * 60;
-
-    cdD.textContent = pad(d);
-    cdH.textContent = pad(h);
-    cdM.textContent = pad(m);
-    cdS.textContent = pad(s);
-
-    /* 秒数跳一下，肉眼能确认它在走 */
-    cdS.classList.remove('tick');
-    void cdS.offsetWidth;
-    cdS.classList.add('tick');
-  }
-
-  function startCountdownLoop(){
-    if(cdTimer){ clearInterval(cdTimer); cdTimer = null; }
-    paintCountdown();
-    cdTimer = setInterval(paintCountdown, 200);
-  }
-
-  function initGate(){
-    if(Date.now() >= OPEN_TIME){
-      /* 时间已到：出现「轻触开启」，仍需自己点开 */
-      unlocked = true;
-      gateSub.textContent = '一封写在这个冬天的信';
-      enterBtn.style.display = 'inline-block';
-    } else {
-      cdBox.style.display = 'flex';
-      cdTip.style.display = 'block';
-      gateSub.textContent = '这封信还没到时间';
-      lastShown = -1;
-      startCountdownLoop();
-    }
-  }
-
-  /* 倒计时归零 → 出现开启按钮 */
-  function unlockAndShow(){
-    if(cdTimer){ clearInterval(cdTimer); cdTimer = null; }
-    unlocked = true;
-    cdBox.style.display = 'none';
-    cdTip.style.display = 'none';
-    gateSub.textContent = '一封写在这个冬天的信';
-    enterBtn.style.display = 'inline-block';
-  }
 
   function dismissGate(){
     gate.classList.add('gone');
@@ -646,12 +570,13 @@ body{
     startMusic();
   }
 
-  /* 从后台切回来时立刻对齐，不用等下一拍 */
-  document.addEventListener('visibilitychange', function(){
-    if(!document.hidden && cdTimer){ lastShown = -1; paintCountdown(); }
+  /* 底部脚本在「轻触开启」被点击后会广播这个事件 */
+  window.addEventListener('gate:open', function(){
+    var r = enterBtn.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 80);
+    dismissGate();
   });
 
-  initGate();
 
   /* =========================================================
      二、翻页卡片
@@ -959,13 +884,6 @@ body{
   /* =========================================================
      五、开启
      ========================================================= */
-  enterBtn.addEventListener('click', function(){
-    if(!unlocked) return;
-    var r = enterBtn.getBoundingClientRect();
-    burst(r.left + r.width/2, r.top + r.height/2, 80);
-    dismissGate();
-  });
-
   /* =========================================================
      六、照片轮播
      ========================================================= */
@@ -1124,6 +1042,121 @@ body{
 
 })();
 </script>
+<script>
+/* =========================================================
+   时间锁 + 动态倒计时（独立脚本）
+   单独一个 script 标签，和主逻辑完全隔离：
+   上面任何一段代码报错，都不会影响这里的时间和跳秒。
+   ========================================================= */
+(function(){
+  "use strict";
+
+  /* ▼▼▼ 只改这一行：北京时间 [年, 月, 日, 时, 分] ▼▼▼ */
+  var OPEN_AT = [2026, 12, 7, 0, 0];
+  /* ▲▲▲ 改成你想要的解锁时间 ▲▲▲ */
+
+  /* 转成时间戳。小时减 8 是「北京时间 → UTC」，
+     减成负数也没关系，会自动往前推一天 */
+  var OPEN_TIME = Date.UTC(
+    OPEN_AT[0], OPEN_AT[1] - 1, OPEN_AT[2],
+    OPEN_AT[3] - 8, OPEN_AT[4], 0
+  );
+
+  /* 预览倒计时：链接后加 ?open=2026-12-25T00:00:00 */
+  try{
+    var q = new URLSearchParams(location.search);
+    if(q.get('open')){
+      var t0 = new Date(q.get('open')).getTime();
+      if(!isNaN(t0)) OPEN_TIME = t0;
+    }
+  }catch(e){}
+
+  var gate    = document.getElementById('gate');
+  var cdBox   = document.getElementById('countdown');
+  var cdTip   = document.getElementById('cdTip');
+  var cdClock = document.getElementById('localClock');
+  var enterBtn= document.getElementById('enter');
+  var gateSub = document.getElementById('gateSub');
+  var elD = document.getElementById('cdD');
+  var elH = document.getElementById('cdH');
+  var elM = document.getElementById('cdM');
+  var elS = document.getElementById('cdS');
+
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+
+  var stopped = false;
+
+  function tick(){
+    if(stopped) return;
+
+    var now  = new Date();
+    var left = OPEN_TIME - now.getTime();
+
+    /* 本机时钟：这行走、倒计时不走，说明是时间本身的问题，不是脚本 */
+    if(cdClock){
+      cdClock.textContent = '本机时间 ' +
+        p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds());
+    }
+
+    if(left <= 0){ finish(); return; }
+
+    var s = Math.floor(left / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600);  s -= h * 3600;
+    var m = Math.floor(s / 60);    s -= m * 60;
+
+    elD.textContent = p2(d);
+    elH.textContent = p2(h);
+    elM.textContent = p2(m);
+    elS.textContent = p2(s);
+  }
+
+  /* 用 setTimeout 递归，比 setInterval 更稳：每次排完才执行下一次，
+     不会被浏览器合并或堆积 */
+  function loop(){
+    if(stopped) return;
+    try{ tick(); }catch(e){}
+    setTimeout(loop, 250);
+  }
+
+  function startLock(){
+    if(Date.now() >= OPEN_TIME){ finish(); return; }
+
+    cdBox.style.display   = 'flex';
+    cdTip.style.display   = 'block';
+    if(cdClock) cdClock.style.display = 'block';
+    gateSub.textContent = '这封信还没到时间';
+
+    tick();      /* 先画一次，避免空白 */
+    loop();      /* 再进入循环 */
+  }
+
+  function finish(){
+    stopped = true;
+    cdBox.style.display = 'none';
+    cdTip.style.display = 'none';
+    if(cdClock) cdClock.style.display = 'none';
+    gateSub.textContent = '一封写在这个冬天的信';
+    enterBtn.style.display = 'inline-block';
+  }
+
+  /* 点开门：交给上面主逻辑处理音乐和花瓣 */
+  enterBtn.addEventListener('click', function(){
+    if(stopped === false){ return; }   /* 还没解锁不响应 */
+    window.dispatchEvent(new CustomEvent('gate:open'));
+  });
+
+  /* 从后台切回来立刻对齐一次 */
+  document.addEventListener('visibilitychange', function(){
+    if(!document.hidden && !stopped){ try{ tick(); }catch(e){} }
+  });
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', startLock);
+  } else {
+    startLock();
+  }
+})();
+</script>
 </body>
 </html>
-<!-- （注：内容由AI生成） -->
