@@ -221,6 +221,18 @@ body{
   pointer-events:none;transition:opacity .35s ease;
 }
 .vplaceholder.hide{opacity:0;}
+.vplay{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#c2688a;
+  font-size:15px;line-height:1;padding-left:4px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.28);
+  transition:opacity .3s ease,transform .2s ease;
+}
+.vplay:active{transform:translate(-50%,-50%) scale(.9);}
+.vplay.hide{opacity:0;pointer-events:none;}
+.vplay.off{opacity:.3;pointer-events:none;}
 .vthumbs{display:flex;gap:9px;margin-top:16px;}
 .vthumb{
   width:30px;height:30px;border-radius:50%;cursor:pointer;
@@ -334,7 +346,7 @@ body{
     <div class="cd-cell"><span class="cd-num" id="cdS">00</span><span class="cd-lab">秒</span></div>
   </div>
   <p class="cd-tip" id="cdTip" style="display:none;">这封信还封着<br>时间到了，它自己会开</p>
-  
+  <p class="cd-tip" id="localClock" style="display:none;font-size:10px;opacity:.55;margin-top:14px;">本机时间 --:--:--</p>
 
   <button id="enter" style="display:none;">轻 触 开 启</button>
 
@@ -394,8 +406,9 @@ body{
     <div class="card">
       <div class="video-stage">
         <div class="vframe">
-          <video id="vidPlayer" playsinline webkit-playsinline preload="none"></video>
+          <video id="vidPlayer" playsinline webkit-playsinline webkit-playsinline preload="metadata"></video>
           <div class="vplaceholder" id="vPlaceholder">视频 1 · 待放入</div>
+          <button class="vplay" id="vPlay" aria-label="播放">▶</button>
         </div>
         <div class="vthumbs" id="vThumbs">
           <button class="vthumb on" data-i="0">1</button>
@@ -925,35 +938,44 @@ body{
   /* ↓↓↓ 在这里填视频地址，第 1~4 个对应页面上的 1 2 3 4 ↓↓↓
      可以写相对路径（视频和本 html 放同一目录）：'./video1.mp4'
      也可以写完整链接：'https://你的域名/video1.mp4'            */
-  var VIDEOS =[
+  var VIDEOS = [
     'video1.mp4',   /* 视频 1 */
     'video2.mp4',   /* 视频 2 */
     'video3.mp4',   /* 视频 3 */
     'video4.mp4',   /* 视频 4 */
   ];
 
-  var vidPlayer = document.getElementById('vidPlayer');
+  var vidPlayer    = document.getElementById('vidPlayer');
   var vPlaceholder = document.getElementById('vPlaceholder');
-  var vThumbEls = Array.prototype.slice.call(document.getElementById('vThumbs').children);
-  var vidIdx = 0;
+  var vPlayBtn     = document.getElementById('vPlay');
+  var vThumbEls    = Array.prototype.slice.call(document.getElementById('vThumbs').children);
+
+  function hasSource(){
+    return !!(vidPlayer.currentSrc || vidPlayer.getAttribute('src'));
+  }
 
   function showVideo(i){
-    vidIdx = i;
     vThumbEls.forEach(function(b, k){ b.className = (k === i ? 'vthumb on' : 'vthumb'); });
 
     var src = VIDEOS[i] || '';
-    vidPlayer.pause();
+
+    try{ vidPlayer.pause(); }catch(e){}
     vidPlayer.removeAttribute('src');
-    vidPlayer.load();
+    try{ vidPlayer.load(); }catch(e){}
+
+    vPlayBtn.className = 'vplay off';
+    vPlayBtn.textContent = '▶';
 
     if(!src){
       vPlaceholder.textContent = '视频 ' + (i + 1) + ' · 待放入';
       vPlaceholder.classList.remove('hide');
       return;
     }
-    vPlaceholder.classList.add('hide');
+
+    vPlaceholder.textContent = '载入中…';
+    vPlaceholder.classList.remove('hide');
     vidPlayer.src = src;
-    vidPlayer.load();
+    try{ vidPlayer.load(); }catch(e){}
   }
 
   vThumbEls.forEach(function(btn){
@@ -962,16 +984,55 @@ body{
     });
   });
 
-  /* 视频播放时把背景音乐压低，暂停 / 播完再恢复 */
+  /* 中间圆钮：点一下播放 */
+  vPlayBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(!hasSource()) return;
+    var pr = vidPlayer.play();
+    if(pr && pr.catch) pr.catch(function(){});
+  });
+
+  /* 点画面也能播 / 停 */
+  vidPlayer.addEventListener('click', function(){
+    if(!hasSource()) return;
+    if(vidPlayer.paused){
+      var pr = vidPlayer.play();
+      if(pr && pr.catch) pr.catch(function(){});
+    } else {
+      vidPlayer.pause();
+    }
+  });
+
+  /* 拿到第一帧：收起占位层，点亮播放按钮 */
+  vidPlayer.addEventListener('loadeddata', function(){
+    vPlaceholder.classList.add('hide');
+    vPlayBtn.className = 'vplay';
+  });
+
+  /* 加载失败：直接把原因写在画面上 */
+  vidPlayer.addEventListener('error', function(){
+    vPlaceholder.textContent = '视频加载失败 · 查路径或格式';
+    vPlaceholder.classList.remove('hide');
+    vPlayBtn.className = 'vplay off';
+  });
+
+  /* 播放状态同步 */
   vidPlayer.addEventListener('play', function(){
+    vPlayBtn.className = 'vplay hide';
     if(actx && master) master.gain.setTargetAtTime(0.05, actx.currentTime, 0.3);
   });
   vidPlayer.addEventListener('pause', function(){
+    vPlayBtn.className = 'vplay';
     if(actx && master && musicOn) master.gain.setTargetAtTime(0.85, actx.currentTime, 0.4);
   });
   vidPlayer.addEventListener('ended', function(){
+    vPlayBtn.className = 'vplay';
+    vPlayBtn.textContent = '▶';
     if(actx && master && musicOn) master.gain.setTargetAtTime(0.85, actx.currentTime, 0.4);
   });
+
+  /* 进来先把第 1 个挂上 */
+  showVideo(0);
 
   /* 离开视频页就暂停，避免后台一直放着 */
   setInterval(function(){
