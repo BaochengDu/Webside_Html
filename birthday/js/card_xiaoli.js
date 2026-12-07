@@ -329,85 +329,38 @@ new ResizeObserver(() => {
 }).observe(stickerLayer);
 
 
-let audio;
-let musicTimer;
-let master;
+const bgm = new Audio("bgm.mp3");
+bgm.loop = true;
+bgm.volume = 0.35;
 let soundOn = true;
-let scorePosition = 0;
-const melody = [
-  [60,.65],[64,.65],[67,.65],[71,1.3],[69,.65],[67,.65],[64,1.3],
-  [62,.65],[65,.65],[69,.65],[72,1.3],[71,.65],[67,.65],[65,1.3],
-  [64,.65],[67,.65],[72,.65],[76,1.3],[74,.65],[72,.65],[69,1.3],
-  [67,.65],[64,.65],[62,.65],[60,1.95]
-];
-function tickMusic() {
-  const [midi,duration] = melody[scorePosition];
-  scorePosition = (scorePosition + 1) % melody.length;
-  const time = audio.currentTime;
-  const voice = audio.createOscillator();
-  const envelope = audio.createGain();
-  voice.type = "sine";
-  voice.frequency.value = 440 * 2 ** ((midi-69)/12);
-  envelope.gain.setValueAtTime(.001,time);
-  envelope.gain.exponentialRampToValueAtTime(.23,time+.033);
-  envelope.gain.exponentialRampToValueAtTime(.001,time+duration);
-  voice.connect(envelope).connect(master);
-  voice.start(time);
-  voice.stop(time+duration);
-  musicTimer = setTimeout(tickMusic,duration*1000);
-}
-function renderSound(enabled) {
-  $("sound").setAttribute("aria-pressed", String(enabled));
-  $("sound-label").textContent = enabled ? "音乐开" : "音乐关";
-}
+
 function syncMusic() {
-  if (!audio) return;
-  if (!soundOn || document.hidden || !video.paused || audio.state !== "running") {
-    clearTimeout(musicTimer);
-    musicTimer = undefined;
-    if (audio.state === "running") master.gain.setTargetAtTime(0,audio.currentTime,.045);
+  if (!soundOn || document.hidden || !video.paused) {
+    bgm.pause();
     return;
   }
-  master.gain.setTargetAtTime(.42,audio.currentTime,.045);
-  if (musicTimer === undefined) tickMusic();
+  if (bgm.paused) bgm.play().catch(() => {});
 }
+
 function startMusic() {
-  if (!soundOn || document.hidden) return;
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) {
-    renderSound(false);
-    $("sound-label").textContent = "音乐不可用";
-    $("sound").disabled = true;
-    return;
-  }
-  try {
-    if (!audio) {
-      audio = new Audio();
-      master = audio.createGain();
-      master.gain.value = 0;
-      master.connect(audio.destination);
-      audio.addEventListener("statechange",syncMusic);
-    }
-    if (audio.state === "running") syncMusic();
-    else audio.resume().then(syncMusic, () => {});
-  } catch {
-    renderSound(false);
-    $("sound-label").textContent = "音乐不可用";
-  }
+  syncMusic();
 }
+
 $("sound").addEventListener("click", () => {
   soundOn = !soundOn;
-  renderSound(soundOn);
-  if (soundOn) startMusic();
-  else syncMusic();
+  $("sound").setAttribute("aria-pressed", String(soundOn));
+  $("sound-label").textContent = soundOn ? "音乐开" : "音乐关";
+  syncMusic();
 });
+
 document.addEventListener("click", event => {
-  if (!$("sound").contains(event.target) && audio?.state !== "running") startMusic();
-}, true);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) syncMusic();
-  else startMusic();
+  if (!$("sound").contains(event.target)) syncMusic();
 });
+
+document.addEventListener("visibilitychange", syncMusic);
+
+
+
 
 const video = $("memory-video");
 const videoButtons = [];
