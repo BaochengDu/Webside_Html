@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="avatar-release" content="deepseek-public-domain">
+    <meta name="avatar-release" content="deepseek-public-domain-immediate-message">
     <title>杜岳潼的AI分身</title>
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -480,15 +480,15 @@
             }
             const user = {role: 'user', content: message};
             sending = btnSend.disabled = messageInput.disabled = true;
+            messageInput.value = '';
+            addMessage(message, 'user');
             const loadingId = showLoading();
             try {
                 const history = messageHistory.slice(1).slice(-8);
                 const data = await callBackend('chat', JSON.stringify({messages: [...history, user]}));
                 removeLoading(loadingId);
-                addMessage(message, 'user');
                 addMessage(data.reply, 'ai');
                 messageHistory.push(user, {role: 'assistant', content: data.reply});
-                messageInput.value = '';
             } catch (error) {
                 removeLoading(loadingId);
                 addMessage(error.message || '聊天暂不可用，请重试。', 'ai');
