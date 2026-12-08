@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/avatar.mjs": {
+      "includeFiles": "ai-preset.txt",
+      "maxDuration": 30
+    }
+  }
+}
