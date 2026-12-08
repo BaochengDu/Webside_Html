@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="avatar-release" content="deepseek-public-domain-immediate-message">
+    <meta name="avatar-release" content="baidu-voice-custom-domain">
     <title>杜岳潼的AI分身</title>
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -159,8 +159,9 @@
         <!-- 输入区域 -->
         <div class="border-t border-gray-200 p-4 bg-white sticky bottom-0">
             <div class="flex items-center gap-2">
+                <span id="voiceHint" role="status" class="sr-only"></span>
                 <!-- 语音输入按钮 -->
-                <button id="voiceButton" hidden disabled aria-hidden="true" style="display:none" class="text-gray-500 hover:text-primary transition-colors relative">
+                <button id="voiceButton" type="button" aria-label="开始录音" title="语音转文字：录音会发送给百度识别，最多 20 秒" class="text-gray-500 hover:text-primary transition-colors relative">
                     <i class="fa fa-microphone text-xl"></i>
                     <span id="voiceStatus" class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-500 hidden"></span>
                 </button>
@@ -210,6 +211,7 @@
         const btnSend = document.getElementById('btnSend');
         const voiceButton = document.getElementById('voiceButton');
         const voiceStatus = document.getElementById('voiceStatus');
+        const voiceHint = document.getElementById('voiceHint');
         
         document.addEventListener('DOMContentLoaded', initVoiceRecognition);
 
@@ -234,7 +236,7 @@
                     micStream?.getTracks().forEach(track => track.stop());
                     if (audioContext?.state !== 'closed') audioContext?.close().catch(() => {});
                     console.error('录音启动失败:', error);
-                    addMessage('抱歉，无法访问麦克风，请确保已授予权限。', 'ai');
+                    addMessage(error.name === 'NotAllowedError' ? '请允许这个网站使用麦克风后重试。' : '无法开始录音，请检查麦克风和浏览器权限。', 'ai');
                 } finally {
                     micStarting = false;
                 }
@@ -246,13 +248,10 @@
             // 请求麦克风权限
             const stream = micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
             
-            // 创建音频上下文和媒体录制器
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const source = audioContext.createMediaStreamSource(stream);
-            const destination = audioContext.createMediaStreamDestination();
-            source.connect(destination);
-            
-            mediaRecorder = new MediaRecorder(destination.stream);
+            if (!window.MediaRecorder || !(window.AudioContext || window.webkitAudioContext)) {
+                throw new Error('当前浏览器不支持录音，请用 Chrome、Edge 或 Safari。');
+            }
+            mediaRecorder = new MediaRecorder(stream);
             const chunks = [];
             mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
             mediaRecorder.onstop = () => {
@@ -269,6 +268,8 @@
             
             // 更新UI
             voiceButton.querySelector('i').className = 'fa fa-stop text-xl';
+            voiceButton.setAttribute('aria-label','停止录音');
+            voiceHint.textContent = '正在录音，最长 20 秒。';
             voiceButton.classList.add('text-red-500');
             voiceStatus.classList.remove('hidden');
             voiceStatus.classList.add('animate-pulse-slow');
@@ -278,7 +279,7 @@
                 if (isRecording) {
                     stopRecording();
                 }
-            }, 55000);
+            }, 20000);
         }
         
         // 停止录音
@@ -295,37 +296,30 @@
                 voiceStatus.classList.add('hidden');
                 voiceStatus.classList.remove('animate-pulse-slow');
                 
-                // 添加正在识别的提示
-                addMessage('正在识别语音...', 'ai');
+                voiceButton.setAttribute('aria-label','开始录音');
+                voiceButton.disabled = true;
+                voiceHint.textContent = '正在转写。';
             }
         }
         
         // 语音识别
         async function recognizeVoice(blob) {
             try {
-                // 先移除"正在识别"的提示
-                const messages = messagesContainer.querySelectorAll('.message-bubble');
-                if (messages.length > 0 && messages[messages.length - 1].textContent.includes('正在识别语音...')) {
-                    messages[messages.length - 1].remove();
-                }
-                
                 // 转换音频格式为PCM
                 const arrayBuffer = await blob.arrayBuffer();
                 const audioContext = new (window.AudioContext || window.webkitAudioContext)();
                 const audioBuffer = await audioContext.decodeAudioData(arrayBuffer).finally(() => audioContext.close().catch(() => {}));
                 
                 // 重采样为16000Hz，单声道，16位
-                const resampledBuffer = resampleAudio(audioBuffer, 16000);
+                const resampledBuffer = await resampleAudio(audioBuffer, 16000);
                 const pcmData = convertTo16BitPCM(resampledBuffer);
                 
                 const result = await callBackend('speech', pcmData, 'application/octet-stream');
 
                 if (result.text) {
-                    const text = result.text;
-                    transcribing = false;
-                    // 将识别结果填入输入框并发送
-                    messageInput.value = text;
-                    sendMessage();
+                    messageInput.value = [messageInput.value.trim(), result.text.trim()].filter(Boolean).join(" ");
+                    voiceHint.textContent = "转写完成，可以编辑后发送。";
+                    messageInput.focus();
                 } else {
                     addMessage('抱歉，未能识别到语音，请重试。', 'ai');
                 }
@@ -333,6 +327,7 @@
                 addMessage(error.message || '语音识别失败，请重试。', 'ai');
             } finally {
                 transcribing = false;
+                voiceButton.disabled = false;
             }
         }
 
@@ -348,7 +343,8 @@
             
             // 计算重采样后的长度
             const length = Math.floor(audioBuffer.length * targetSampleRate / sourceSampleRate);
-            const offlineContext = new OfflineAudioContext(1, length, targetSampleRate);
+            const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const offlineContext = new Offline(1, length, targetSampleRate);
             const bufferSource = offlineContext.createBufferSource();
             
             // 合并为单声道
@@ -365,11 +361,7 @@
             bufferSource.connect(offlineContext.destination);
             bufferSource.start(0);
             
-            return new Promise((resolve) => {
-                offlineContext.startRendering().then(resolvedBuffer => {
-                    resolve(resolvedBuffer);
-                });
-            });
+            return offlineContext.startRendering();
         }
         
         // 转换为16位PCM
@@ -499,8 +491,7 @@
         }
 
         async function callBackend(kind, body, contentType = 'application/json') {
-            if (kind !== 'chat') throw new Error('语音暂未开放。');
-            const response = await fetch(API_URL, {
+            const response = await fetch(kind === 'speech' ? '/api/deepseek-avatar-voice' : API_URL, {
                 method: 'POST',
                 headers: {'Content-Type': contentType},
                 body,

@@ -4,6 +4,10 @@
     {
       "source": "/api/deepseek-avatar",
       "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=chat"
+    },
+    {
+      "source": "/api/deepseek-avatar-voice",
+      "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=speech"
     }
   ]
 }
