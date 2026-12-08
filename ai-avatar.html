@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="avatar-release" content="deepseek-public-domain">
     <title>杜岳潼的AI分身</title>
     <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome -->
     <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <!-- 百度语音识别SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/baidu-aip-sdk@4.16.10/dist/browser/index.js"></script>
+    
     <!-- 统一的 Tailwind 配置 -->
     <script>
         tailwind.config = {
@@ -118,7 +118,7 @@
                         </button>
                     </div>
                     <div id="customNameContainer" class="hidden">
-                        <input type="text" id="customNameInput" placeholder="输入自定义昵称" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                        <input type="text" id="customNameInput" maxlength="36" placeholder="输入自定义昵称" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
                     </div>
                 </div>
                 
@@ -160,12 +160,12 @@
         <div class="border-t border-gray-200 p-4 bg-white sticky bottom-0">
             <div class="flex items-center gap-2">
                 <!-- 语音输入按钮 -->
-                <button id="voiceButton" class="text-gray-500 hover:text-primary transition-colors relative">
+                <button id="voiceButton" hidden disabled aria-hidden="true" style="display:none" class="text-gray-500 hover:text-primary transition-colors relative">
                     <i class="fa fa-microphone text-xl"></i>
                     <span id="voiceStatus" class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-500 hidden"></span>
                 </button>
                 <div class="relative flex-1">
-                    <input type="text" id="messageInput" placeholder="输入消息..." 
+                    <input type="text" id="messageInput" maxlength="1500" placeholder="输入消息..." 
                            class="w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
                 </div>
                 <button id="btnSend" class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-opacity-90 transition-colors">
@@ -176,22 +176,18 @@
     </div>
 
     <script>
-        // API配置
-        const API_URL = 'https://api.modelarts-maas.com/v2/chat/completions';
-        const MODEL_NAME = 'deepseek-v3.2';
-        const API_KEY = 'FCT8vD09He_CFw4ptCzpm4ToiJQGj3rGPQx3irGWRYsO0XDzfDCzCNn8vXCSyJUW2o7G41p6pQ8LihpnNjpDtg';
-        
-        // 百度语音识别配置
-        const BAIDU_APP_ID = '7187093';
-        const BAIDU_API_KEY = 'fgF3kVYhDVpwzxaPOiTkdgNk';
-        const BAIDU_SECRET_KEY = 'yjd7eOMLPLOY0Qgy5BZnuIkbnAyUzHF3';
-        
+        const API_URL = '/api/deepseek-avatar';
+        let sending = false;
+        let transcribing = false;
+        let recordingTimer;
+        let micStream;
+        let micStarting = false;
+
         // 全局变量
         let aiName = '杜岳潼'; // 默认使用中文名字
         let aiAvatar = 'image/touxiang.png'; // 默认头像路径
         let avatarShape = 'circle'; // 固定为圆形
         let messageHistory = []; // 存储消息历史，用于多轮对话
-        let aiPreset = ''; // 将从文件加载
         let isRecording = false;
         let recognition;
         let audioContext;
@@ -215,28 +211,8 @@
         const voiceButton = document.getElementById('voiceButton');
         const voiceStatus = document.getElementById('voiceStatus');
         
-        // 初始化：加载AI预设
-        async function loadAiPreset() {
-            try {
-                const response = await fetch('ai-preset.txt');
-                if (!response.ok) {
-                    throw new Error('文件加载失败');
-                }
-                aiPreset = await response.text();
-                console.log('AI预设加载成功');
-            } catch (error) {
-                console.error('加载AI预设失败:', error);
-                // 如果文件加载失败，使用一个简短的默认值
-                aiPreset = '你现在扮演杜岳潼的角色，请以他的身份进行对话。';
-            }
-        }
-        
-        // 页面加载时初始化
-        document.addEventListener('DOMContentLoaded', function() {
-            loadAiPreset();
-            initVoiceRecognition();
-        });
-        
+        document.addEventListener('DOMContentLoaded', initVoiceRecognition);
+
         // 初始化语音识别
         function initVoiceRecognition() {
             // 注册语音按钮事件
@@ -245,16 +221,22 @@
         
         // 切换语音录制状态
         async function toggleVoiceRecording() {
+            if (sending || transcribing || micStarting) return;
             if (isRecording) {
                 // 停止录音
                 stopRecording();
             } else {
                 // 开始录音
                 try {
+                    micStarting = true;
                     await startRecording();
                 } catch (error) {
+                    micStream?.getTracks().forEach(track => track.stop());
+                    if (audioContext?.state !== 'closed') audioContext?.close().catch(() => {});
                     console.error('录音启动失败:', error);
                     addMessage('抱歉，无法访问麦克风，请确保已授予权限。', 'ai');
+                } finally {
+                    micStarting = false;
                 }
             }
         }
@@ -262,7 +244,7 @@
         // 开始录音
         async function startRecording() {
             // 请求麦克风权限
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const stream = micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
             
             // 创建音频上下文和媒体录制器
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -274,7 +256,9 @@
             const chunks = [];
             mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
             mediaRecorder.onstop = () => {
-                audioBlob = new Blob(chunks, { type: 'audio/wav' });
+                audioBlob = new Blob(chunks, {type: mediaRecorder.mimeType || chunks[0]?.type});
+                micStream?.getTracks().forEach(track => track.stop());
+                if (audioContext?.state !== 'closed') audioContext?.close().catch(() => {});
                 // 录音停止后进行语音识别
                 recognizeVoice(audioBlob);
             };
@@ -289,17 +273,19 @@
             voiceStatus.classList.remove('hidden');
             voiceStatus.classList.add('animate-pulse-slow');
             
-            // 5分钟后自动停止录音（防止无限录制）
-            setTimeout(() => {
+            // 短语音接口最多 60 秒；保留余量。
+            recordingTimer = setTimeout(() => {
                 if (isRecording) {
                     stopRecording();
                 }
-            }, 300000);
+            }, 55000);
         }
         
         // 停止录音
         function stopRecording() {
             if (mediaRecorder && isRecording) {
+                clearTimeout(recordingTimer);
+                transcribing = true;
                 mediaRecorder.stop();
                 isRecording = false;
                 
@@ -326,20 +312,17 @@
                 // 转换音频格式为PCM
                 const arrayBuffer = await blob.arrayBuffer();
                 const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer).finally(() => audioContext.close().catch(() => {}));
                 
                 // 重采样为16000Hz，单声道，16位
                 const resampledBuffer = resampleAudio(audioBuffer, 16000);
                 const pcmData = convertTo16BitPCM(resampledBuffer);
                 
-                // 获取百度AccessToken
-                const token = await getBaiduAccessToken();
-                
-                // 调用百度语音识别API
-                const result = await callBaiduASR(pcmData, token);
-                
-                if (result && result.result && result.result.length > 0) {
-                    const text = result.result[0];
+                const result = await callBackend('speech', pcmData, 'application/octet-stream');
+
+                if (result.text) {
+                    const text = result.text;
+                    transcribing = false;
                     // 将识别结果填入输入框并发送
                     messageInput.value = text;
                     sendMessage();
@@ -347,53 +330,12 @@
                     addMessage('抱歉，未能识别到语音，请重试。', 'ai');
                 }
             } catch (error) {
-                console.error('语音识别失败:', error);
-                addMessage('语音识别失败，请重试。', 'ai');
+                addMessage(error.message || '语音识别失败，请重试。', 'ai');
+            } finally {
+                transcribing = false;
             }
         }
-        
-        // 获取百度AccessToken
-        async function getBaiduAccessToken() {
-            const url = `https://aip.baidubce.com/oauth/2.0/token?grant_type=client_credentials&client_id=${BAIDU_API_KEY}&client_secret=${BAIDU_SECRET_KEY}`;
-            
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                }
-            });
-            
-            const data = await response.json();
-            return data.access_token;
-        }
-        
-        // 调用百度语音识别API
-        async function callBaiduASR(pcmData, token) {
-            const url = `https://vop.baidu.com/server_api?dev_pid=1537&cuid=baidu_speech_demo&token=${token}`;
-            
-            // 对PCM数据进行base64编码
-            const base64Data = btoa(String.fromCharCode(...new Uint8Array(pcmData)));
-            
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    format: 'pcm',
-                    rate: 16000,
-                    channel: 1,
-                    cuid: 'baidu_speech_demo',
-                    token: token,
-                    speech: base64Data,
-                    len: pcmData.byteLength
-                })
-            });
-            
-            return await response.json();
-        }
-        
+
         // 音频重采样
         function resampleAudio(audioBuffer, targetSampleRate) {
             const sourceSampleRate = audioBuffer.sampleRate;
@@ -477,7 +419,11 @@
             
             // 更新聊天界面的头像和名字
             chatName.textContent = aiName;
-            chatAvatar.innerHTML = `<img src="${aiAvatar}" alt="${aiName}" class="w-full h-full object-cover">`;
+            const avatar = document.createElement('img');
+            avatar.src = aiAvatar;
+            avatar.alt = aiName;
+            avatar.className = 'w-full h-full object-cover';
+            chatAvatar.replaceChildren(avatar);
             chatAvatar.className = 'w-10 h-10 rounded-full overflow-hidden mr-3'; // 固定为圆形
             
             // 清除消息历史
@@ -505,7 +451,7 @@
         
         // 输入框回车事件
         messageInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.isComposing) {
                 sendMessage();
             }
         });
@@ -524,97 +470,46 @@
             });
         }
         
-        function sendMessage() {
+        async function sendMessage() {
+            if (sending || isRecording || transcribing || micStarting) return;
             const message = messageInput.value.trim();
             if (!message) return;
-            
-            // 添加用户消息
-            addMessage(message, 'user');
-            messageInput.value = '';
-            
-            // 添加到消息历史
-            messageHistory.push({
-                role: 'user',
-                content: message
-            });
-            
-            // 显示加载状态
+            if (message.length > 1500) {
+                addMessage('每条消息最多 1,500 字符。', 'ai');
+                return;
+            }
+            const user = {role: 'user', content: message};
+            sending = btnSend.disabled = messageInput.disabled = true;
             const loadingId = showLoading();
-            
-            // 调用API获取AI回复
-            callApi(message)
-                .then(response => {
-                    // 移除加载状态
-                    removeLoading(loadingId);
-                    
-                    // 添加AI回复
-                    addMessage(response, 'ai');
-                    
-                    // 添加到消息历史
-                    messageHistory.push({
-                        role: 'assistant',
-                        content: response
-                    });
-                })
-                .catch(error => {
-                    // 移除加载状态
-                    removeLoading(loadingId);
-                    
-                    // 显示错误消息
-                    addMessage('抱歉，API调用失败，请稍后再试。', 'ai');
-                    console.error('API调用失败:', error);
-                });
-        }
-        
-        // 调用API获取AI回复
-        async function callApi(message) {
-            // 检查aiPreset是否已加载
-            if (!aiPreset) {
-                console.warn('AI预设尚未加载完成，等待中...');
-                // 等待一小段时间再重试
-                await new Promise(resolve => setTimeout(resolve, 100));
-                if (!aiPreset) {
-                    throw new Error('AI预设加载失败，请刷新页面重试');
-                }
-            }
-            
-            // 构建系统提示，包含AI名字和预设角色信息
-            const systemPrompt = aiPreset;
-            
-            // 构建API请求体
-            const requestBody = {
-                model: MODEL_NAME,
-                messages: [
-                    { role: 'system', content: systemPrompt },
-                    ...messageHistory
-                ],
-                temperature: 0.7,
-                max_tokens: 1024
-            };
-            
             try {
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${API_KEY}`
-                    },
-                    body: JSON.stringify(requestBody)
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`API请求失败: ${response.status} ${response.statusText}`);
-                }
-                
-                const data = await response.json();
-                return data.choices[0].message.content;
+                const history = messageHistory.slice(1).slice(-8);
+                const data = await callBackend('chat', JSON.stringify({messages: [...history, user]}));
+                removeLoading(loadingId);
+                addMessage(message, 'user');
+                addMessage(data.reply, 'ai');
+                messageHistory.push(user, {role: 'assistant', content: data.reply});
+                messageInput.value = '';
             } catch (error) {
-                console.error('API调用错误:', error);
-                throw error;
+                removeLoading(loadingId);
+                addMessage(error.message || '聊天暂不可用，请重试。', 'ai');
+            } finally {
+                sending = btnSend.disabled = messageInput.disabled = false;
+                messageInput.focus();
             }
         }
-        
-        // 显示加载状态
+
+        async function callBackend(kind, body, contentType = 'application/json') {
+            if (kind !== 'chat') throw new Error('语音暂未开放。');
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: {'Content-Type': contentType},
+                body,
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) throw new Error(data?.error || '后端暂不可用。');
+            return data;
+        }
+
         function showLoading() {
             const loadingId = 'loading-' + Date.now();
             const loadingDiv = document.createElement('div');

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/deepseek-avatar",
+      "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=chat"
+    }
+  ]
+}
