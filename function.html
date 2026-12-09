@@ -82,6 +82,11 @@ h1 span{color:var(--purple)}
   .card h2{font-size:1.3rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.soon{grid-column:1/-1;display:flex;align-items:center;gap:14px;min-width:0;padding:13px clamp(13px,3vw,22px);border:1px dashed #a996cd;border-radius:15px;background:#f0eafd;color:var(--ink)}
+.soon-mark{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border:1px solid #c6b5e9;border-radius:10px;background:#fff;color:var(--purple);font-size:1rem}
+.soon h2{font-size:.96rem;line-height:1.25;font-weight:820}
+.soon p{font-size:.77rem;line-height:1.35;color:var(--muted);margin-top:2px}
+.soon-status{margin-left:auto;flex:none;padding:4px 8px;border-radius:999px;background:#e1d5fb;color:#4f347e;font-size:.69rem;font-weight:760;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -107,6 +112,11 @@ h1 span{color:var(--purple)}
       <div class="copy"><span class="label">03 / ARCADE</span><h2>小游戏试玩</h2><p>想放松一下？来玩局小游戏。</p><span class="tag">去玩一局 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 27h36c11 0 17 7 21 22l5 18c2 10-6 16-14 10L67 64H33L20 77C12 83 4 77 6 67l5-18c4-15 10-22 21-22Z" fill="#bca7fa"/><path d="M32 39v18m-9-9h18"/><circle cx="70" cy="43" r="3.7" fill="#ffef97"/><circle cx="79" cy="53" r="3.7" fill="#ffef97"/><path d="M47 52h6m-8-31 6-7 6 7M8 18h13m-6-6v13"/></svg>
     </a>
+    <aside class="soon" aria-labelledby="soon-title">
+      <span class="soon-mark" aria-hidden="true">✦</span>
+      <div><h2 id="soon-title">其他应用</h2><p>新玩意儿还在制作中。</p></div>
+      <span class="soon-status">待开发</span>
+    </aside>
   </div></nav>
 </main>
 <footer class="footer"><div class="wrap footer-row"><span>© 2025–2026 杜岳潼 / Bowen</span><span class="footer-note">BOWEN.EXE ✶</span></div></footer>
