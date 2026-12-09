@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>视频字幕工作台 · BOWEN.EXE</title>
 <link rel="stylesheet" href="subtitle-tools.css?v=2">
-<script type="module" src="subtitle-tools.js?v=6"></script>
+<script type="module" src="subtitle-tools.js?v=7"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=2">
 <script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
@@ -19,10 +19,10 @@
 <label class="upload">选择视频文件<input id="file" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" aria-describedby="filehint"></label><p id="fileinfo">还没有选视频</p>
 <fieldset id="mode">
 <legend>识别方式</legend>
-<label class="choice"><input name="model" type="radio" value="local" checked><span><b id="local-model-label">本地小模型</b><small id="local-model-note">免费 · 视频和录音不上传。首次使用会从模型资源站自动下载约 26 MB 的模型和运行组件，可能慢一些；缓存保留后不必重下。</small></span></label>
-<label class="choice"><input name="model" type="radio" value="baidu"><span><b>百度云端模型</b><small>收费档，试用不扣款。仅在你同意后上传提取出的音频，不上传画面。</small></span></label>
+<label class="choice"><input name="model" type="radio" value="local" checked><span><b id="local-model-label">免费模型</b><small id="local-model-note">在设备上处理，不上传视频或录音。首次使用可能需要下载识别组件，稍等一下。</small></span></label>
+<label class="choice"><input name="model" type="radio" value="baidu"><span><b>付费模型 · 限时试用</b><small>测试期间实付 ¥0。经你确认才发送音频到云端，不发送画面。</small></span></label>
 </fieldset>
-<div id="quote" class="quote" hidden><div id="quote-price"></div><small>参考 <a href="https://ai.baidu.com/support/news?action=detail&amp;id=3292" target="_blank" rel="noopener noreferrer">百度极速版公开按量价</a>，不是未来本站售价。<br><span id="cloud-state"></span></small></div>
+<div id="quote" class="quote" hidden><div id="quote-price"></div><small>估算仅供参考，不是正式售价。<br><span id="cloud-state"></span></small></div>
 <div class="actions"><button id="recognize" class="primary" disabled>生成中文字幕</button><button id="cancel" hidden>取消</button></div>
 <p role="status" id="status" aria-live="polite"></p>
 <progress id="progress" max="1" hidden></progress>
@@ -40,9 +40,9 @@
 <section class="panel editor" aria-labelledby="editor-title">
 <h2 id="editor-title"><span>03</span> 检查、翻译与导出</h2>
 <p>点时间可跳到相应画面。也可以导入等时间轴的中文与译文 SRT，或者直接补录两行文字。</p>
-<div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入译文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>用 DeepSeek 翻译</button></div>
+<div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入译文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>自动翻译</button></div>
 <div class="actions"><label for="target-language">译文语言</label><select id="target-language"><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="fr">法语</option></select></div>
-<small>DeepSeek 只接收字幕文字，不收视频、音频或时间轴。翻译会消耗站主额度，<strong>你实付 ¥0</strong>。也可以手动添加译文。<a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/" target="_blank" rel="noopener noreferrer">API 计费参考</a></small>
+<small>云端翻译只发送字幕文字，不发送视频、音频或时间轴。<strong>测试期间实付 ¥0</strong>，也可手动添加译文。</small>
 <div id="cues"></div>
 <div class="pager"><button id="prev" disabled>上一页</button><span id="pager-info">暂无字幕</span><button id="next" disabled>下一页</button></div>
 <div class="actions"><button id="export-srt" disabled>导出 SRT</button><button id="export-ass" disabled>导出带样式 ASS</button><button class="primary" id="export-video" disabled>导出带字幕视频</button><button id="cancel-export" hidden>取消导出</button></div>
@@ -51,6 +51,6 @@
 </section>
 </main>
 <footer>© BOWEN.EXE · 视频字幕试用版 · <a href="subtitle-third-party.md">组件与数据说明</a></footer>
-<dialog id="cloud-confirm"><form method="dialog"><h2>确认云端试用</h2><p id="dialog-quote"></p><p>只发送普通话音轨至本站后端并转给百度识别，不发送视频画面。百度按其服务规则处理音频。请确认素材可以交给云端处理。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始识别</button></div></form></dialog>
-<dialog id="translation-confirm"><form method="dialog"><h2>确认 DeepSeek 翻译</h2><p id="translation-quote"></p><p>只发送要翻译的字幕文字，不传视频或录音。API 成本是估算，由站主承担。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始翻译</button></div></form></dialog>
+<dialog id="cloud-confirm"><form method="dialog"><h2>确认云端试用</h2><p id="dialog-quote"></p><p>仅将提取的普通话音频交由外部云端识别服务处理，不上传视频画面。请确认素材可以用于云端处理。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始识别</button></div></form></dialog>
+<dialog id="translation-confirm"><form method="dialog"><h2>确认云端翻译</h2><p id="translation-quote"></p><p>仅将要翻译的字幕文字交由外部云端翻译服务，不发送视频或录音。上方金额是使用成本估算，不向你收取。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始翻译</button></div></form></dialog>
 </body></html>
