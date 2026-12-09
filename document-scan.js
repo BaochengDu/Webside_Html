@@ -1,4 +1,4 @@
-import {findEdges,valid,rectify,makePdf} from './scan-engine.js';
+import {findEdges,valid,rectify,makePdf} from './scan-engine.js?v=2';
 const $=s=>document.querySelector(s), canvas=$('#canvas'), ctx=canvas.getContext('2d'), handles=[...document.querySelectorAll('.corner')], pages=[];
 const startup=new URLSearchParams(location.search);
 const preset=startup.get('filter')==='bw'&&startup.get('preview')==='1';

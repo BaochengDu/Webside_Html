@@ -46,6 +46,19 @@ export function findEdges({data,width:w,height:h}){
   return choice;
 }
 const lim=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+// Flat scan palette. Only existing chromatic pixels retain color; the light
+// paper and neutral ink use the same local contrast as the black/white mode.
+const scanInks=[
+  [197,24,44],[207,89,26],[181,138,21],[108,143,30],
+  [32,126,57],[16,126,94],[17,124,139],[31,105,168],
+  [49,76,165],[98,62,152],[145,46,137],[181,44,97],
+];
+function scanInk(r,g,b,gray,background){
+  const high=Math.max(r,g,b), low=Math.min(r,g,b), spread=high-low;
+  if(spread<Math.max(21,high*.15) || (gray>background-8 && spread<44))return null;
+  const hue=high===r?(g-b)/spread:high===g?2+(b-r)/spread:4+(r-g)/spread;
+  return scanInks[(Math.round(hue*2)+12)%12];
+}
 export function rectify(src,p,mode,cap=2400){
   const sw=src.width,sh=src.height,d=src.data;
   const q=p.map(([x,y])=>[x*(sw-1),y*(sh-1)]);
@@ -56,20 +69,25 @@ export function rectify(src,p,mode,cap=2400){
   const dx1=x1-x2,dx2=x3-x2,sx=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,sy=y0-y1+y2-y3,det=dx1*dy2-dx2*dy1;
   const g=(sx*dy2-dx2*sy)/det,f=(dx1*sy-sx*dy1)/det;
   const a=x1-x0+g*x1,b=x3-x0+f*x3,c=y1-y0+g*y1,e=y3-y0+f*y3;
-  const lum=new Uint8Array(mode==='bw'?w*h:0);
+  const flat=mode==='bw'||mode==='ink';
+  const lum=new Uint8Array(flat?w*h:0);
   for(let j=0;j<h;j++){const v=j/(h-1);for(let i=0;i<w;i++){
     const u=i/(w-1),r=1+g*u+f*v,x=lim((a*u+b*v+x0)/r,0,sw-1),y=lim((c*u+e*v+y0)/r,0,sh-1);
     const m=Math.floor(x),n=Math.floor(y),fx=x-m,fy=y-n,at=(n*sw+m)*4,rx=m<sw-1?4:0,by=n<sh-1?sw*4:0,o=(j*w+i)*4;
     for(let z=0;z<3;z++){const s=at+z;out[o+z]=(1-fy)*((1-fx)*d[s]+fx*d[s+rx])+fy*((1-fx)*d[s+by]+fx*d[s+by+rx])}
     out[o+3]=255;
-    if(mode!=='color'){const gray=.299*out[o]+.587*out[o+1]+.114*out[o+2];out[o]=out[o+1]=out[o+2]=gray;if(mode==='bw')lum[j*w+i]=gray}
+    if(flat||mode==='gray'){const gray=Math.round(.299*out[o]+.587*out[o+1]+.114*out[o+2]);if(flat)lum[j*w+i]=gray;else out[o]=out[o+1]=out[o+2]=gray;}
   }}
-  if(mode==='bw'){
+  if(flat){
     const stride=w+1, sum=new Uint32Array(stride*(h+1)), radius=Math.max(6,Math.round(Math.min(w,h)*.035));
     for(let y=1;y<=h;y++){let s=0;for(let x=1;x<=w;x++){s+=lum[(y-1)*w+x-1];sum[y*stride+x]=s+sum[(y-1)*stride+x]}}
     for(let y=0;y<h;y++){const y0=Math.max(0,y-radius),y1=Math.min(h,y+radius+1);for(let x=0;x<w;x++){
       const x0=Math.max(0,x-radius),x1=Math.min(w,x+radius+1),mean=(sum[y1*stride+x1]-sum[y0*stride+x1]-sum[y1*stride+x0]+sum[y0*stride+x0])/((x1-x0)*(y1-y0));
-      const i=y*w+x;out[i*4]=out[i*4+1]=out[i*4+2]=lum[i]<mean-Math.max(9,mean*.11)?20:255;
+      const i=y*w+x,o=i*4,gray=lum[i];
+      const level=gray<Math.min(132,mean-6)||gray<mean-Math.max(9,mean*.11)?0:255;
+      const ink=mode==='ink'?scanInk(out[o],out[o+1],out[o+2],gray,mean):null;
+      if(ink){out[o]=ink[0];out[o+1]=ink[1];out[o+2]=ink[2];}
+      else out[o]=out[o+1]=out[o+2]=level;
     }}
   }
   return new ImageData(out,w,h);

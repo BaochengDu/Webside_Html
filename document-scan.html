@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="手机拍照，一键裁正并导出 JPG 或多页 PDF。照片只在本机处理。"><title>文档扫描 · BOWEN.EXE</title><link rel="stylesheet" href="document-scan.css"><script type="module" src="document-scan.js"></script><link rel="stylesheet" href="/site-help-widget.css?v=2">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="description" content="手机拍照，一键裁正并导出 JPG 或多页 PDF。照片只在本机处理。"><title>文档扫描 · BOWEN.EXE</title><link rel="stylesheet" href="document-scan.css"><script type="module" src="document-scan.js?v=2"></script><link rel="stylesheet" href="/site-help-widget.css?v=2">
 <script type="module" src="/site-help-widget.js?v=2"></script>
 </head><body>
 <header><div class="wrap top"><a href="function.html">← 功能导航</a><span>BOWEN.EXE / TOOLS</span></div></header>
@@ -14,8 +14,8 @@
 <div class="row toolbar"><button id="detect">自动找边</button><button id="full">使用整图</button><label class="switch"><input id="preview" type="checkbox"> 预览扫描效果</label></div>
 <div id="stage" class="canvas-wrap"><canvas id="canvas" aria-label="扫描照片"></canvas><div id="overlay"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon id="quad" /></svg><button class="corner" aria-label="调整左上角"></button><button class="corner" aria-label="调整右上角"></button><button class="corner" aria-label="调整右下角"></button><button class="corner" aria-label="调整左下角"></button></div></div>
 <p class="hint">拖动四个角微调，键盘也可用方向键调整。预览时会隐藏角点。</p>
-<fieldset id="filters"><legend>扫描滤镜</legend><label><input type="radio" name="effect" value="color" checked> 原色</label><label><input type="radio" name="effect" value="gray"> 灰度</label><label><input type="radio" name="effect" value="bw"> 黑白增强</label></fieldset>
-<p class="hint">有印章、浅色文字或证件细节，建议用原色。这一版不识别文字。</p>
+<fieldset id="filters"><legend>扫描滤镜</legend><label><input type="radio" name="effect" value="color" checked> 原色</label><label><input type="radio" name="effect" value="gray"> 灰度</label><label><input type="radio" name="effect" value="bw"> 纯黑白文档</label><label><input type="radio" name="effect" value="ink"> 彩色增强</label></fieldset>
+<p class="hint">纯黑白文档只保留黑和白；彩色增强提白纸底、保留红章等颜色，并把渐变压成色块。浅色细节、证件原貌或较淡的印章建议用原色。这里不识别文字。</p>
 </div></section>
 <section class="panel queue"><div class="section-title"><span>02</span><h2>排序与导出</h2></div><p class="hint">点选页面继续编辑。用 ↑ ↓ 调整 PDF 页序。</p><ol id="pages"></ol><div class="row exports"><button id="jpg" disabled>当前页 JPG</button><button id="pdf" class="primary" disabled>全部导出 PDF</button></div><p class="hint">PDF 每张照片占一页，按比例放入 A4。需要核验的证件请以接收方的要求为准。</p></section>
 </div></main><footer><div class="wrap">BOWEN.EXE ✶ <a href="function.html">返回功能导航 ↗</a></div></footer>
