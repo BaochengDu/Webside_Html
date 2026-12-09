@@ -12,11 +12,17 @@ redis.call('EXPIRE',KEYS[2],86400)
 return 1`;
 
 function config(env) {
+ if(env.SUBTITLE_BAIDU_ENABLED!=='1')return null;
+ const bearer=env.SUBTITLE_BAIDU_QIANFAN_KEY;
+ const app=env.SUBTITLE_BAIDU_APP_KEY, secret=env.SUBTITLE_BAIDU_APP_SECRET;
+ if(!bearer&&!(app&&secret))return null;
+ // Independent guard when an optional trial counter is provisioned.
  const cap=Number(env.SUBTITLE_TRIAL_CAP_SECONDS);
- if(env.SUBTITLE_BAIDU_ENABLED!=='1'||!Number.isInteger(cap)||cap<100||cap>36000||
-    !/^[a-zA-Z0-9_-]{8,40}$/.test(env.SUBTITLE_TRIAL_ID||'')||
-    !env.SUBTITLE_BAIDU_QIANFAN_KEY||!env.KV_REST_API_URL||!env.KV_REST_API_TOKEN) return null;
- return {cap,id:env.SUBTITLE_TRIAL_ID,key:env.SUBTITLE_BAIDU_QIANFAN_KEY,redis:env.KV_REST_API_URL,token:env.KV_REST_API_TOKEN};
+ const quota=Number.isInteger(cap)&&cap>=100&&cap<=36000&&
+    /^[a-zA-Z0-9_-]{8,40}$/.test(env.SUBTITLE_TRIAL_ID||'')&&env.KV_REST_API_URL&&env.KV_REST_API_TOKEN;
+ // FREE_ONLY is allowed solely while the exact upstream product's postpaid service is off.
+ if(!quota&&env.SUBTITLE_BAIDU_FREE_ONLY!=='1')return null;
+ return {bearer,app,secret,quota,cap,id:env.SUBTITLE_TRIAL_ID,redis:env.KV_REST_API_URL,token:env.KV_REST_API_TOKEN};
 }
 const json=(response,status,value)=>response.status(status).json(value);
 async function body(req) {
@@ -52,6 +58,23 @@ async function trialBudget(cfg,ip,secs,fetchImpl) {
  const j=await r.json();if(j.result!==0&&j.result!==1)throw new Error('quota unavailable');return j.result===1;
 }
 export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
+ let credentials=null, inFlight;
+ async function authorize(cfg) {
+  if(cfg.bearer)return {bearer:cfg.bearer};
+  if(credentials&&credentials.until>Date.now())return credentials;
+  inFlight??=(async()=>{
+   try {
+    const reply=await fetchImpl('https://aip.baidubce.com/oauth/2.0/token',{method:'POST',
+     headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id:cfg.app,client_secret:cfg.secret}),
+     signal:AbortSignal.timeout(8000)});
+    const j=await reply.json();
+    if(!reply.ok||typeof j.access_token!=='string'||!j.access_token)throw new Error('Baidu authorization failed');
+    credentials={access_token:j.access_token,until:Date.now()+Math.max(0,Number(j.expires_in||0)-120)*1000};
+    return credentials;
+   }finally{inFlight=null}
+  })();
+  return await inFlight;
+ }
  return async function subtitleBaidu(req,res){
   res.setHeader('Cache-Control','no-store');
   const cfg=config(env);
@@ -67,11 +90,15 @@ export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
    // Reserve before upstream call. Do not retry or refund the reservation on unknown upstream outcomes.
    const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
    // Sum per-call seconds conservatively rather than rounding down.
-   if(!await trialBudget(cfg,ip,Math.max(1,Math.ceil(duration)),fetchImpl))return json(res,429,{error:'百度限量试用额度已用完，请改用本地识别。'});
-   const reply=await fetchImpl(ASR_URL,{method:'POST',headers:{Authorization:'Bearer '+cfg.key,'Content-Type':'application/json'},
-      body:JSON.stringify({rate:RATE,cuid:randomUUID(),model:'qianfan-asr-v1',speech:wave(pcm).toString('base64'),enable_detail:1,enable_subtitle:1,subtitle_punc:1}),
+   if(cfg.quota&&!await trialBudget(cfg,ip,Math.max(1,Math.ceil(duration)),fetchImpl))return json(res,429,{error:'百度限量试用额度已用完，请改用本地识别。'});
+   const auth=await authorize(cfg);const headers={'Content-Type':'application/json'};
+   if(auth.bearer)headers.Authorization='Bearer '+auth.bearer;
+   const reply=await fetchImpl(ASR_URL,{method:'POST',headers,
+      body:JSON.stringify({...(auth.access_token?{access_token:auth.access_token}:{}),rate:RATE,cuid:randomUUID(),model:'qianfan-asr-v1',speech:wave(pcm).toString('base64'),enable_detail:1,enable_subtitle:1,subtitle_punc:1}),
       signal:AbortSignal.timeout(52000)});
    const r=await reply.json().catch(()=>({}));
+   if(reply.status===429||[17,18,19].includes(Number(r.error_code))||/免费.{0,8}(用完|耗尽)|insufficient quota/i.test(String(r.error_message||'')))
+     return json(res,429,{error:'百度试用额度或并发暂不可用，请稍后再试或改用本地识别。'});
    if(!reply.ok||r.error_code!==0)return json(res,502,{error:'百度暂未返回转写结果，请改用本地识别。'});
    const cues=normalize(r,duration);
    if(!cues.length&&Array.isArray(r.result)&&r.result.some(x=>typeof x==='string'&&x.trim()))
