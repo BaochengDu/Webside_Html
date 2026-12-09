@@ -1,5 +1,7 @@
 import {findEdges,valid,rectify,makePdf} from './scan-engine.js';
 const $=s=>document.querySelector(s), canvas=$('#canvas'), ctx=canvas.getContext('2d'), handles=[...document.querySelectorAll('.corner')], pages=[];
+const startup=new URLSearchParams(location.search);
+const preset=startup.get('filter')==='bw'&&startup.get('preview')==='1';
 let active=null, source=null, busy=false, frame=0, drag=null;
 const status=s=>{$('#status').textContent=s};
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
@@ -61,7 +63,7 @@ async function open(p){
   if(p===active)return;
   const src=await pixels(p.file,1280);
   if(!p.points){const found=edge(src);p.points=found||[[0,0],[1,0],[1,1],[0,1]];p.found=!!found}
-  source=src;active=p;$('#preview').checked=false;
+  source=src;active=p;$('#preview').checked=p.mode!=='color';
   status(p.found?'已找到边框，可拖动四角检查。':'没找到可靠的边框，请拖动四角。');
 }
 async function add(files){
@@ -71,7 +73,7 @@ async function add(files){
     status('正在读取照片…');
     try{
       const data=await pixels(f,128),c=blank(data.width,data.height);c.getContext('2d').putImageData(data,0,0);
-      const p={file:f,thumb:c.toDataURL('image/jpeg',.65),points:null,mode:'color'};pages.push(p);fresh.push(p);
+      const p={file:f,thumb:c.toDataURL('image/jpeg',.65),points:null,mode:preset?'bw':'color'};pages.push(p);fresh.push(p);
     }catch{skipped++}
   }
   if(fresh.length)await open(fresh[0]);

@@ -140,6 +140,8 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
  html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}
 }
 </style>
+<link rel="stylesheet" href="android-download.css">
+<script type="module" src="android-download.js"></script>
 </head>
 <body id="home">
 <a class="skip" href="#main">跳到正文</a>
@@ -172,6 +174,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
         <span class="deco star" aria-hidden="true">✷</span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
       </div>
     </section>
+<div class="wrap"><aside id="android-toolkit-offer" hidden aria-label="安卓下载推荐"><span>安卓 App 推荐<small>分身、扫描、PDF 和更多工具，一个 App 就够了。</small></span><a class="android-install" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v1.0.0/BowenToolkit-1.0.0.apk">下载工具箱</a></aside></div>
     <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
   </div>
   <section class="wrap section" id="social" aria-labelledby="social-title">
@@ -204,8 +207,9 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 <dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
   <h2 id="avatar-options-title">想怎么和分身聊？</h2>
   <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
-  <a class="btn btn-primary" href="https://github.com/BaochengDu/Webside_Html/releases/download/avatar-v1.2.0/BaochengAvatar-1.2.0.apk">下载 App 聊天</a>
+  <a class="btn btn-primary" href="https://github.com/BaochengDu/Webside_Html/releases/download/avatar-v1.3.0/BaochengAvatar-1.3.0.apk" data-android-download target="_blank" rel="noopener">下载 Bowen分身</a>
   <a class="btn" id="avatar-web-chat" href="ai-avatar.html" target="_blank" rel="noopener" autofocus>网页在线聊天</a>
+  <a class="choice toolkit-choice android-install" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v1.0.0/BowenToolkit-1.0.0.apk">下载 Bowen工具箱（含分身）</a>
   <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
 </dialog>
 <script id="avatar-platform-routing">
@@ -225,5 +229,6 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
   webChat.addEventListener('click', () => options.close());
 })();
 </script>
+<div id="android-download-status" role="status" hidden></div>
 </body>
 </html>

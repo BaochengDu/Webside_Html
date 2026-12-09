@@ -1,0 +1,6 @@
+#android-toolkit-offer[hidden],#android-download-status[hidden]{display:none!important}
+#android-toolkit-offer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;margin:12px 0 23px;border:1.5px solid #211b35;border-radius:13px;background:#e4f4e9;color:#211b35;box-shadow:3px 3px #211b35;font-weight:800}
+#android-toolkit-offer small{display:block;color:#55496a;font-weight:650;font-size:.81rem}
+.android-install{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#5135b5;color:white;border:1px solid #30215f;border-radius:9px;padding:4px 11px;text-align:center;text-decoration:none}
+#android-download-status{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10000;width:max-content;max-width:calc(100% - 24px);padding:10px 12px;border-radius:10px;background:#231a37;color:#fff;text-align:center;font-size:.86rem;box-shadow:0 2px 6px #0005;pointer-events:none}
+#avatar-chat-options .toolkit-choice{color:#5135b5;background:#eee7ff}
