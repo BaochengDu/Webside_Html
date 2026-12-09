@@ -9,5 +9,11 @@
       "source": "/api/deepseek-avatar-voice",
       "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=speech"
     }
-  ]
+  ],
+  "buildCommand": "python3 prepare-subtitle-assets.py",
+  "functions": {
+    "api/subtitle-baidu.mjs": {
+      "maxDuration": 60
+    }
+  }
 }

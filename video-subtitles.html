@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频字幕工作台 · BOWEN.EXE</title>
+<link rel="stylesheet" href="subtitle-tools.css?v=1">
+<script type="module" src="subtitle-tools.js?v=1"></script>
+</head>
+<body>
+<header><a href="function.html">← 功能导航</a><a href="/">BOWEN.EXE ✶</a></header>
+<main>
+<section class="hero"><p class="tag">STUDIO / SUBTITLES</p><h1>视频字幕工作台<span aria-hidden="true">✦</span></h1><p>把视频里的普通话变成字幕。边看边改，也可以加一行英文。</p></section>
+<div class="layout">
+<section class="panel source" aria-labelledby="input-title">
+<h2 id="input-title"><span>01</span> 选择视频和模型</h2>
+<p id="filehint">只识别<strong>中文普通话</strong>。请选自己拍摄或有权处理的视频。最长 60 分钟，手机上建议先试短片。推荐 H.264 + AAC 的 MP4。</p>
+<label class="upload">选择视频文件<input id="file" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" aria-describedby="filehint"></label><p id="fileinfo">还没有选视频</p>
+<fieldset id="mode">
+<legend>识别方式</legend>
+<label class="choice"><input name="model" type="radio" value="local" checked><span><b>本地小模型</b><small>免费 · 视频和录音不上传。首次使用会自动下载约 26 MB 的模型和运行组件，可能慢一些；缓存保留后不必重下。</small></span></label>
+<label class="choice"><input name="model" type="radio" value="baidu"><span><b>百度云端模型</b><small>收费档，试用不扣款。仅在你同意后上传提取出的音频，不上传画面。</small></span></label>
+</fieldset>
+<div id="quote" class="quote" hidden><div id="quote-price"></div><small>参考 <a href="https://ai.baidu.com/support/news?action=detail&amp;id=3292" target="_blank" rel="noopener noreferrer">百度极速版公开按量价</a>，不是未来本站售价。<br><span id="cloud-state"></span></small></div>
+<div class="actions"><button id="recognize" class="primary" disabled>生成中文字幕</button><button id="cancel" hidden>取消</button></div>
+<p role="status" id="status" aria-live="polite"></p>
+<progress id="progress" max="1" hidden></progress>
+</section>
+<section class="panel preview" aria-labelledby="preview-title">
+<h2 id="preview-title"><span>02</span> 样式与预览</h2>
+<div id="screen"><div id="framing"><div id="placeholder">▶ <span>视频预览</span></div><video id="video" playsinline controls hidden></video><div id="overlay" aria-hidden="true"><div id="zh-display"></div><div id="en-display"></div></div></div></div>
+<div class="styles" id="styles" aria-label="常用字幕样式">
+<button aria-pressed="true" data-style="outline">白字黑边</button><button aria-pressed="false" data-style="box">半透明黑底</button><button aria-pressed="false" data-style="yellow">黄字强调</button>
+</div>
+<div class="sliders"><label>字号 <input id="size" type="range" min="2" max="7" step=".1" value="3.6"></label><label>底部留白 <input id="position" type="range" min="9" max="30" value="17"></label></div>
+<label class="switch"><input id="bilingual" type="checkbox"> 显示双语（中文在上，英文在下）</label>
+</section>
+</div>
+<section class="panel editor" aria-labelledby="editor-title">
+<h2 id="editor-title"><span>03</span> 检查、翻译与导出</h2>
+<p>点时间可跳到相应画面。也可以导入等时间轴的中、英 SRT，或者直接补录两行文字。</p>
+<div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入英文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>本机翻译成英文</button></div>
+<small>自动翻译优先使用浏览器能力，否则首次可能另下载约 113 MB 翻译模型；字幕文字不会发送到翻译 API。也可以自己填英文。</small>
+<div id="cues"></div>
+<div class="pager"><button id="prev" disabled>上一页</button><span id="pager-info">暂无字幕</span><button id="next" disabled>下一页</button></div>
+<div class="actions"><button id="export-srt" disabled>导出 SRT</button><button id="export-ass" disabled>导出带样式 ASS</button><button class="primary" id="export-video" disabled>导出带字幕视频</button><button id="cancel-export" hidden>取消导出</button></div>
+<small>视频导出需保持页面打开，约等于视频播放时长；支持情况随浏览器而异。长片可先导出字幕文件。SRT 不保留样式。</small>
+<p role="status" id="editor-status" aria-live="polite"></p>
+</section>
+</main>
+<footer>© BOWEN.EXE · 视频字幕试用版 · <a href="subtitle-third-party.md">组件与数据说明</a></footer>
+<dialog id="cloud-confirm"><form method="dialog"><h2>确认云端试用</h2><p id="dialog-quote"></p><p>只发送普通话音轨至本站后端并转给百度识别，不发送视频画面。百度按其服务规则处理音频。请确认素材可以交给云端处理。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始识别</button></div></form></dialog>
+</body></html>

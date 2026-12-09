@@ -1,0 +1,236 @@
+import {renderWithSubtitles} from './subtitle-render.js?v=1';
+const $=id=>document.getElementById(id);
+const video=$('video'), ASR_RATE=16000, MAX_DURATION=3600, CLOUD_CHUNK=100*ASR_RATE, PAGE=40;
+const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const FILE_LIMIT=(mobile?260:1200)*1024*1024;
+const state={file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,worker:null,fileSeq:0};
+const mode=()=>document.querySelector('[name=model]:checked').value;
+const amount=secs=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(Math.ceil(secs*78/3600-1e-8)/100);
+const stamp=(t,sep=',',d=3)=>{
+ const p=10**d,n=Math.max(0,Math.round(Number(t)*p)||0);
+ return [Math.floor(n/(3600*p)),Math.floor(n/(60*p))%60,Math.floor(n/p)%60].map(x=>String(x).padStart(2,'0')).join(':')+sep+String(n%p).padStart(d,'0');
+};
+const say=(t,ed=false)=>{$(ed?'editor-status':'status').textContent=t};
+const enabled=()=>state.duration>0&&state.duration<=MAX_DURATION;
+function refresh(){
+ const busy=!!(state.job||state.render);
+ $('file').disabled=busy;$('cancel').hidden=!state.job;$('cancel-export').hidden=!state.render;
+ $('recognize').disabled=busy||!enabled()||(mode()==='baidu'&&!state.cloud);
+ const valid=state.cues.some(x=>x.text.trim()&&x.end>x.start);
+ for(const id of ['srt','en-srt','add','translate','export-srt','export-ass','export-video'])$(id).disabled=busy||(['translate','export-srt','export-ass','export-video'].includes(id)&&!valid)||(id==='export-video'&&!enabled());
+ $('cues').inert=busy; $('mode').disabled=busy;
+ $('quote').hidden=mode()!=='baidu';
+ $('quote-price').textContent=enabled()?('正常参考价 '+amount(state.duration)+' · 试用实付 ¥0'):'选完视频后显示参考价；试用实付 ¥0。';
+ $('cloud-state').textContent=state.cloud?'': '百度试用额度暂未开放，请先用本地识别。';
+}
+function renderOverlay(){
+ const size=Number($('size').value)/100;
+ $('overlay').style.setProperty('--pos',$('position').value+'%');
+ $('overlay').style.fontSize=Math.max(9,$('framing').clientWidth*size)+'px';$('overlay').dataset.style=state.style;
+ const t=video.currentTime||0;
+ const x=state.url?state.cues.find(c=>t>=c.start&&t<c.end):null;
+ $('zh-display').textContent=x?.text||(!state.url?'字幕会显示在这里':'');
+ $('en-display').textContent=$('bilingual').checked?(x?.en||(!state.url?'Bilingual subtitles appear here.':'')):'';
+}
+function bounded(x,max){return Math.max(0,Math.min(max,Number(x)||0))}
+function cleaned(a){
+ return a.map(x=>({start:bounded(x.start,MAX_DURATION),end:bounded(x.end,MAX_DURATION),text:String(x.text||'').trim().slice(0,4000),en:String(x.en||'').trim().slice(0,4000)})).filter(x=>x.end>x.start&&x.text).sort((a,b)=>a.start-b.start||a.end-b.end).slice(0,12000);
+}
+function rowField(name,input){
+ const l=document.createElement('label');l.textContent=name;l.append(input);return l;
+}
+function sourceName(ext){
+ return (state.file?.name||'视频').replace(/\.[^.]{1,8}$/,'').slice(0,100)+'-字幕.'+ext;
+}
+function download(b,name){
+ const link=document.createElement('a'),u=URL.createObjectURL(b);
+ link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),60e3);
+}
+function rows(){
+ const c=$('cues');c.replaceChildren();
+ const last=Math.max(0,Math.ceil(state.cues.length/PAGE)-1);state.page=Math.min(last,Math.max(0,state.page));
+ $('pager-info').textContent=state.cues.length? `第 ${state.page+1} / ${last+1} 页 · ${state.cues.length} 条`:'暂无字幕';
+ $('prev').disabled=state.page===0;$('next').disabled=state.page>=last;
+ for(const [offset,x] of state.cues.slice(state.page*PAGE,(state.page+1)*PAGE).entries()){
+  const entry=document.createElement('div');entry.className='cue';
+  const when=document.createElement('div');when.className='cue-time';
+  const seek=document.createElement('button');seek.textContent='跳转 '+stamp(x.start,'.');seek.onclick=()=>{if(enabled())video.currentTime=Math.min(x.start,state.duration);};when.append(seek);
+  for(const [key,label] of [['start','开始（秒）'],['end','结束（秒）']]){
+   const n=document.createElement('input');n.type='number';n.min='0';n.max=String(MAX_DURATION);n.step='.01';n.value=Number(x[key].toFixed(3));n.onchange=()=>{
+    x[key]=bounded(n.value,MAX_DURATION);n.value=x[key];seek.textContent='跳转 '+stamp(x.start,'.');
+    if(x.end<=x.start){n.setCustomValidity('结束时间要晚于开始。');n.reportValidity();}else for(const i of when.querySelectorAll('input'))i.setCustomValidity('');
+    refresh();renderOverlay();
+   };when.append(rowField(label,n));
+  }
+  const lines=document.createElement('div');
+  for(const [key,label] of [['text','中文'],['en','英文（可留空）']]){
+   const input=document.createElement('textarea');input.rows=2;input.maxLength=4000;input.value=x[key]||'';input.oninput=()=>{x[key]=input.value;refresh();renderOverlay()};lines.append(rowField(label,input));
+  }
+  const drop=document.createElement('button');drop.textContent='×';drop.setAttribute('aria-label','删除字幕');drop.dataset.remove='';drop.onclick=()=>{state.cues.splice(state.page*PAGE+offset,1);rows()};
+  entry.append(when,lines,drop);c.append(entry);
+ }
+ refresh();renderOverlay();
+}
+function parseSrt(data){
+ const ts=s=>{const p=s.replace(',','.').split(':').map(Number);return p[0]*3600+p[1]*60+p[2]};
+ return cleaned(data.replace(/^\uFEFF/,'').replace(/\r/g,'').trim().split(/\n(?:[ \t]*\n)+/).map(block=>{
+  const lines=block.split('\n'),t=lines.findIndex(x=>x.includes('-->'));
+  const m=lines[t]?.match(/^(\d+:[0-5]\d:[0-5]\d[,\.]\d{1,3})\s+-->\s+(\d+:[0-5]\d:[0-5]\d[,\.]\d{1,3})/);
+  if(!m)return {};
+  return {start:ts(m[1]),end:ts(m[2]),text:lines.slice(t+1).join('\n').replace(/<\/?(?:i|b|u|font)(?:\s[^>]*)?>/gi,'')};
+ }));
+}
+const textLines=x=>$('bilingual').checked&&x.en.trim()?[x.text,x.en.trim()]:[x.text];
+const exportRows=()=>cleaned(state.cues);
+function exportText(format){
+ const a=exportRows();if(!a.length)return;
+ if(format==='srt'){
+  const output=a.map((x,i)=>[i+1,stamp(x.start)+' --> '+stamp(x.end),...textLines(x).map(t=>t.replace(/\n{2,}/g,'\n'))].join('\r\n')).join('\r\n\r\n');
+  download(new Blob(['\uFEFF',output,'\r\n'],{type:'text/plain;charset=utf-8'}),sourceName('srt'));return;
+ }
+ const safe=s=>s.replaceAll('\\','＼').replace(/[{}]/g,m=>m==='{'?'｛':'｝').replace(/\r?\n/g,'\\N');
+ const w=video.videoWidth||1920,h=video.videoHeight||1080,fs=Math.round(w*(+$('size').value/100)),mv=Math.round(h*(+$('position').value/100));
+ const fill=state.style==='yellow'?'&H0067E0FF':'&H00FFFFFF';
+ const common=(color,n)=>`Arial,${n},${color},&H00FFFFFF,&H00000000,&H55000000,-1,0,0,0,100,100,0,0,${state.style==='box'?3:1},${Math.max(1,Math.round(n/14))},0,2,${Math.round(w*.05)},${Math.round(w*.05)},${mv},1`;
+ const style1=common(fill,fs),style2=common('&H00FFFFFF',Math.round(fs*.77));
+ const head=`[Script Info]\nScriptType: v4.00+\nPlayResX: ${w}\nPlayResY: ${h}\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Main,${style1}\nStyle: English,${style2}\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+ const out=a.map(x=>{const t=safe(x.text)+($('bilingual').checked&&x.en.trim()?'\\N{\\rEnglish}'+safe(x.en.trim()):'');return ['Dialogue: 0',stamp(x.start,'.',2).replace(/^0/,''),stamp(x.end,'.',2).replace(/^0/,''),'Main,,0,0,0,',t].join(',')}).join('\n');
+ download(new Blob(['\uFEFF',head,out,'\n'],{type:'text/plain;charset=utf-8'}),sourceName('ass'));
+}
+async function cloudReady(){
+ try{
+  const r=await fetch('/api/subtitle-baidu',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  state.cloud=r.ok&&(await r.json()).available===true;
+ }catch{}refresh();
+}
+function workerTranscribe(pcm,signal,notify){
+ return new Promise((resolve,reject)=>{
+  const w=state.worker??=new Worker('./subtitle-asr-worker.js?v=1');
+  const done=()=>{w.removeEventListener('message',on);w.removeEventListener('error',err);signal.removeEventListener('abort',cancel)};
+  const fail=e=>{done();w.terminate();state.worker=null;reject(e)};
+  const cancel=()=>fail(new DOMException('已取消','AbortError'));
+  const err=()=>fail(new Error('本地模型未能运行，请换浏览器或导入字幕。'));
+  const on=({data})=>{
+   if(data.type==='progress')notify(data);
+   if(data.type==='result'){done();resolve(data.cues)}
+   if(data.type==='error')fail(new Error(data.message));
+  };
+  if(signal.aborted){cancel();return}
+  signal.addEventListener('abort',cancel,{once:true});w.addEventListener('message',on);w.addEventListener('error',err);
+  w.postMessage({type:'transcribe',pcm},[pcm.buffer]);
+ });
+}
+function toPcm(pcm){
+ const bytes=new ArrayBuffer(pcm.length*2),view=new DataView(bytes);
+ for(let i=0;i<pcm.length;i++)view.setInt16(i*2,Math.max(-32768,Math.min(32767,Math.round(pcm[i]*32768))),true);
+ return bytes;
+}
+async function sendBaidu(pcm, signal){
+ const n=Math.ceil(pcm.length/CLOUD_CHUNK), cues=[];
+ for(let i=0;i<n;i++){
+  const start=i*CLOUD_CHUNK, end=Math.min(start+CLOUD_CHUNK,pcm.length);signal.throwIfAborted();
+  say(`百度识别音频：第 ${i+1} / ${n} 段。视频画面不上传。`);
+  const r=await fetch('/api/subtitle-baidu',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:toPcm(pcm.subarray(start,end)),signal});
+  const data=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(data.cues))throw new Error(data.error||'百度试用暂不可用，请用本地模型。');
+  const shift=start/ASR_RATE;for(const c of data.cues)cues.push({start:shift+c.start,end:Math.min(end/ASR_RATE,shift+c.end),text:c.text});
+  $('progress').value=(i+1)/n;
+ }
+ return cues;
+}
+function confirmCloud(){
+ return new Promise(resolve=>{
+  const dlg=$('cloud-confirm');$('dialog-quote').textContent='正常参考价 '+amount(state.duration)+'；本次试用实付 ¥0。';
+  dlg.returnValue='cancel';dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});dlg.showModal();
+ });
+}
+async function transcribe(){
+ if(!enabled()||state.job||state.render)return;
+ const m=mode(); if(m==='baidu'&&(!state.cloud||!await confirmCloud()))return;
+ if(state.cues.length&&!window.confirm('新识别的字幕会替换当前字幕，继续吗？'))return;
+ const controller=new AbortController();state.job=controller;refresh();$('progress').hidden=false;$('progress').removeAttribute('value');
+ try{
+  say('正在提取音轨，不修改原视频…');
+  const {decodeForSubtitles}=await import('./subtitle-audio.js?v=1');
+  const pcm=await decodeForSubtitles(state.file,state.duration,controller.signal,(fraction)=>{
+    $('progress').value=fraction;say('正在读取音轨 · '+Math.round(fraction*100)+'%');
+  });
+  controller.signal.throwIfAborted();$('progress').removeAttribute('value');
+  const cues=await (m==='baidu'?sendBaidu(pcm,controller.signal):workerTranscribe(pcm,controller.signal,({phase,progress})=>{
+   if(phase==='recognize'){$('progress').value=progress;say('本机识别普通话 · '+Math.round(progress*100)+'%')}
+   else {$('progress').removeAttribute('value');say(phase==='download'?'正在准备本地模型，首次可能需要下载…':'正在启动本地识别…')}
+  }));
+  const items=cleaned(cues);if(!items.length)throw new Error('没有识别到普通话，可以检查视频音轨或导入 SRT。');
+  state.cues=items;state.page=0;rows();say(`生成了 ${items.length} 条中文字幕，请预览校对。`);
+ }catch(e){say(controller.signal.aborted?'已取消，已有字幕未改变。': e.message||'识别失败。')}
+ finally{if(state.job===controller)state.job=null;$('progress').hidden=true;refresh()}
+}
+async function translate(){
+ if(state.job||state.render)return;
+ const controller=new AbortController();state.job=controller;refresh();say('准备本机翻译。首次可能下载约 113 MB 的备用翻译模型。',true);
+ try{
+  const {translateCues}=await import('./subtitle-translate.js');
+  const items=await translateCues(state.cues,{signal:controller.signal,onProgress:x=>say(x.stage==='download'?'正在准备本机翻译模型…':'已翻译 '+x.completed+' / '+x.total+' 条',true)});
+  if(controller.signal.aborted)return;
+  state.cues=items;$('bilingual').checked=true;rows();say('英文已补到对应时间轴，可以继续编辑。',true);
+ }catch(e){say(controller.signal.aborted?'已取消翻译。':(e.message||'本机翻译未完成。')+' 也可手填英文，或导入英文 SRT。',true)}
+ finally{state.job=null;refresh()}
+}
+$('file').onchange=()=>{
+ const file=$('file').files[0];if(!file)return;
+ if(file.size>FILE_LIMIT){say('视频文件太大，请压缩后再选。手机限制约 260 MB，电脑约 1.2 GB。');return}
+ if(state.cues.length&&!window.confirm('更换视频会清空当前字幕，继续吗？'))return;
+ const seq=++state.fileSeq;if(state.url)URL.revokeObjectURL(state.url);
+ state.file=file;state.duration=0;state.url=URL.createObjectURL(file);state.cues=[];state.page=0;rows();
+ say('正在读取视频…');$('fileinfo').textContent=file.name;
+ video.onloadedmetadata=()=>{
+  if(seq!==state.fileSeq)return;
+  state.duration=Number.isFinite(video.duration)?video.duration:0;
+  if(!video.videoWidth||!video.videoHeight){state.duration=0;say('未检测到可预览的视频画面。');refresh();return}
+  $('framing').style.aspectRatio=video.videoWidth+' / '+video.videoHeight;
+  $('framing').style.maxWidth=Math.min(680,500*video.videoWidth/video.videoHeight)+'px';
+  video.hidden=false;$('placeholder').hidden=true;$('fileinfo').textContent=file.name+' · '+stamp(state.duration,'.',3).split('.')[0];
+  say(enabled()?'已选视频。请确认里面说的是中文普通话。':'视频时长无法读取，或超过 60 分钟。');refresh();renderOverlay();
+ };
+ video.onerror=()=>{state.duration=0;video.hidden=true;$('placeholder').hidden=false;say('浏览器无法播放该视频。可先转换为常见的 H.264 MP4。');refresh()};
+ video.src=state.url;video.load();refresh();
+};
+$('mode').onchange=refresh;
+$('recognize').onclick=transcribe;$('cancel').onclick=()=>state.job?.abort();
+$('bilingual').onchange=renderOverlay;for(const id of ['size','position'])$(id).oninput=renderOverlay;
+$('styles').onclick=e=>{const style=e.target.dataset.style;if(!style)return;state.style=style;for(const b of $('styles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.style===style));renderOverlay()};
+for(const ev of ['timeupdate','seeking','seeked','play','pause'])video.addEventListener(ev,renderOverlay);
+new ResizeObserver(renderOverlay).observe($('framing'));
+$('prev').onclick=()=>{state.page--;rows()};
+$('next').onclick=()=>{state.page++;rows()};
+$('add').onclick=()=>{
+ const start=video.currentTime||0;state.cues.push({start,end:Math.min(MAX_DURATION,start+2),text:'',en:''});
+ state.page=Math.ceil(state.cues.length/PAGE)-1;rows();
+};
+$('srt').onchange=async()=>{const f=$('srt').files[0];$('srt').value='';if(!f)return;if(f.size>4e6){say('字幕文件过大。',true);return}
+ const a=parseSrt(await f.text());if(!a.length){say('没有读到有效的 SRT 字幕，请使用 UTF-8 文件。',true);return}
+ if(state.cues.length&&!window.confirm('这会替换现有字幕，继续吗？'))return;
+ state.cues=a;state.page=0;rows();say('已导入 '+a.length+' 条字幕。',true);
+};
+$('en-srt').onchange=async()=>{const f=$('en-srt').files[0];$('en-srt').value='';if(!f||!state.cues.length)return say('请先生成或导入中文字幕。',true);if(f.size>4e6)return say('字幕文件过大。',true);
+ const a=parseSrt(await f.text());let n=0,j=0;
+ for(const c of state.cues.slice().sort((x,y)=>x.start-y.start)){
+  while(j<a.length&&a[j].start<c.start-.15)j++;
+  if(a[j]&&Math.abs(a[j].start-c.start)<=.15&&Math.abs(a[j].end-c.end)<=.25){c.en=a[j++].text;n++}
+ }
+ if(n)$('bilingual').checked=true;rows();say('按时间轴匹配了 '+n+' 条英文字幕。',true);
+};
+$('translate').onclick=translate;$('export-srt').onclick=()=>exportText('srt');$('export-ass').onclick=()=>exportText('ass');
+$('export-video').onclick=async()=>{
+ if(state.job||state.render||!enabled())return;
+ const ctrl=new AbortController();state.render=ctrl;video.pause();refresh();say('正在准备视频导出，请保持页面打开。',true);
+ try{
+  const result=await renderWithSubtitles({video,rows:exportRows(),style:state.style,ratio:+$('size').value/100,base:+$('position').value/100,bilingual:$('bilingual').checked,
+   signal:ctrl.signal,progress:n=>say('正在导出 · '+Math.round(n*100)+'%，请保持页面打开。',true)});
+  if(result.blob)download(result.blob,sourceName(result.ext));say(result.saved?'带字幕视频已写入选定文件。':'带字幕视频已生成。',true);
+ }catch(e){say(e.message||'无法导出视频，请先导出字幕文件。',true)}
+ finally{state.render=null;refresh()}
+};
+$('cancel-export').onclick=()=>state.render?.abort();
+rows();renderOverlay();
+if(mode()==='baidu')cloudReady();
+$('mode').addEventListener('change',()=>{if(mode()==='baidu')cloudReady()});
