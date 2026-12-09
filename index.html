@@ -106,12 +106,12 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 .footer-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:25px}
 .footer-row p{color:#655677;font-size:.8rem}
 .footer-row a{min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;font-size:.82rem;font-weight:800}
-#avatar-chat-options{color:var(--ink);background:#fdfbff;border:1.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);width:min(420px,calc(100% - 40px));max-height:calc(100% - 40px);padding:23px;overflow-y:auto}
-#avatar-chat-options::backdrop{background:#1f153a94;backdrop-filter:blur(5px)}
-#avatar-chat-options h2{font-size:1.6rem;letter-spacing:-.045em}
-#avatar-chat-options p{color:var(--muted);margin:8px 0 17px}
-#avatar-chat-options .btn{width:100%;margin-top:9px}
-#avatar-chat-options form{text-align:center;margin-top:13px}
+:is(#avatar-chat-options,#toolkit-nav-options){color:var(--ink);background:#fdfbff;border:1.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);width:min(420px,calc(100% - 40px));max-height:calc(100% - 40px);padding:23px;overflow-y:auto}
+:is(#avatar-chat-options,#toolkit-nav-options)::backdrop{background:#1f153a94;backdrop-filter:blur(5px)}
+:is(#avatar-chat-options,#toolkit-nav-options) h2{font-size:1.6rem;letter-spacing:-.045em}
+:is(#avatar-chat-options,#toolkit-nav-options) p{color:var(--muted);margin:8px 0 17px}
+:is(#avatar-chat-options,#toolkit-nav-options) .btn{width:100%;margin-top:9px}
+:is(#avatar-chat-options,#toolkit-nav-options) form{text-align:center;margin-top:13px}
 .close-dialog{border:0;background:none;color:#534277;padding:8px 16px;min-height:44px;cursor:pointer}
 @media(max-width:900px){
  .hero{gap:32px}.social-card{padding:12px;gap:9px;grid-template-columns:42px minmax(0,1fr) 15px}
@@ -176,8 +176,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
         <span class="deco star" aria-hidden="true">✷</span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
       </div>
     </section>
-<div class="wrap"><aside id="android-toolkit-offer" hidden aria-label="安卓下载推荐"><span>安卓 App 推荐<small>分身、扫描、PDF 和更多工具，一个 App 就够了。</small></span><a class="android-install" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v1.1.0/BowenToolkit-1.1.0.apk">下载工具箱</a></aside></div>
-    <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
+<div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
   </div>
   <section class="wrap section" id="social" aria-labelledby="social-title">
     <header class="section-title"><div><span class="index">01 / SOCIAL</span><h2 id="social-title">在哪找到我</h2></div><p>三个平台，点哪个就去哪个。</p></header>
@@ -206,6 +205,13 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
   </section>
 </main>
 <footer class="site-footer"><div class="wrap footer-row"><div><strong>杜岳潼 / Bowen</strong><p>© 2025–2026 杜岳潼 (Bowen). 保留所有权利。</p></div><a href="#home">回到顶部 ↑</a></div></footer>
+<dialog id="toolkit-nav-options" aria-labelledby="toolkit-nav-title" aria-describedby="toolkit-nav-description">
+  <h2 id="toolkit-nav-title">想用 App 还是网页版？</h2>
+  <p id="toolkit-nav-description">安卓可以下载 Bowen工具箱，把 AI 分身、文档扫描、PDF 等工具放在一个 App 里，也可以不安装直接用网页。</p>
+  <a class="btn btn-primary" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v1.1.0/BowenToolkit-1.1.0.apk">下载 Bowen工具箱</a>
+  <a class="btn" href="function.html" id="toolkit-nav-web" autofocus>继续用网页版</a>
+  <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
+</dialog>
 <dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
   <h2 id="avatar-options-title">想怎么和分身聊？</h2>
   <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
@@ -222,6 +228,18 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
   if (typeof options.showModal !== 'function') return;
   const android = /^android$/i.test(navigator.userAgentData?.platform || '') || /\bAndroid\b/i.test(navigator.userAgent || '');
   if (!android) return;
+  const toolkitNav = document.getElementById('toolkit-nav-options');
+  if (toolkitNav && typeof toolkitNav.showModal === 'function') {
+    for (const link of document.querySelectorAll('a[href="function.html"]')) {
+      if (link.closest('dialog')) continue;
+      link.setAttribute('aria-haspopup', 'dialog');
+      link.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!toolkitNav.open) toolkitNav.showModal();
+        event.preventDefault();
+      });
+    }
+  }
   entry.setAttribute('aria-haspopup', 'dialog');
   entry.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
