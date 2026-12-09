@@ -1,5 +1,6 @@
-import {answerLocal,asksSensitive} from './site-help-knowledge.js';
-import {loadActionRegistry,suggest} from './site-help-actions.js';
+let localKnowledge;
+void import('./site-help-knowledge.js').then(x=>{localKnowledge=x}).catch(()=>{});
+const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);
 
 const $=id=>document.getElementById(id);
 const args=new URLSearchParams(location.search);
@@ -9,7 +10,7 @@ const page=args.get('page')||location.pathname;
 const log=$('messages'), input=$('question'), send=$('send'), examples=$('examples');
 let busy=false;
 const history=[];
-const actionRegistry=app?loadActionRegistry():Promise.resolve([]);
+const actionRegistry=app?import('./site-help-actions.js').then(async m=>({m,tools:await m.loadActionRegistry()})).catch(()=>null):Promise.resolve(null);
 if(embedded){
   document.documentElement.classList.add('embedded');
   document.addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage('bowen-help-close',location.origin)});
@@ -39,14 +40,14 @@ function modelHistory(){return history.slice(-6).map(x=>({role:x.role,content:x.
 async function ask(text){
   const question=text.trim();
   if(busy||!question||question.length>180)return;
-  if(asksSensitive(question)){append('请不要在客服里填写密码、验证码、证件号码或其他敏感信息。');input.value='';return;}
+  if(containsPrivateData(question)||localKnowledge?.asksSensitive(question)){append('请不要在客服里填写密码、验证码、证件号码或其他敏感信息。');input.value='';return;}
   const previous=modelHistory();
   append(question,'user');input.value='';
-  const local=answerLocal(question);
+  const local=localKnowledge?.answerLocal(question);
   busy=true;send.disabled=true;examples.querySelectorAll('button').forEach(b=>{b.disabled=true});
   const wait=append('正在想…');
   if(app)void actionRegistry.then(registry=>{
-    const action=suggest(registry,question,local?.tool);
+    const action=registry?.m.suggest(registry.tools,question,local?.tool);
     if(action){const entry=append('可以现在开始。');actions(entry,action);}
   });
   let answer;
@@ -65,3 +66,4 @@ async function ask(text){
 }
 $('ask').addEventListener('submit',e=>{e.preventDefault();void ask(input.value)});
 refreshExamples();
+send.disabled=false;
