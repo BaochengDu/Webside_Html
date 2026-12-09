@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>视频字幕工作台 · BOWEN.EXE</title>
 <link rel="stylesheet" href="subtitle-tools.css?v=2">
-<script type="module" src="subtitle-tools.js?v=5"></script>
+<script type="module" src="subtitle-tools.js?v=6"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=2">
 <script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
@@ -19,7 +19,7 @@
 <label class="upload">选择视频文件<input id="file" type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" aria-describedby="filehint"></label><p id="fileinfo">还没有选视频</p>
 <fieldset id="mode">
 <legend>识别方式</legend>
-<label class="choice"><input name="model" type="radio" value="local" checked><span><b>本地小模型</b><small>免费 · 视频和录音不上传。首次使用会从模型资源站自动下载约 26 MB 的模型和运行组件，可能慢一些；缓存保留后不必重下。</small></span></label>
+<label class="choice"><input name="model" type="radio" value="local" checked><span><b id="local-model-label">本地小模型</b><small id="local-model-note">免费 · 视频和录音不上传。首次使用会从模型资源站自动下载约 26 MB 的模型和运行组件，可能慢一些；缓存保留后不必重下。</small></span></label>
 <label class="choice"><input name="model" type="radio" value="baidu"><span><b>百度云端模型</b><small>收费档，试用不扣款。仅在你同意后上传提取出的音频，不上传画面。</small></span></label>
 </fieldset>
 <div id="quote" class="quote" hidden><div id="quote-price"></div><small>参考 <a href="https://ai.baidu.com/support/news?action=detail&amp;id=3292" target="_blank" rel="noopener noreferrer">百度极速版公开按量价</a>，不是未来本站售价。<br><span id="cloud-state"></span></small></div>

@@ -1,6 +1,11 @@
+import {expectsNativeSubtitleASR,nativeSubtitleTranscribe} from './subtitle-native-asr.js?v=1';
 import {renderWithSubtitles} from './subtitle-render.js?v=1';
 const $=id=>document.getElementById(id);
 const video=$('video'), ASR_RATE=16000, MAX_DURATION=3600, CLOUD_CHUNK=100*ASR_RATE, PAGE=40;
+if(expectsNativeSubtitleASR){
+ $('local-model-label').textContent='App 内置模型';
+ $('local-model-note').textContent='免费 · 与 AI 分身共用 APK 内置的普通话模型，无需额外下载。视频和录音在手机上处理，不上传。';
+}
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const FILE_LIMIT=(mobile?260:1200)*1024*1024;
 const LANGUAGE_LABELS={en:'英语',ja:'日语',ko:'韩语',es:'西班牙语',fr:'法语'};
@@ -162,9 +167,9 @@ async function transcribe(localOnly=false){
     $('progress').value=fraction;say('正在读取音轨 · '+Math.round(fraction*100)+'%');
   });
   controller.signal.throwIfAborted();$('progress').removeAttribute('value');
-  const cues=await (m==='baidu'?sendBaidu(pcm,controller.signal):workerTranscribe(pcm,controller.signal,({phase,progress})=>{
-   if(phase==='recognize'){$('progress').value=progress;say('本机识别普通话 · '+Math.round(progress*100)+'%')}
-   else {$('progress').removeAttribute('value');say(phase==='download'?'正在准备本地模型，首次可能需要下载…':'正在启动本地识别…')}
+  const cues=await (m==='baidu'?sendBaidu(pcm,controller.signal):(expectsNativeSubtitleASR?nativeSubtitleTranscribe:workerTranscribe)(pcm,controller.signal,({phase,progress})=>{
+   if(phase==='recognize'){$('progress').value=progress;say((expectsNativeSubtitleASR?'App 内置模型正在识别 · ':'本机识别普通话 · ')+Math.round(progress*100)+'%')}
+   else {$('progress').removeAttribute('value');say(expectsNativeSubtitleASR?'正在启动 App 内置模型，无需下载…':phase==='download'?'正在准备本地模型，首次可能需要下载…':'正在启动本地识别…')}
   }));
   const items=cleaned(cues);if(!items.length)throw new Error('没有识别到普通话，可以检查视频音轨或导入 SRT。');
   state.cues=items;state.page=0;rows();say(`生成了 ${items.length} 条中文字幕，请预览校对。`);
