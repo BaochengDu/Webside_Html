@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ff">
-<title>雷霆战机 · 小游戏试玩</title>
+<title>小游戏试玩 · Bowen</title>
+<script>
+(()=>{
+  const q=new URLSearchParams(location.search), id=q.get('game');
+  document.documentElement.dataset.arcade=q.get('assist')==='play' || id==='thunder' ? 'thunder' :
+    ['snake','blocks','bricks','merge'].includes(id) ? 'play' : 'lobby';
+})();
+</script>
+<link rel="stylesheet" href="/arcade/arcade.css?v=1">
 <style>
 :root{color-scheme:light;--paper:#f8f6ff;--ink:#211b35;--muted:#645875;--purple:#5733c6;--yellow:#ffed96;--line:#ddd3ee;--mono:ui-monospace,monospace}
 *{box-sizing:border-box}
@@ -79,8 +87,30 @@ dialog::backdrop{background:#211b35a0}
 <script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
 <body>
-<header class="top"><div class="top-in"><a href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><span class="serial">MINI ARCADE / 01</span></div></header>
-<main>
+<header class="top"><div class="top-in"><a class="arc-home" href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><a class="arc-back" href="games.html"><span class="mark" aria-hidden="true">←</span> 选游戏</a><span class="serial">BOWEN / ARCADE</span></div></header>
+<main id="arc-lobby">
+  <div class="arc-hero"><span class="eyebrow">BOWEN / MINI ARCADE</span><h1>小游戏<span>试玩</span></h1><p>选一局，休息一下。手机和电脑都能玩。</p><div class="arc-sticker" aria-hidden="true">✦<small>05 / GAMES</small></div></div>
+  <div class="arc-grid"><a class="arc-card arc-thunder" href="?game=thunder"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="#b397ff" d="m32 5 24 48-17-7-7 10-7-10-17 7z"/><path fill="#ffed96" d="m26 52 6 11 6-11"/></svg></span><span class="arc-copy"><span class="eyebrow">01 / THUNDER</span><strong>雷霆战机</strong><span class="arc-desc">穿过星空，守住最后一道防线。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+<a class="arc-card arc-snake" href="?game=snake"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="none" stroke="#79dcb1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M12 48h22V18h11"/><circle cx="47" cy="18" r="8" fill="#79dcb1"/><circle cx="50" cy="16" r="1.6" fill="#211b35"/><circle cx="50" cy="46" r="6" fill="#ff94a8"/></svg></span><span class="arc-copy"><span class="eyebrow">02 / SNAKE</span><strong>贪吃蛇</strong><span class="arc-desc">吃果子变长，别撞墙或撞到自己。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+<a class="arc-card arc-blocks" href="?game=blocks"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="#ffadce" d="M10 9h14v14H10zm16 0h14v14H26zm0 16h14v14H26zm16 0h14v14H42z"/><path fill="#8f8cf8" d="M10 41h14v14H10zm16 0h14v14H26zm16 0h14v14H42z"/></svg></span><span class="arc-copy"><span class="eyebrow">03 / BLOCKS</span><strong>俄罗斯方块</strong><span class="arc-desc">旋转、落下，排满一行就能消除。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+<a class="arc-card arc-bricks" href="?game=bricks"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="22" height="9" rx="2" fill="#ffb77f"/><rect x="33" y="12" width="22" height="9" rx="2" fill="#ffb77f"/><rect x="15" y="24" width="22" height="9" rx="2" fill="#ffe49b"/><circle cx="40" cy="41" r="4" fill="#fff"/><rect x="16" y="51" width="28" height="6" rx="3" fill="#b397ff"/></svg></span><span class="arc-copy"><span class="eyebrow">04 / BRICKS</span><strong>打砖块</strong><span class="arc-desc">拖动挡板接球，把砖块全部打掉。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+<a class="arc-card arc-merge" href="?game=merge"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="8" fill="#ffed96"/><text x="32" y="37" text-anchor="middle" fill="#261b43" font-size="17" font-weight="900">2048</text></svg></span><span class="arc-copy"><span class="eyebrow">05 / MERGE</span><strong>2048</strong><span class="arc-desc">滑动合并相同数字，试试拼出 2048。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+</div></main>
+<main id="arc-play">
+  <section class="arc-machine" aria-labelledby="arc-title">
+    <div class="arc-machine-head"><div><span class="eyebrow" id="arc-code">MINI ARCADE</span><h1 id="arc-title">小游戏</h1></div><div class="arc-scores"><div class="stat"><small>得分</small><strong id="arc-score">0</strong></div><div class="stat"><small>纪录</small><strong id="arc-best">0</strong></div></div></div>
+    <p class="arc-instructions" id="arc-hint"></p>
+    <div class="arc-stage">
+      <canvas id="arc-canvas" width="360" height="420" tabindex="0" aria-label="游戏区" aria-describedby="arc-hint"></canvas>
+      <div class="arc-overlay" id="arc-overlay"><div><strong id="arc-overlay-text">准备好了吗？</strong><button class="btn primary" id="arc-start">开始游戏</button></div></div>
+    </div>
+    <div class="arc-controls" id="arc-controls" aria-label="游戏操作"></div>
+    <div class="arc-footer"><p id="arc-status" role="status"></p><button class="btn" id="arc-pause" disabled>暂停</button><button class="btn" id="arc-reset" disabled>重开</button></div>
+  </section>
+</main>
+<noscript>请启用 JavaScript 后再玩小游戏。</noscript>
+<script type="module" src="/arcade/play.js?v=1"></script>
+<main id="arc-thunder">
 <section class="cabinet" aria-label="雷霆战机街机">
   <div class="hud"><div class="stats">
     <div class="stat"><small>得分</small><strong id="score">0</strong></div>
@@ -120,7 +150,8 @@ dialog::backdrop{background:#211b35a0}
   <div class="dialog-foot"><button id="resetSettingsBtn" class="btn">恢复默认</button><button id="saveSettingsBtn" class="btn primary">保存</button></div>
 </dialog>
 <script>
-
+if(document.documentElement.dataset.arcade==='thunder'){
+        document.title='雷霆战机 · 小游戏试玩';
         // 游戏设置
         const gameSettings = {
             mapSize: {
@@ -1201,6 +1232,7 @@ dialog::backdrop{background:#211b35a0}
             };
         }
 
+}
 </script>
 </body>
 </html>
