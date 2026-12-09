@@ -27,7 +27,7 @@ export async function decodeForSubtitles(file,duration,signal,notify=()=>{}) {
  const outLen=Math.ceil(duration*RATE);
  let input;
  try{
-  const {Input,BlobSource,ALL_FORMATS,AudioBufferSink}=await import('./vendor/subtitle-media/mediabunny.min.mjs?v=1665');
+  const {Input,BlobSource,ALL_FORMATS,AudioBufferSink}=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs');
   signal.throwIfAborted();input=new Input({source:new BlobSource(file),formats:ALL_FORMATS});
   const track=await input.getPrimaryAudioTrack();if(!track||!await track.canDecode())throw new Error('Audio decoder unavailable');
   const end=await track.computeDuration();

@@ -105,7 +105,7 @@ async function cloudReady(){
 }
 function workerTranscribe(pcm,signal,notify){
  return new Promise((resolve,reject)=>{
-  const w=state.worker??=new Worker('./subtitle-asr-worker.js?v=1');
+  const w=state.worker??=new Worker('./subtitle-asr-worker.js?v=3');
   const done=()=>{w.removeEventListener('message',on);w.removeEventListener('error',err);signal.removeEventListener('abort',cancel)};
   const fail=e=>{done();w.terminate();state.worker=null;reject(e)};
   const cancel=()=>fail(new DOMException('已取消','AbortError'));
@@ -150,7 +150,7 @@ async function transcribe(){
  const controller=new AbortController();state.job=controller;refresh();$('progress').hidden=false;$('progress').removeAttribute('value');
  try{
   say('正在提取音轨，不修改原视频…');
-  const {decodeForSubtitles}=await import('./subtitle-audio.js?v=1');
+  const {decodeForSubtitles}=await import('./subtitle-audio.js?v=3');
   const pcm=await decodeForSubtitles(state.file,state.duration,controller.signal,(fraction)=>{
     $('progress').value=fraction;say('正在读取音轨 · '+Math.round(fraction*100)+'%');
   });

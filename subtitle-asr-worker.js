@@ -2,8 +2,12 @@
 'use strict';
 
 const RATE = 16000, FEED = 1600;
-const ASSETS = new URL('./vendor/subtitle-asr/', self.location.href);
-const REV = 'zipformer-ctc-zh-20250401-sherpa203-v1';
+const ASSETS = new URL('./vendor/', self.location.href);
+const REV = 'zipformer-ctc-zh-20250401-sherpa203-v3';
+const remote={
+  'sherpa-onnx-wasm-nodejs.wasm':['https://cdn.jsdelivr.net/npm/sherpa-onnx@2.0.3/sherpa-onnx-wasm-nodejs.wasm','3e076d413f2fdc8de760e35c608ec9573099db5549b0ddbb6e73ec3d7072abd9'],
+  'model.int8.onnx':['https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/resolve/8ff62f1/model.int8.onnx','68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a'],
+};
 const cacheName = 'local-subtitle-asr-' + REV;
 const posix = (() => {
   function normalize(value) {
@@ -45,16 +49,20 @@ function progress(phase, value) {
 }
 
 async function asset(name) {
-  const url = new URL(name + '?v=' + REV, ASSETS);
+  const url = new URL(remote[name]?.[0] || name + '?v=' + REV, ASSETS);
   let cache, hit;
   try {
     cache = await self.caches.open(cacheName);
     hit = await cache.match(url);
   } catch (_) { /* Private sessions can disable durable cache. */ }
   if (hit && hit.ok) return new Uint8Array(await hit.arrayBuffer());
-  const response = await fetch(url, {cache:'force-cache', credentials:'same-origin'});
+  const response = await fetch(url, {cache:'force-cache', credentials:remote[name]?'omit':'same-origin',referrerPolicy:'no-referrer'});
   if (!response.ok) throw new Error('暂时无法下载本地识别组件，请检查网络后重试。');
   const bytes = new Uint8Array(await response.arrayBuffer());
+  if(remote[name]) {
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(digest!==remote[name][1])throw new Error('本地模型组件校验失败，请刷新重试。');
+  }
   if (cache) cache.put(url, new Response(bytes, {headers:{
     'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
   }})).catch(() => {});
@@ -65,7 +73,7 @@ let engine, modulesLoaded = false, running = false;
 async function load() {
   if (engine) return engine;
   progress('download', 0);
-  const bytes = await Promise.all(['sherpa-onnx-wasm-nodejs.wasm','model.int8.onnx','tokens.txt'].map(asset));
+  const bytes = await Promise.all(['sherpa-onnx-wasm-nodejs.wasm','model.int8.onnx','video-subtitles-zh-tokens.txt'].map(asset));
   if (bytes[1].byteLength !== 26342340 || bytes[2].byteLength !== 13366) {
     throw new Error('识别模型文件不完整，请刷新页面后重试。');
   }
