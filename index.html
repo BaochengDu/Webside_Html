@@ -108,6 +108,36 @@
             filter: brightness(1.2);
         }
     </style>
+    <style>
+        #avatar-chat-options {
+            box-sizing: border-box;
+            width: min(27rem, calc(100% - 2rem));
+            max-height: calc(100% - 2rem);
+            padding: 1.5rem;
+            color: #1a1a2e;
+            background: #fff;
+            border: 1px solid #e1dfff;
+            border-radius: 1.25rem;
+            box-shadow: 0 18px 60px #1a1a2e40;
+        }
+        #avatar-chat-options::backdrop { background: #1a1a2e88; }
+        #avatar-chat-options h2 { margin: 0 0 .35rem; font-size: 1.4rem; font-weight: 700; }
+        #avatar-chat-options p { margin: 0 0 1.1rem; color: #54546b; }
+        #avatar-chat-options .avatar-option {
+            display: block;
+            padding: .7rem 1rem;
+            margin-top: .65rem;
+            text-align: center;
+            font-weight: 600;
+            text-decoration: none;
+            color: #4039aa;
+            border: 1px solid #c4bfff;
+            border-radius: .8rem;
+        }
+        #avatar-chat-options .avatar-download { color: #fff; background: #5548d9; border-color: #5548d9; }
+        #avatar-chat-options button { display: block; margin: .7rem auto 0; padding: .45rem 1rem; color: #515169; }
+        #avatar-chat-options :focus-visible { outline: 2px solid #5146cb; outline-offset: 3px; }
+    </style>
 </head>
 <body class="bg-light text-gray-800 font-sans">
     <!-- 导航栏 -->
@@ -187,7 +217,7 @@
                         <a href="#contact" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all-300">
                             联系我
                         </a>
-						<a href="ai-avatar.html" target="_blank" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all-300">
+						<a id="avatar-chat-entry" href="ai-avatar.html" target="_blank" rel="noopener" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all-300">
                             召唤分身
                         </a>
                     </div>
@@ -556,5 +586,34 @@
             });
         });
     </script>
+    <!-- 安卓分身入口 -->
+    <dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
+        <h2 id="avatar-options-title">想怎么和分身聊？</h2>
+        <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
+        <a class="avatar-option avatar-download" href="downloads/BaochengAvatar-1.1.0.apk" download="BaochengAvatar-1.1.0.apk">下载 App 聊天</a>
+        <a class="avatar-option" id="avatar-web-chat" href="ai-avatar.html" target="_blank" rel="noopener" autofocus>网页在线聊天</a>
+        <form method="dialog"><button type="submit">取消</button></form>
+    </dialog>
+    <script id="avatar-platform-routing">
+        (() => {
+            const entry = document.getElementById('avatar-chat-entry');
+            const options = document.getElementById('avatar-chat-options');
+            const webChat = document.getElementById('avatar-web-chat');
+            if (!entry || !options || !webChat || typeof options.showModal !== 'function') return;
+            const androidPlatform = /^android$/i.test(navigator.userAgentData?.platform || '');
+            const androidAgent = /\bAndroid\b/i.test(navigator.userAgent || '');
+            if (!androidPlatform && !androidAgent) return;
+
+            entry.setAttribute('aria-haspopup', 'dialog');
+            entry.addEventListener('click', event => {
+                if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
+                    event.metaKey || event.shiftKey || event.altKey) return;
+                if (!options.open) options.showModal();
+                event.preventDefault();
+            });
+            webChat.addEventListener('click', () => options.close());
+        })();
+    </script>
+
 </body>
 </html>
