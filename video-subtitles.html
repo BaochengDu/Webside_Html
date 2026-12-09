@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>视频字幕工作台 · BOWEN.EXE</title>
-<link rel="stylesheet" href="subtitle-tools.css?v=1">
-<script type="module" src="subtitle-tools.js?v=3"></script>
+<link rel="stylesheet" href="subtitle-tools.css?v=2">
+<script type="module" src="subtitle-tools.js?v=4"></script>
 </head>
 <body>
 <header><a href="function.html">← 功能导航</a><a href="/">BOWEN.EXE ✶</a></header>
 <main>
-<section class="hero"><p class="tag">STUDIO / SUBTITLES</p><h1>视频字幕工作台<span aria-hidden="true">✦</span></h1><p>把视频里的普通话变成字幕。边看边改，也可以加一行英文。</p></section>
+<section class="hero"><p class="tag">STUDIO / SUBTITLES</p><h1>视频字幕工作台<span aria-hidden="true">✦</span></h1><p>把视频里的普通话变成字幕。边看边改，也可以加一行自选语言的译文。</p></section>
 <div class="layout">
 <section class="panel source" aria-labelledby="input-title">
 <h2 id="input-title"><span>01</span> 选择视频和模型</h2>
@@ -32,14 +32,15 @@
 <button aria-pressed="true" data-style="outline">白字黑边</button><button aria-pressed="false" data-style="box">半透明黑底</button><button aria-pressed="false" data-style="yellow">黄字强调</button>
 </div>
 <div class="sliders"><label>字号 <input id="size" type="range" min="2" max="7" step=".1" value="3.6"></label><label>底部留白 <input id="position" type="range" min="9" max="30" value="17"></label></div>
-<label class="switch"><input id="bilingual" type="checkbox"> 显示双语（中文在上，英文在下）</label>
+<label class="switch"><input id="bilingual" type="checkbox"> 显示双语（中文在上，译文在下）</label>
 </section>
 </div>
 <section class="panel editor" aria-labelledby="editor-title">
 <h2 id="editor-title"><span>03</span> 检查、翻译与导出</h2>
-<p>点时间可跳到相应画面。也可以导入等时间轴的中、英 SRT，或者直接补录两行文字。</p>
-<div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入英文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>本机翻译成英文</button></div>
-<small>自动翻译优先使用浏览器能力，否则首次可能另下载约 113 MB 翻译模型；字幕文字不会发送到翻译 API。也可以自己填英文。</small>
+<p>点时间可跳到相应画面。也可以导入等时间轴的中文与译文 SRT，或者直接补录两行文字。</p>
+<div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入译文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>用 DeepSeek 翻译</button></div>
+<div class="actions"><label for="target-language">译文语言</label><select id="target-language"><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="fr">法语</option></select></div>
+<small>DeepSeek 只接收字幕文字，不收视频、音频或时间轴。翻译会消耗站主额度，<strong>你实付 ¥0</strong>。也可以手动添加译文。<a href="https://api-docs.deepseek.com/zh-cn/quick_start/pricing/" target="_blank" rel="noopener noreferrer">API 计费参考</a></small>
 <div id="cues"></div>
 <div class="pager"><button id="prev" disabled>上一页</button><span id="pager-info">暂无字幕</span><button id="next" disabled>下一页</button></div>
 <div class="actions"><button id="export-srt" disabled>导出 SRT</button><button id="export-ass" disabled>导出带样式 ASS</button><button class="primary" id="export-video" disabled>导出带字幕视频</button><button id="cancel-export" hidden>取消导出</button></div>
@@ -49,4 +50,5 @@
 </main>
 <footer>© BOWEN.EXE · 视频字幕试用版 · <a href="subtitle-third-party.md">组件与数据说明</a></footer>
 <dialog id="cloud-confirm"><form method="dialog"><h2>确认云端试用</h2><p id="dialog-quote"></p><p>只发送普通话音轨至本站后端并转给百度识别，不发送视频画面。百度按其服务规则处理音频。请确认素材可以交给云端处理。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始识别</button></div></form></dialog>
+<dialog id="translation-confirm"><form method="dialog"><h2>确认 DeepSeek 翻译</h2><p id="translation-quote"></p><p>只发送要翻译的字幕文字，不传视频或录音。API 成本是估算，由站主承担。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">¥0 开始翻译</button></div></form></dialog>
 </body></html>

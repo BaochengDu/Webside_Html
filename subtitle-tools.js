@@ -3,7 +3,9 @@ const $=id=>document.getElementById(id);
 const video=$('video'), ASR_RATE=16000, MAX_DURATION=3600, CLOUD_CHUNK=100*ASR_RATE, PAGE=40;
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const FILE_LIMIT=(mobile?260:1200)*1024*1024;
-const state={file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,worker:null,fileSeq:0};
+const LANGUAGE_LABELS={en:'英语',ja:'日语',ko:'韩语',es:'西班牙语',fr:'法语'};
+const language=()=>$('target-language').value;
+const state={language:'en',file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,worker:null,fileSeq:0};
 const mode=()=>document.querySelector('[name=model]:checked').value;
 const amount=secs=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(Math.ceil(secs*78/3600-1e-8)/100);
 const stamp=(t,sep=',',d=3)=>{
@@ -14,7 +16,7 @@ const say=(t,ed=false)=>{$(ed?'editor-status':'status').textContent=t};
 const enabled=()=>state.duration>0&&state.duration<=MAX_DURATION;
 function refresh(){
  const busy=!!(state.job||state.render);
- $('file').disabled=busy;$('cancel').hidden=!state.job;$('cancel-export').hidden=!state.render;
+ $('file').disabled=busy;$('target-language').disabled=busy;$('cancel').hidden=!state.job;$('cancel-export').hidden=!state.render;
  $('recognize').disabled=busy||!enabled()||(mode()==='baidu'&&!state.cloud);
  const valid=state.cues.some(x=>x.text.trim()&&x.end>x.start);
  for(const id of ['srt','en-srt','add','translate','export-srt','export-ass','export-video'])$(id).disabled=busy||(['translate','export-srt','export-ass','export-video'].includes(id)&&!valid)||(id==='export-video'&&!enabled());
@@ -63,7 +65,7 @@ function rows(){
    };when.append(rowField(label,n));
   }
   const lines=document.createElement('div');
-  for(const [key,label] of [['text','中文'],['en','英文（可留空）']]){
+  for(const [key,label] of [['text','中文'],['en',LANGUAGE_LABELS[state.language]+'译文（可留空）']]){
    const input=document.createElement('textarea');input.rows=2;input.maxLength=4000;input.value=x[key]||'';input.oninput=()=>{x[key]=input.value;refresh();renderOverlay()};lines.append(rowField(label,input));
   }
   const drop=document.createElement('button');drop.textContent='×';drop.setAttribute('aria-label','删除字幕');drop.dataset.remove='';drop.onclick=()=>{state.cues.splice(state.page*PAGE+offset,1);rows()};
@@ -164,17 +166,48 @@ async function transcribe(){
  }catch(e){say(controller.signal.aborted?'已取消，已有字幕未改变。': e.message||'识别失败。')}
  finally{if(state.job===controller)state.job=null;$('progress').hidden=true;refresh()}
 }
+function formatApiPrice(amount){
+ if(amount>0&&amount<0.0001)return '不足 ¥0.0001';
+ return '¥'+Math.max(0,amount).toFixed(amount<0.1?4:2);
+}
+function getEstimate(cues,target){
+ const n=cues.reduce((sum,c)=>sum+Array.from(c.text.trim()).length,0);
+ const batches=Math.max(Math.ceil(cues.length/25),Math.ceil(n/3500),1);
+ const ratio={en:1.15,ja:1.15,ko:1.4,es:1.45,fr:1.5}[target];
+ const input=160*batches+1.15*n+4*cues.length,output=ratio*n+4*cues.length;
+ const approx=(input*2+output*8)/1e6;
+ return formatApiPrice(approx);
+}
+function askTranslation(pending,target){
+ return new Promise(resolve=>{
+  const dlg=$('translation-confirm');
+  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。预计 API 成本约 '+getEstimate(pending,target)+'（按高峰价估算）；你实付 ¥0。';
+  dlg.returnValue='cancel';
+  dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
+  dlg.showModal();
+ });
+}
 async function translate(){
  if(state.job||state.render)return;
- const controller=new AbortController();state.job=controller;refresh();say('准备本机翻译。首次可能下载约 113 MB 的备用翻译模型。',true);
+ const target=language(), pending=state.cues.filter(c=>c.text.trim()&&!c.en.trim());
+ if(!pending.length){if(state.cues.length)say('已有译文，可以直接预览和导出。',true);return}
+ if(!await askTranslation(pending,target)||state.job||state.render||target!==language())return;
+ const controller=new AbortController();state.job=controller;refresh();say('DeepSeek 正在翻译为'+LANGUAGE_LABELS[target]+'…',true);
  try{
-  const {translateCues}=await import('./subtitle-translate.js');
-  const items=await translateCues(state.cues,{signal:controller.signal,onProgress:x=>say(x.stage==='download'?'正在准备本机翻译模型…':'已翻译 '+x.completed+' / '+x.total+' 条',true)});
-  if(controller.signal.aborted)return;
-  state.cues=items;$('bilingual').checked=true;rows();say('英文已补到对应时间轴，可以继续编辑。',true);
- }catch(e){say(controller.signal.aborted?'已取消翻译。':(e.message||'本机翻译未完成。')+' 也可手填英文，或导入英文 SRT。',true)}
+  const {translateInBatches}=await import('./subtitle-cloud-translate.js?v=1');
+  const count=await translateInBatches(state.cues,target,{signal:controller.signal,onBatch:(items,n,total)=>{
+   for(const v of items)state.cues[v.i].en=v.en;
+   $('bilingual').checked=true;rows();say('已翻译 '+n+' / '+total+' 条…',true);
+  }});
+  if(!controller.signal.aborted)say('已补齐 '+count+' 条'+LANGUAGE_LABELS[target]+'译文；你实付 ¥0。',true);
+ }catch(e){say(controller.signal.aborted?'已取消，翻好的译文仍在。':(e.message||'云端翻译未完成。')+' 也可手填或导入译文 SRT。',true)}
  finally{state.job=null;refresh()}
 }
+$('target-language').onchange=()=>{
+ const next=language();
+ for(const x of state.cues){x.translations??={};x.translations[state.language]=x.en||'';x.en=x.translations[next]||''}
+ state.language=next;rows();
+};
 $('file').onchange=()=>{
  const file=$('file').files[0];if(!file)return;
  if(file.size>FILE_LIMIT){say('视频文件太大，请压缩后再选。手机限制约 260 MB，电脑约 1.2 GB。');return}
@@ -196,7 +229,7 @@ $('file').onchange=()=>{
 };
 $('mode').onchange=refresh;
 $('recognize').onclick=transcribe;$('cancel').onclick=()=>state.job?.abort();
-$('bilingual').onchange=renderOverlay;for(const id of ['size','position'])$(id).oninput=renderOverlay;
+$('bilingual').onchange=()=>{renderOverlay();if($('bilingual').checked&&state.cues.some(x=>x.text.trim()&&!x.en.trim()))translate()};for(const id of ['size','position'])$(id).oninput=renderOverlay;
 $('styles').onclick=e=>{const style=e.target.dataset.style;if(!style)return;state.style=style;for(const b of $('styles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.style===style));renderOverlay()};
 for(const ev of ['timeupdate','seeking','seeked','play','pause'])video.addEventListener(ev,renderOverlay);
 new ResizeObserver(renderOverlay).observe($('framing'));
@@ -217,7 +250,7 @@ $('en-srt').onchange=async()=>{const f=$('en-srt').files[0];$('en-srt').value=''
   while(j<a.length&&a[j].start<c.start-.15)j++;
   if(a[j]&&Math.abs(a[j].start-c.start)<=.15&&Math.abs(a[j].end-c.end)<=.25){c.en=a[j++].text;n++}
  }
- if(n)$('bilingual').checked=true;rows();say('按时间轴匹配了 '+n+' 条英文字幕。',true);
+ if(n)$('bilingual').checked=true;rows();say('按时间轴匹配了 '+n+' 条'+LANGUAGE_LABELS[state.language]+'字幕。',true);
 };
 $('translate').onclick=translate;$('export-srt').onclick=()=>exportText('srt');$('export-ass').onclick=()=>exportText('ass');
 $('export-video').onclick=async()=>{
