@@ -1,619 +1,229 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>杜岳潼 (Bowen) - 个人主页</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/css/font-awesome.min.css" rel="stylesheet">
-    <!-- AOS Animation Library -->
-    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#6C63FF',
-                        secondary: '#4A4AFF',
-                        dark: '#1A1A2E',
-                        light: '#F5F5F7',
-                        accent: '#FF6584'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    animation: {
-                        'float': 'float 6s ease-in-out infinite',
-                    },
-                    keyframes: {
-                        float: {
-                            '0%, 100%': { transform: 'translateY(0)' },
-                            '50%': { transform: 'translateY(-10px)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .text-shadow {
-                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-            }
-            .bg-gradient-primary {
-                background: linear-gradient(135deg, #6C63FF 0%, #4A4AFF 100%);
-            }
-            .transition-all-300 {
-                transition: all 0.3s ease;
-            }
-            .card-hover:hover {
-                transform: translateY(-5px);
-                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-            }
-        }
-        
-        /* 自定义滚动条 */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #6C63FF;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #4A4AFF;
-        }
-        
-        /* 平滑滚动 */
-        html {
-            scroll-behavior: smooth;
-        }
-        
-        /* 视频卡片悬停效果 */
-        .video-card {
-            transition: all 0.3s ease;
-            overflow: hidden;
-        }
-        .video-card:hover .video-thumbnail img {
-            transform: scale(1.05);
-        }
-        .video-thumbnail {
-            overflow: hidden;
-        }
-        .video-thumbnail img {
-            transition: transform 0.5s ease;
-        }
-        
-        /* 导航栏滚动效果 */
-        .navbar-fixed {
-            backdrop-filter: blur(10px);
-            background-color: rgba(255, 255, 255, 0.8);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        }
-        
-        /* 社交媒体图标悬停效果 */
-        .social-icon {
-            transition: all 0.3s ease;
-        }
-        .social-icon:hover {
-            transform: translateY(-3px);
-            filter: brightness(1.2);
-        }
-    </style>
-    <style>
-        #avatar-chat-options {
-            box-sizing: border-box;
-            width: min(27rem, calc(100% - 2rem));
-            max-height: calc(100% - 2rem);
-            padding: 1.5rem;
-            color: #1a1a2e;
-            background: #fff;
-            border: 1px solid #e1dfff;
-            border-radius: 1.25rem;
-            box-shadow: 0 18px 60px #1a1a2e40;
-        }
-        #avatar-chat-options::backdrop { background: #1a1a2e88; }
-        #avatar-chat-options h2 { margin: 0 0 .35rem; font-size: 1.4rem; font-weight: 700; }
-        #avatar-chat-options p { margin: 0 0 1.1rem; color: #54546b; }
-        #avatar-chat-options .avatar-option {
-            display: block;
-            padding: .7rem 1rem;
-            margin-top: .65rem;
-            text-align: center;
-            font-weight: 600;
-            text-decoration: none;
-            color: #4039aa;
-            border: 1px solid #c4bfff;
-            border-radius: .8rem;
-        }
-        #avatar-chat-options .avatar-download { color: #fff; background: #5548d9; border-color: #5548d9; }
-        #avatar-chat-options button { display: block; margin: .7rem auto 0; padding: .45rem 1rem; color: #515169; }
-        #avatar-chat-options :focus-visible { outline: 2px solid #5146cb; outline-offset: 3px; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f6ff">
+<meta name="description" content="杜岳潼 Bowen 的个人主页：游戏、视频、网页小玩意，和一个 AI 分身。">
+<title>杜岳潼 Bowen · 个人主页</title>
+<style>
+:root{color-scheme:light;--ink:#211b35;--muted:#645875;--line:#dcd4ee;--paper:#f8f6ff;--white:#fff;--purple:#5733c6;--accent:#dcd0ff;--yellow:#ffed96;--radius:25px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:94px}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body:has(dialog[open]){overflow:hidden}
+a{color:inherit;text-decoration:none}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit}
+img{display:block;max-width:100%}
+svg{display:block}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+ul{margin:0;padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--purple);outline-offset:4px}
+.wrap{width:min(1120px,calc(100% - 64px));margin-inline:auto}
+.skip{position:fixed;top:8px;left:12px;z-index:10;transform:translateY(-160%);padding:12px 20px;background:var(--white);border:2px solid var(--ink);border-radius:12px}
+.skip:focus{transform:none}
+.site-header{position:sticky;top:0;z-index:3;background:#f8f6fff4;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.top{display:flex;min-height:72px;align-items:center;justify-content:space-between;gap:12px}
+.wordmark{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:850;letter-spacing:-.035em}
+.wordmark .mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--ink);border-radius:10px;background:var(--yellow);font-size:21px;line-height:1}
+.nav{display:flex;align-items:center;gap:10px}
+.nav a{display:flex;min-height:44px;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;font-size:.9rem;font-weight:740;white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:var(--accent)}
+.site-header .nav .tools{border:1px solid var(--line);background:var(--white)}
+.hero-shell{border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 79% 57%,#e1d5ff 0,transparent 48%),radial-gradient(ellipse at 17% 10%,#fff2cb 0,transparent 31%),var(--paper)}
+.hero{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.82fr);align-items:center;gap:clamp(26px,6vw,92px);padding-block:clamp(58px,9vw,111px) clamp(49px,7vw,83px)}
+.eyebrow,.index,.caption,.ticker,.hero-note{font:700 .71rem/1.35 var(--mono);letter-spacing:.13em}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--purple);margin-bottom:20px}
+.eyebrow::before{content:"";width:24px;height:1px;background:currentColor}
+h1{font-size:clamp(3.45rem,8vw,7.4rem);line-height:1.02;letter-spacing:-.095em;font-weight:900}
+h1 .cn{display:block;letter-spacing:-.065em}
+h1 .en{display:block;color:var(--purple)}
+.lead{margin-top:23px;font-size:clamp(1rem,2vw,1.28rem);font-weight:800;line-height:1.5}
+.intro{margin-top:8px;color:var(--muted);font-size:.98rem}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:27px}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:12px;min-height:50px;padding:10px 18px;border:1.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);color:var(--ink);background:#fff;font-weight:800;cursor:pointer;transition:box-shadow .18s,transform .18s,background .18s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:hover{background:#4524af}
+.btn svg,.social-arrow{width:17px;height:17px;flex:none}
+.hero-note{display:flex;align-items:center;gap:8px;margin-top:19px;color:var(--muted);font-size:.67rem;letter-spacing:.05em}
+.hero-note svg{width:14px;height:14px;color:var(--purple)}
+.visual{position:relative;min-width:0;margin:0 17px 0 2px}
+.visual::before{content:"";position:absolute;inset:12px -12px -12px 12px;border:1.5px solid var(--ink);border-radius:23px;background:#bba6f9;transform:rotate(4deg);z-index:0}
+.visual figure{position:relative;border:1.5px solid var(--ink);border-radius:23px;overflow:hidden;background:#fff;box-shadow:0 16px 44px #2f1a5c23}
+.portrait{width:100%;aspect-ratio:1.04;object-fit:cover;object-position:center 43%;background:#eadfff}
+.caption{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:49px;padding:10px 14px;color:var(--muted);letter-spacing:.07em}
+.caption strong{color:var(--ink);white-space:nowrap}
+.deco{position:absolute;display:grid;place-items:center;z-index:1;user-select:none;pointer-events:none}
+.deco.star{background:var(--yellow);width:65px;height:65px;top:-20px;right:-20px;border:1.5px solid var(--ink);border-radius:21px;box-shadow:3px 3px var(--ink);font-size:40px;line-height:1;transform:rotate(13deg)}
+.deco.label{bottom:58px;left:-15px;padding:6px 11px;border:1.5px solid var(--ink);border-radius:7px;background:#ffd5e8;box-shadow:2px 2px var(--ink);font:800 .7rem var(--mono);letter-spacing:.1em;transform:rotate(-6deg)}
+.ticker-band{border-top:1px solid var(--line);background:#f3ebff}
+.ticker{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;min-height:52px;color:var(--purple)}
+.ticker span+span::before{content:"✦";margin-right:18px;color:#7458be}
+.section{padding-block:clamp(49px,8vw,91px)}
+.section+.section{border-top:1px solid var(--line)}
+.section-title{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.index{display:block;color:var(--purple);margin-bottom:6px}
+h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065em}
+.section-title p{color:var(--muted);font-size:.9rem}
+.social-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.social-card{display:grid;grid-template-columns:50px minmax(0,1fr) 18px;gap:13px;min-height:96px;align-items:center;padding:16px;border:1.5px solid var(--ink);border-radius:18px;background:var(--social-bg);box-shadow:3px 3px var(--ink);transition:transform .18s,box-shadow .18s}
+.social-card:hover{transform:translateY(-3px);box-shadow:3px 6px var(--ink)}
+.social-card.douyin{--social-bg:#edebff;--icon-bg:#16131e}
+.social-card.bilibili{--social-bg:#ffe3ed;--icon-bg:#fff;color:#252038}
+.social-card.red{--social-bg:#ffebdf;--icon-bg:#f51f4e}
+.social-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:15px;background:var(--icon-bg)}
+.social-icon svg{width:29px;height:29px}.social-icon img{width:32px;height:32px;border-radius:8px}
+.social-icon .red-logo{width:37px}
+.social-body{min-width:0;display:grid;gap:2px}
+.social-body strong{line-height:1.2;font-size:1rem}
+.social-body small{color:#625570;font:700 .61rem var(--mono);letter-spacing:.06em}
+.social-arrow{justify-self:end}
+.about-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:17px}
+.panel{border:1px solid var(--line);border-radius:var(--radius);padding:clamp(20px,4vw,33px);background:#fff;min-width:0}
+.panel h3{font-size:1.35rem;font-weight:850;letter-spacing:-.035em}
+.panel .desc{margin-top:8px;color:var(--muted);line-height:1.7}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:21px}
+.facts>div{padding:10px;border-radius:10px;background:#f6f1fe;min-width:0}
+.facts dt{font-size:.7rem;color:var(--muted)}
+.facts dd{margin-top:2px;font-weight:850;color:var(--purple)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.tags li{padding:5px 10px;border-radius:99px;background:#eee7fb;color:#4f3690;font-weight:750;font-size:.81rem}
+.quote{margin-top:24px;padding:13px 15px;border:1px solid #f1da86;border-radius:13px;background:#fff5cd}
+.quote small{display:block;color:#5d4c24;font-weight:700}
+.quote p{margin-top:3px;font-size:1rem;font-weight:820}
+.contact-grid{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,.8fr));gap:16px}
+.contact-card{display:flex;flex-direction:column;justify-content:center;align-items:start;gap:10px;background:#e9dfff;border-color:#d1bfff}
+.contact-card a{font-weight:780;color:#45239e;text-underline-offset:4px;text-decoration:underline;overflow-wrap:anywhere}
+.contact-card a:hover{color:#351a7b}
+.qr{display:flex;flex-direction:column;align-items:center;text-align:center;padding:19px 15px}
+.qr img{width:min(100%,145px);height:auto;aspect-ratio:1;object-fit:contain;margin:0 auto 9px}
+.qr h3{font-size:1rem}
+.qr p{color:var(--muted);font-size:.78rem}
+.site-footer{border-top:1px solid var(--line);background:#ede6fb;color:var(--ink)}
+.footer-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:25px}
+.footer-row p{color:#655677;font-size:.8rem}
+.footer-row a{min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;font-size:.82rem;font-weight:800}
+#avatar-chat-options{color:var(--ink);background:#fdfbff;border:1.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);width:min(420px,calc(100% - 40px));max-height:calc(100% - 40px);padding:23px;overflow-y:auto}
+#avatar-chat-options::backdrop{background:#1f153a94;backdrop-filter:blur(5px)}
+#avatar-chat-options h2{font-size:1.6rem;letter-spacing:-.045em}
+#avatar-chat-options p{color:var(--muted);margin:8px 0 17px}
+#avatar-chat-options .btn{width:100%;margin-top:9px}
+#avatar-chat-options form{text-align:center;margin-top:13px}
+.close-dialog{border:0;background:none;color:#534277;padding:8px 16px;min-height:44px;cursor:pointer}
+@media(max-width:900px){
+ .hero{gap:32px}.social-card{padding:12px;gap:9px;grid-template-columns:42px minmax(0,1fr) 15px}
+ .social-icon{width:42px;height:42px;border-radius:12px}.social-icon svg,.social-icon img{width:26px;height:26px}.social-icon .red-logo{width:31px}
+ .contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.contact-card{grid-column:1/-1}
+}
+@media(max-width:690px){
+ .wrap{width:calc(100% - 36px)}.top{min-height:60px}
+ .wordmark{gap:6px}.wordmark .mark{width:27px;height:27px;font-size:17px}
+ .nav{gap:1px}.nav a{padding:6px 8px;font-size:.79rem}.nav a .external{display:none}
+ .hero{grid-template-columns:minmax(0,1fr);padding-top:38px;gap:37px;padding-bottom:42px}
+ h1{font-size:clamp(3.25rem,12.4vw,5.25rem)}.eyebrow{margin-bottom:14px}.lead{margin-top:15px}.ctas{margin-top:20px}
+ .hero-note{margin-top:14px}.visual{width:min(89%,380px);margin:0 auto}
+ .portrait{aspect-ratio:1.28}.deco.star{width:51px;height:51px;font-size:30px;right:-14px;top:-14px}
+ .section-title{align-items:start;flex-direction:column;gap:8px}
+ .social-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
+ .social-grid{gap:11px}.social-card{min-height:70px;padding:11px 14px;gap:13px}
+ .facts{grid-template-columns:repeat(4,minmax(0,1fr))}.panel{border-radius:19px}
+}
+@media(max-width:360px){
+ .wrap{width:calc(100% - 28px)}.nav a{padding-inline:6px}.wordmark{font-size:.9rem}
+ .ctas .btn{padding-inline:11px;gap:7px;font-size:.9rem}.ticker{gap:7px 10px}.ticker span+span::before{margin-right:10px}
+ .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}
+}
+</style>
 </head>
-<body class="bg-light text-gray-800 font-sans">
-    <!-- 导航栏 -->
-    <nav id="navbar" class="fixed w-full top-0 z-50 transition-all duration-300 py-4">
-        <div class="container mx-auto px-4 md:px-6 flex justify-between items-center">
-            <a href="#" class="text-2xl font-bold text-primary flex items-center">
-                <span class="mr-2">Bowen</span>
-                <span class="text-sm text-gray-600">/ 杜岳潼</span>
-            </a>
-            
-            <!-- 桌面导航 -->
-            <div class="hidden md:flex space-x-8">
-                <a href="#home" class="font-medium hover:text-primary transition-all-300">首页</a>
-                <a href="#about" class="font-medium hover:text-primary transition-all-300">关于我</a>                
-                <a href="#contact" class="font-medium hover:text-primary transition-all-300">联系我</a>
-                <a href="function.html"  target="_blank" class="font-medium hover:text-primary transition-all-300">功能导航</a>
-
-
-            </div>
-            
-            <!-- 移动端菜单按钮 -->
-            <button id="menu-toggle" class="md:hidden text-gray-800 focus:outline-none">
-                <i class="fa fa-bars text-xl"></i>
-            </button>
-        </div>
-        
-        <!-- 移动端导航菜单 -->
-        <div id="mobile-menu" class="md:hidden hidden bg-white shadow-lg absolute w-full">
-            <div class="container mx-auto px-4 py-4 flex flex-col space-y-4">
-                <a href="#home" class="font-medium hover:text-primary transition-all-300">首页</a>
-                <a href="#about" class="font-medium hover:text-primary transition-all-300">关于我</a>
-                <a href="function.html"  target="_blank" class="font-medium hover:text-primary transition-all-300">功能导航</a>
-                <a href="#contact" class="font-medium hover:text-primary transition-all-300">联系我</a>
-            </div>
-        </div>
+<body id="home">
+<a class="skip" href="#main">跳到正文</a>
+<header class="site-header">
+  <div class="wrap top">
+    <a class="wordmark" href="#home" aria-label="Bowen 首页"><span class="mark" aria-hidden="true">✶</span> Bowen</a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#about">关于我</a>
+      <a href="#contact">联系我</a>
+      <a class="tools" href="function.html" target="_blank" rel="noopener">功能导航 <span class="external" aria-hidden="true">↗</span></a>
     </nav>
-
-    <!-- 主页横幅 -->
-    <section id="home" class="pt-32 pb-20 md:pt-40 md:pb-32 bg-gradient-to-br from-primary/5 to-secondary/5">
-        <div class="container mx-auto px-4 md:px-6">
-            <div class="flex flex-col md:flex-row items-center justify-between">
-                <!-- 个人信息 -->
-                <div class="md:w-1/2 mb-10 md:mb-0" data-aos="fade-right" data-aos-duration="1000">
-                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-4 text-shadow">
-                        <span class="text-primary">杜岳潼</span>
-                        <span class="block mt-2">Bowen</span>
-                    </h1>
-                    <p class="text-xl md:text-2xl text-gray-600 mb-8">网页创作者 | 公司牛马 | 游戏玩家</p>
-                    <p class="text-gray-700 mb-10 max-w-lg">
-                        网站创建者，兴趣为主，纯属娱乐。
-                    </p>
-                    
-                    <!-- 社交媒体链接 -->
-                    <div class="flex space-x-6 mb-8">
-                        <a href="https://space.bilibili.com/6338685?spm_id_from=333.1007.0.0" target="_blank" class="social-icon">
-                            <div class="w-12 h-12 rounded-full bg-[#FB7299] flex items-center justify-center text-white shadow-lg">
-                                <i class="fa fa-play-circle text-xl"></i>
-                            </div>
-                        </a>
-                        <a href="https://v.douyin.com/HeKMiOg4K6E/" target="_blank" class="social-icon">
-                            <div class="w-12 h-12 rounded-full bg-[#000000] flex items-center justify-center text-white shadow-lg">
-                                <i class="fa fa-music text-xl"></i>
-                            </div>
-                        </a>
-                        <a href="https://www.xiaohongshu.com/user/profile/5e55c59d0000000001004329" target="_blank" class="social-icon">
-                            <div class="w-12 h-12 rounded-full bg-[#EA4335] flex items-center justify-center text-white shadow-lg">
-                                <i class="fa fa-envelope text-xl"></i>
-                            </div>
-                        </a>
-                    </div>
-                    
-                    <!-- 按钮 -->
-                    <div class="flex flex-wrap gap-4">
-                        <a href="function.html"  target="_blank" class="bg-gradient-primary text-white px-8 py-3 rounded-full font-medium shadow-lg hover:shadow-xl transition-all-300">
-                            点击进入功能导航页
-                        </a>
-                        <a href="#contact" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all-300">
-                            联系我
-                        </a>
-						<a id="avatar-chat-entry" href="ai-avatar.html" target="_blank" rel="noopener" class="border-2 border-primary text-primary px-8 py-3 rounded-full font-medium hover:bg-primary hover:text-white transition-all-300">
-                            召唤分身
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- 虚拟形象 -->
-                <div class="md:w-1/2 flex justify-center" data-aos="fade-left" data-aos-duration="1000">
-                    <div class="relative w-64 h-64 md:w-80 md:h-80 rounded-full overflow-hidden border-4 border-white shadow-2xl animate-float">
-                        <img src="image/touxiang.png" 
-                             alt="杜岳潼虚拟形象" 
-                             class="w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-t from-dark/30 to-transparent"></div>
-                    </div>
-                </div>
-            </div>
+  </div>
+</header>
+<main id="main">
+  <div class="hero-shell">
+    <section class="wrap hero" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">BOWEN / PERSONAL SITE</p>
+        <h1 id="hero-title"><span class="cn">杜岳潼</span><span class="en">Bowen<span aria-hidden="true">.</span></span></h1>
+        <p class="lead">网页创作者 · 公司牛马 · 游戏玩家</p>
+        <p class="intro">一个兴趣为主、纯属娱乐的小站。</p>
+        <div class="ctas">
+          <a id="avatar-chat-entry" class="btn btn-primary" href="ai-avatar.html" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4-2.4 6.8-2.4-6.8L2.8 12l6.8-2.4z" stroke-linejoin="round"/></svg>召唤分身</a>
+          <a class="btn" href="function.html" target="_blank" rel="noopener">进入功能导航 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18 18 6M7 6h11v11" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
+        <p class="hero-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> SHENZHEN / 深圳</p>
+      </div>
+      <div class="visual">
+        <figure><img class="portrait" src="image/touxiang.png" alt="杜岳潼虚拟形象" fetchpriority="high"><figcaption class="caption"><strong>PROFILE / 01</strong><span>我的虚拟形象</span></figcaption></figure>
+        <span class="deco star" aria-hidden="true">✷</span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
+      </div>
     </section>
-
-    <!-- 关于我 -->
-    <section id="about" class="py-20 bg-white">
-        <div class="container mx-auto px-4 md:px-6">
-            <div class="text-center mb-16" data-aos="fade-up">
-                <h2 class="text-3xl md:text-4xl font-bold mb-4">关于我</h2>
-                <div class="w-24 h-1 bg-primary mx-auto mb-6"></div>
-                <p class="text-gray-600 max-w-2xl mx-auto">以下是我的个人信息</p>
-            </div>
-            
-            <div class="flex flex-col md:flex-row gap-12 items-center">
-                <!-- 个人介绍 -->
-                <div class="md:w-1/2" data-aos="fade-right">
-                    <h3 class="text-2xl font-bold mb-4 text-primary">杜岳潼 (Bowen)</h3>
-                    <p class="text-gray-700 mb-6 leading-relaxed">
-                        你好！我是杜岳潼，英文名Bowen。单纯开一个网站开着玩。
-                    </p>
-                    <p class="text-gray-700 mb-6 leading-relaxed">
-                        页面内容纯属虚构，不要相信。
-                    </p>
-                    <p class="text-gray-700 mb-8 leading-relaxed">
-                        目前还没想好这个页面能干什么，就先挂着。
-                    </p>
-                    
-                    <!-- 统计数据 -->
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                        <div class="bg-gray-50 p-4 rounded-lg shadow-sm">
-                            <div class="text-2xl font-bold text-primary">双鱼</div>
-                            <div class="text-sm text-gray-600">星座</div>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg shadow-sm">
-                            <div class="text-2xl font-bold text-primary">未婚</div>
-                            <div class="text-sm text-gray-600">婚姻状况</div>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg shadow-sm">
-                            <div class="text-2xl font-bold text-primary">虎</div>
-                            <div class="text-sm text-gray-600">生肖</div>
-                        </div>
-                        <div class="bg-gray-50 p-4 rounded-lg shadow-sm">
-                            <div class="text-2xl font-bold text-primary">北京</div>
-                            <div class="text-sm text-gray-600">工作地点</div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 兴趣标签 -->
-                <div class="md:w-1/2" data-aos="fade-left">
-                    <h3 class="text-2xl font-bold mb-6 text-primary">我的兴趣</h3>
-                    <div class="flex flex-wrap gap-3 mb-10">
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">视频创作</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">游戏</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">原神</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">启动</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">塞尔达</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">邓紫棋</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">AI</span>
-                        <span class="px-4 py-2 bg-primary/10 text-primary rounded-full text-sm font-medium hover:bg-primary hover:text-white transition-all-300 cursor-pointer">宝可梦</span>
-                    </div>
-                    
-                    <!-- 创作理念 -->
-                    <div class="bg-gradient-to-r from-primary/5 to-secondary/5 p-6 rounded-xl shadow-sm">
-                        <h4 class="text-xl font-bold mb-3 flex items-center">
-                            <i class="fa fa-lightbulb-o text-primary mr-2"></i>
-                            创作理念
-                        </h4>
-                        <p class="text-gray-700 italic">
-                            "美景之美，在于忧伤！"
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-   <!-- 联系我 -->
-    <section id="contact" class="py-20 bg-white">
-        <div class="container mx-auto px-4 md:px-6">
-            <div class="text-center mb-16" data-aos="fade-up">
-                <h2 class="text-3xl md:text-4xl font-bold mb-4">联系我</h2>
-                <div class="w-24 h-1 bg-primary mx-auto mb-6"></div>
-                <p class="text-gray-600 max-w-2xl mx-auto">有任何问题或合作意向，欢迎随时联系我</p>
-            </div>
-            
-            <div class="flex flex-col md:flex-row gap-12">
-                <!-- 联系信息 -->
-                <div class="md:w-1/3" data-aos="fade-right">
-                    <div class="bg-gray-50 p-8 rounded-xl shadow-sm h-full">
-                        <h3 class="text-2xl font-bold mb-6 text-primary">联系方式</h3>
-                        
-                        <div class="space-y-6">
-                            <div class="flex items-start">
-                                <div class="w-12 h-12 rounded-full bg-blue-300 flex items-center justify-center text-primary mr-4 flex-shrink-0">
-                                    <i class="fa fa-envelope text-xl"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold mb-1">邮箱</h4>
-                                    <p class="text-gray-600"> nanjoshaonv@gmail.com</p>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-start">
-                                <div class="w-12 h-12 rounded-full bg-pink-300 flex items-center justify-center text-primary mr-4 flex-shrink-0">
-                                    <i class="fa fa-globe text-xl"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold mb-1">社交媒体</h4>
-                                    <div class="flex space-x-4 mt-2">
-                                       <p class="text-gray-600">点击右下角三个小球即可跳转对应平台</p>
-                                        <a href="https://v.douyin.com/HeKMiOg4K6E/" target="_blank" class="text-[#000000] hover:text-[#333333] transition-all-300">
-                                            <i class="fa fa-music text-xl"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-start">
-                                <div class="w-12 h-12 rounded-full bg-green-300 flex items-center justify-center text-primary mr-4 flex-shrink-0">
-                                    <i class="fa fa-comment text-xl"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-bold mb-1">AI分身</h4>
-                                    <p class="text-gray-600">进入功能导航页或者置顶查找召唤分身按钮即可跟我的AI分身对话</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 二维码 -->
-                <div class="md:w-2/3" data-aos="fade-left">
-                    <div class="bg-gray-50 p-8 rounded-xl shadow-sm h-full">
-                        <h3 class="text-2xl font-bold mb-6 text-primary">关注我</h3>
-                        
-                        <div class="flex flex-col md:flex-row gap-8 justify-center">
-                            <div class="flex flex-col items-center p-6 bg-white rounded-xl shadow-sm">
-                                <img src="image/QR_Add.png" 
-                                     alt="微信号" 
-                                     class="w-48 h-48 object-contain mb-4">
-                                <span class="font-bold text-lg text-[#FB7299]">微信</span>
-                                <p class="text-gray-600 text-sm mt-2">扫码加我微信</p>
-                            </div>
-                            
-                            <div class="flex flex-col items-center p-6 bg-white rounded-xl shadow-sm">
-                                <img src="image/QR_Pay.png" 
-                                     alt="微信支付" 
-                                     class="w-48 h-48 object-contain mb-4">
-                                <span class="font-bold text-lg text-[#000000]">打赏</span>
-                                <p class="text-gray-600 text-sm mt-2">喜欢支持一下</p>
-                            </div>
-                        </div>
-                        
-                        <div class="mt-8 text-center">
-                            <p class="text-gray-600">扫描上方二维码，获取更多精彩内容</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 页脚 -->
-    <footer class="bg-dark text-white py-12">
-        <div class="container mx-auto px-4 md:px-6">
-            <div class="flex flex-col md:flex-row justify-between items-center">
-                <div class="mb-6 md:mb-0">
-                    <h3 class="text-2xl font-bold mb-2">杜岳潼 (Bowen)</h3>
-                    <p class="text-gray-400">网页创作者 | 公司牛马 | 游戏玩家</p>
-                </div>
-                
-                <div class="flex space-x-6">
-                    <a href="https://space.bilibili.com/6338685?spm_id_from=333.1007.0.0" target="_blank" class="social-icon">
-                        <div class="w-10 h-10 rounded-full bg-[#FB7299] flex items-center justify-center text-white">
-                            <i class="fa fa-play-circle"></i>
-                        </div>
-                    </a>
-                    <a href="https://v.douyin.com/HeKMiOg4K6E/" target="_blank" class="social-icon">
-                        <div class="w-10 h-10 rounded-full bg-[#000000] flex items-center justify-center text-white">
-                            <i class="fa fa-music"></i>
-                        </div>
-                    </a>
-                    <a href="https://www.xiaohongshu.com/user/profile/5e55c59d0000000001004329"  target="_blank" class="social-icon">
-                        <div class="w-10 h-10 rounded-full bg-[#EA4335] flex items-center justify-center text-white">
-                            <i class="fa fa-envelope"></i>
-                        </div>
-                    </a>
-                </div>
-            </div>
-            
-            <hr class="border-gray-800 my-8">
-            
-            <div class="flex flex-col md:flex-row justify-between items-center">
-                <p class="text-gray-400 text-sm mb-4 md:mb-0">© 2025 杜岳潼 (Bowen). 保留所有权利。</p>
-                
-                <div class="flex space-x-6">
-                    <a href=" " title="暂无隐私政策" class="text-gray-400 hover:text-white transition-all-300 text-sm">隐私政策</a>
-                    <a href=" " title="暂无使用条款" class="text-gray-400 hover:text-white transition-all-300 text-sm">使用条款</a>
-                    <a href=" " title="合作联系请扫上方微信二维码" class="text-gray-400 hover:text-white transition-all-300 text-sm">合作联系</a>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- 返回顶部按钮 -->
-    <button id="back-to-top" class="fixed bottom-8 right-8 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-lg opacity-0 invisible transition-all duration-300 z-50">
-        <i class="fa fa-arrow-up"></i>
-    </button>
-
-    <!-- JavaScript -->
-    <script>
-        // 初始化AOS动画库
-        document.addEventListener('DOMContentLoaded', function() {
-            AOS.init({
-                duration: 800,
-                easing: 'ease-in-out',
-                once: true
-            });
-            
-            // 导航栏滚动效果
-            const navbar = document.getElementById('navbar');
-            const backToTop = document.getElementById('back-to-top');
-            
-            window.addEventListener('scroll', function() {
-                if (window.scrollY > 50) {
-                    navbar.classList.add('navbar-fixed');
-                    backToTop.classList.remove('opacity-0', 'invisible');
-                    backToTop.classList.add('opacity-100', 'visible');
-                } else {
-                    navbar.classList.remove('navbar-fixed');
-                    backToTop.classList.add('opacity-0', 'invisible');
-                    backToTop.classList.remove('opacity-100', 'visible');
-                }
-            });
-            
-            // 移动端菜单切换
-            const menuToggle = document.getElementById('menu-toggle');
-            const mobileMenu = document.getElementById('mobile-menu');
-            
-            menuToggle.addEventListener('click', function() {
-                mobileMenu.classList.toggle('hidden');
-            });
-            
-            // 移动端菜单项点击后关闭菜单
-            const mobileMenuItems = mobileMenu.querySelectorAll('a');
-            mobileMenuItems.forEach(item => {
-                item.addEventListener('click', function() {
-                    mobileMenu.classList.add('hidden');
-                });
-            });
-            
-            // 返回顶部按钮
-            backToTop.addEventListener('click', function() {
-                window.scrollTo({
-                    top: 0,
-                    behavior: 'smooth'
-                });
-            });
-            
-            // 视频分类筛选
-            const filterButtons = document.querySelectorAll('.video-filter');
-            const videoCards = document.querySelectorAll('.video-card');
-            
-            filterButtons.forEach(button => {
-                button.addEventListener('click', function() {
-                    // 移除所有按钮的active状态
-                    filterButtons.forEach(btn => {
-                        btn.classList.remove('active', 'bg-primary', 'text-white');
-                        btn.classList.add('bg-gray-200', 'text-gray-700');
-                    });
-                    
-                    // 添加当前按钮的active状态
-                    this.classList.add('active', 'bg-primary', 'text-white');
-                    this.classList.remove('bg-gray-200', 'text-gray-700');
-                    
-                    const category = this.getAttribute('data-category');
-                    
-                    // 筛选视频卡片
-                    videoCards.forEach(card => {
-                        if (category === 'all' || card.getAttribute('data-category') === category) {
-                            card.style.display = 'block';
-                            setTimeout(() => {
-                                card.style.opacity = '1';
-                                card.style.transform = 'translateY(0)';
-                            }, 100);
-                        } else {
-                            card.style.opacity = '0';
-                            card.style.transform = 'translateY(20px)';
-                            setTimeout(() => {
-                                card.style.display = 'none';
-                            }, 300);
-                        }
-                    });
-                });
-            });
-            
-            // 联系表单提交
-            const contactForm = document.getElementById('contact-form');
-            
-            contactForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                // 获取表单数据
-                const name = document.getElementById('name').value;
-                const email = document.getElementById('email').value;
-                const subject = document.getElementById('subject').value;
-                const message = document.getElementById('message').value;
-                
-                // 模拟表单提交
-                alert(`感谢您的留言，${name}！\n我们已收到您的消息，将尽快回复您。`);
-                
-                // 重置表单
-                contactForm.reset();
-            });
-            
-            // 加载更多视频按钮
-            const loadMoreBtn = document.getElementById('load-more');
-            
-            loadMoreBtn.addEventListener('click', function() {
-                // 模拟加载更多视频
-                this.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 加载中...';
-                
-                setTimeout(() => {
-                    this.innerHTML = '没有更多视频了';
-                    this.disabled = true;
-                    this.classList.add('opacity-50', 'cursor-not-allowed');
-                }, 1500);
-            });
-            
-            // 视频卡片点击事件
-            const videoThumbnails = document.querySelectorAll('.video-thumbnail');
-            
-            videoThumbnails.forEach(thumbnail => {
-                thumbnail.addEventListener('click', function() {
-                    // 模拟视频播放
-                    const videoTitle = this.parentElement.querySelector('h3').textContent;
-                    alert(`正在播放: ${videoTitle}`);
-                });
-            });
-            
-            // 兴趣标签点击效果
-            const interestTags = document.querySelectorAll('.bg-primary\\/10.text-primary');
-            
-            interestTags.forEach(tag => {
-                tag.addEventListener('click', function() {
-                    // 切换标签样式
-                    this.classList.toggle('bg-primary');
-                    this.classList.toggle('text-white');
-                });
-            });
-        });
-    </script>
-    <!-- 安卓分身入口 -->
-    <dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
-        <h2 id="avatar-options-title">想怎么和分身聊？</h2>
-        <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
-        <a class="avatar-option avatar-download" href="downloads/BaochengAvatar-1.1.0.apk" download="BaochengAvatar-1.1.0.apk">下载 App 聊天</a>
-        <a class="avatar-option" id="avatar-web-chat" href="ai-avatar.html" target="_blank" rel="noopener" autofocus>网页在线聊天</a>
-        <form method="dialog"><button type="submit">取消</button></form>
-    </dialog>
-    <script id="avatar-platform-routing">
-        (() => {
-            const entry = document.getElementById('avatar-chat-entry');
-            const options = document.getElementById('avatar-chat-options');
-            const webChat = document.getElementById('avatar-web-chat');
-            if (!entry || !options || !webChat || typeof options.showModal !== 'function') return;
-            const androidPlatform = /^android$/i.test(navigator.userAgentData?.platform || '');
-            const androidAgent = /\bAndroid\b/i.test(navigator.userAgent || '');
-            if (!androidPlatform && !androidAgent) return;
-
-            entry.setAttribute('aria-haspopup', 'dialog');
-            entry.addEventListener('click', event => {
-                if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
-                    event.metaKey || event.shiftKey || event.altKey) return;
-                if (!options.open) options.showModal();
-                event.preventDefault();
-            });
-            webChat.addEventListener('click', () => options.close());
-        })();
-    </script>
-
+    <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
+  </div>
+  <section class="wrap section" id="social" aria-labelledby="social-title">
+    <header class="section-title"><div><span class="index">01 / SOCIAL</span><h2 id="social-title">在哪找到我</h2></div><p>三个平台，点哪个就去哪个。</p></header>
+    <div class="social-grid">
+      <a class="social-card douyin" href="https://v.douyin.com/HeKMiOg4K6E/" target="_blank" rel="noopener"><span class="social-icon"><img alt="" width="32" height="32" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAC30lEQVR42s2XT0hUURTGf2/UEl3MW1ggxHhJCCFCd1JIDi3aCDVBtAhD2whCgksXyUy7WpRKu6Aco228MKWF1Lx2rXKgWbTRGScIqqn3JjRhzDktZtSZ5jnOX+uDA49777nfd887995zIQMFhAALkEMwI8u5S35YxLlm7YgwqpooZefb5EQ5/iGqXknKFiOdkmh6O2Ozr8Sgt5woVC8glN6SXVjrYunXSvZ3UWvorej+Qby0lexS2whkEfI/LHWO+ggQEfHPPhY6PP9OgIiIkU6J+vZp391R+xz4Cz6tiWjbCZZPnsOgt6C/9gJiXx2be2jFR3tBe2Npme2G7jPQ4QG3G+YXYS3uPHbuDXbsM7p/ENTxA6duPJB4bDRjuhsdDaVpqKSL2NNnhEk6uoWDBnPBGfzeq6ju09CjIBwrU0CHB5YWQHnwag34G5rxatnhrlME6eQm7/d1DxInaD7Aa7bho51u3Og0lSggh3yqoZlx19GKU8IkgUli337nJKwReSkojMCN66A8DLuO7JHbGzCzANMvM996ax0FXB4AwJ+78it3wYxgkmCGFcJ2so4Czvfh0xpRWvbvmBEwIwSJF026SuFy2nq72Q7wNgLAHT7WJQcKBdhJ9OTPvOvVJEGMX867pcB/o0oBa/HMAbSDoQso/Ziz96UBh1MoVqWA+UVskbwIqKlbKFryx/X3weQECtfeL7M3IBx1jlbJBUmHR7xb6wXX6nJ0VdT9e5lrdWlBSNmip5IS+pHYGzT7WgSfDOEp50p3aBwblWXre4GIaHpbAr83ZXhrQ/zbmxJNb+d0fhFRIxLlYrk1hXOH98kjKRnWuogaqWT1xSuiQCBwMHnowy55gK5KqqriA8bVWbGmn4ssr4plWXvhNt6JeG+L4BPBJ+N0VlTSadnHgV4sSxUtBOiin7a83WCzxRxxplkpO/NzESpHsU6TKFpE0VKL9+GL/+JxuiPCOETi0A75H6GAdEqzlkwtAAAAAElFTkSuQmCC"></span><span class="social-body"><strong>抖音</strong><small>DOUYIN</small></span><span class="social-arrow" aria-hidden="true">↗</span></a>
+      <a class="social-card bilibili" href="https://space.bilibili.com/6338685?spm_id_from=333.1007.0.0" target="_blank" rel="noopener"><span class="social-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#eb477b"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z"/></svg></span><span class="social-body"><strong>哔哩哔哩</strong><small>BILIBILI</small></span><span class="social-arrow" aria-hidden="true">↗</span></a>
+      <a class="social-card red" href="https://www.xiaohongshu.com/user/profile/5e55c59d0000000001004329" target="_blank" rel="noopener"><span class="social-icon"><svg class="red-logo" aria-hidden="true" viewBox="0 0 24 24" fill="#fff"><path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972.794.794 0 0 0-.884-.618.795.795 0 0 0-.692.794c0 .101-.002.666.001.777zm-11.509 4.808c-.203.001-1.353.004-1.685.003a2.528 2.528 0 0 1-.766-.126.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124.66.01 1.32.002 1.981 0 .01 0 .02-.006.023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01a.834.834 0 0 0-.01.08c-.027.397-.038.495-.234 3.06-.012.24-.034.389-.135.607-.026.057-.033.042.003.112.046.092.681 1.523.787 1.74.008.015.011.02.017.02.008 0 .033-.026.047-.044.147-.187.268-.391.371-.606.306-.635.44-1.325.486-1.706.014-.11.021-.22.03-.33l.204-2.616.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.427 1.427 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.443.443 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293c.076.982.153 1.964.233 2.946.05.4.186 1.085.487 1.706.103.215.223.419.37.606.015.018.037.051.048.049.02-.003.742-1.642.804-1.765.036-.07.03-.055.003-.112zm3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56c-.01 0-.02.006-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.534.534 0 0 0-.02.191.46.46 0 0 0 .23.378.981.981 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.53.53 0 0 0-.023.172.465.465 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001c.01 0 .02-.006.023-.015l.575-1.28a.025.025 0 0 0-.024-.035zm-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829 0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047.001.037.465 1.064.555 1.263.01.02.03.033.051.033.157.003.767.009.938-.014.153-.02.3-.06.438-.132.3-.156.49-.419.595-.765.052-.172.075-.353.075-.533.002-2.33 0-4.66-.007-6.991a.032.032 0 0 0-.032-.032zm11.784 6.896c0-.014-.01-.021-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084-.37 0-1.11-.002-1.304 0-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036c.006.01.013.008.058.008 1.748.003 3.495.002 5.243.002.03-.001.034-.006.035-.033v-1.539zm4.177-3.43c0 .013-.007.023-.02.024-.346.006-.692.004-1.037.004-.014-.002-.022-.01-.022-.024-.005-.434-.007-.869-.01-1.303 0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015.093.025.16.107.165.204.006.431.002 1.153.001 1.153zm2.67.244a1.953 1.953 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21c0-.132-.007-.263-.025-.394a1.823 1.823 0 0 0-.153-.53 1.533 1.533 0 0 0-.677-.71 2.167 2.167 0 0 0-1-.258c-.153-.003-.567 0-.72 0-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007c-.006.006-.008.012-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128V11.19s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003c.098 0 .191.02.28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185 0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033.184.437.374.871.57 1.303a.045.045 0 0 0 .04.026c.17.005.34.002.51.003.15-.002.517.004.666-.01a2.03 2.03 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981c0-.128-.01-.254-.034-.38 0 .078-.029-.641-.724-.998z"/></svg></span><span class="social-body"><strong>小红书</strong><small>XIAOHONGSHU</small></span><span class="social-arrow" aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <section class="wrap section" id="about" aria-labelledby="about-title">
+    <header class="section-title"><div><span class="index">02 / ABOUT</span><h2 id="about-title">关于我</h2></div></header>
+    <div class="about-grid">
+      <article class="panel"><h3>你好，我是 Bowen。</h3><p class="desc">中文名杜岳潼。单纯开个网站玩，页面内容别太当真。还没想好能干什么，就先挂着。</p>
+        <dl class="facts"><div><dt>星座</dt><dd>双鱼</dd></div><div><dt>婚姻状况</dt><dd>未婚</dd></div><div><dt>生肖</dt><dd>虎</dd></div><div><dt>工作地点</dt><dd>深圳</dd></div></dl>
+      </article>
+      <article class="panel"><h3>我的兴趣</h3><ul class="tags"><li>视频创作</li><li>游戏</li><li>原神</li><li>启动</li><li>塞尔达</li><li>邓紫棋</li><li>AI</li><li>宝可梦</li></ul><div class="quote"><small>创作理念</small><p>“美景之美，在于忧伤！”</p></div></article>
+    </div>
+  </section>
+  <section class="wrap section" id="contact" aria-labelledby="contact-title">
+    <header class="section-title"><div><span class="index">03 / CONTACT</span><h2 id="contact-title">联系我</h2></div><p>有问题或想合作，欢迎来信。</p></header>
+    <div class="contact-grid">
+      <article class="panel contact-card"><h3>发封邮件</h3><a href="mailto:nanjoshaonv@gmail.com">nanjoshaonv@gmail.com</a><p class="desc">也可以从上面的社交平台找到我。</p></article>
+      <article class="panel qr"><img src="image/QR_Add.png" alt="添加微信二维码" width="145" height="145" loading="lazy"><h3>微信</h3><p>扫码加我微信</p></article>
+      <article class="panel qr"><img src="image/QR_Pay.png" alt="微信打赏二维码" width="145" height="145" loading="lazy"><h3>打赏</h3><p>喜欢的话，支持一下</p></article>
+    </div>
+  </section>
+</main>
+<footer class="site-footer"><div class="wrap footer-row"><div><strong>杜岳潼 / Bowen</strong><p>© 2025–2026 杜岳潼 (Bowen). 保留所有权利。</p></div><a href="#home">回到顶部 ↑</a></div></footer>
+<dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
+  <h2 id="avatar-options-title">想怎么和分身聊？</h2>
+  <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
+  <a class="btn btn-primary" href="downloads/BaochengAvatar-1.1.0.apk" download="BaochengAvatar-1.1.0.apk">下载 App 聊天</a>
+  <a class="btn" id="avatar-web-chat" href="ai-avatar.html" target="_blank" rel="noopener" autofocus>网页在线聊天</a>
+  <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
+</dialog>
+<script id="avatar-platform-routing">
+(() => {
+  const entry = document.getElementById('avatar-chat-entry');
+  const options = document.getElementById('avatar-chat-options');
+  const webChat = document.getElementById('avatar-web-chat');
+  if (typeof options.showModal !== 'function') return;
+  const android = /^android$/i.test(navigator.userAgentData?.platform || '') || /\bAndroid\b/i.test(navigator.userAgent || '');
+  if (!android) return;
+  entry.setAttribute('aria-haspopup', 'dialog');
+  entry.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!options.open) options.showModal();
+    event.preventDefault();
+  });
+  webChat.addEventListener('click', () => options.close());
+})();
+</script>
 </body>
 </html>
