@@ -185,7 +185,7 @@ async function zipOutputs(){
  }catch(_){note('batch','打包未完成，可以逐张下载。',true);}
  finally{$('zipBatch').disabled=false;}
 }
-let modelPromise, wasmUrl;
+let modelPromise, wasmUrl, maskJob;
 const modelFiles = new Map();
 const asset = name => new URL('vendor/photo/'+name,location.href).href;
 const scriptCache=new Map();
@@ -193,7 +193,9 @@ function script(path){
  if(scriptCache.has(path))return scriptCache.get(path);
  const p=new Promise((ok,no)=>{
   const s=document.createElement('script');s.src=path;
-  s.onload=ok;s.onerror=()=>{s.remove();no(Error('组件没有加载完成，请重试。'));};document.head.append(s);
+  const failed=()=>{clearTimeout(timer);s.remove();no(Error('组件没有加载完成，请重试。'));};
+  const timer=setTimeout(failed,12000);
+  s.onload=()=>{clearTimeout(timer);ok();};s.onerror=failed;document.head.append(s);
  }).catch(e=>{scriptCache.delete(path);throw e;});
  scriptCache.set(path,p);return p;
 }
@@ -202,9 +204,14 @@ function loadModel(){
  modelPromise=(async()=>{
   if(typeof DecompressionStream!=='function'||typeof WebAssembly!=='object')throw Error('浏览器不支持自动抠图组件。');
   if(!wasmUrl){
-   const response=await fetch(asset('model-assets.json'),{credentials:'same-origin'});
-   if(!response.ok)throw Error('模型下载失败');
-   const files=await response.json();
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),12000);
+   let files;
+   try{
+    const response=await fetch(asset('model-assets.json')+'?v=8d06f44',{cache:'force-cache',credentials:'same-origin',signal:controller.signal});
+    if(!response.ok)throw Error('模型下载失败');
+    files=await response.json();
+   }finally{clearTimeout(timer);}
    const unpack=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0));
    const compressed=unpack(files['engine.gz']);
    const decompressed=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -225,20 +232,48 @@ function loadModel(){
  })().catch(err=>{modelPromise=null;throw err;});
  return modelPromise;
 }
-async function learnedMask(source){
- const model=await loadModel(), mask=makeCanvas(source.width,source.height);
- let received=false;
- model.onResults(result=>{
-  mask.getContext('2d').drawImage(result.segmentationMask,0,0,mask.width,mask.height);
+function waitForMask(promise,ms,signal,onTimeout){
+ return new Promise((resolve,reject)=>{
+  const clear=()=>{clearTimeout(timer);signal.removeEventListener('abort',abort);};
+  const abort=()=>{clear();reject(new DOMException('取消换底色','AbortError'));};
+  const timer=setTimeout(()=>{clear();onTimeout?.();reject(Error('换底色超时'));},ms);
+  signal.addEventListener('abort',abort,{once:true});
+  promise.then(value=>{clear();resolve(value);},err=>{clear();reject(err);});
+  if(signal.aborted)abort();
+ });
+}
+async function learnedMask(source,signal){
+ const model=await waitForMask(loadModel(),14000,signal);
+ if(signal.aborted)throw new DOMException('取消换底色','AbortError');
+ note('portrait','组件已就绪，正在本地识别人像…');
+ await tick();
+ if(signal.aborted)throw new DOMException('取消换底色','AbortError');
+ const [w,h]=resize(source.width,source.height,640,640),input=raster(source,w,h,'image/png'),mask=makeCanvas(w,h);
+ let received=false,complete=false;
+ model.onResults(frame=>{
+  if(signal.aborted||complete)return;
+  mask.getContext('2d').drawImage(frame.segmentationMask,0,0,w,h);
   received=true;
  });
- await model.send({image:source});
- if(!received)throw Error('未识别到人像。');
- const ctx=mask.getContext('2d'),d=ctx.getImageData(0,0,mask.width,mask.height).data;
- let count=0,total=0;
- for(let i=3;i<d.length;i+=4){if(d[i]>160)count++;total++;}
- if(count/total<.035||count/total>.97){disposeCanvas(mask);throw Error('未找到清晰的人像轮廓。');}
- return mask;
+ const send=Promise.resolve().then(()=>model.send({image:input}));
+ // Keep the temporary canvas alive until MediaPipe finishes using it.
+ send.then(()=>disposeCanvas(input),()=>disposeCanvas(input));
+ const retire=()=>{
+  modelPromise=null;
+  send.then(()=>Promise.resolve(model.close()).catch(()=>{}),()=>Promise.resolve(model.close()).catch(()=>{})).catch(()=>{});
+ };
+ try{
+  await waitForMask(send,6000,signal,retire);
+  if(!received)throw Error('未识别到人像。');
+  const d=mask.getContext('2d').getImageData(0,0,w,h).data;
+  let count=0;for(let i=3;i<d.length;i+=4)if(d[i]>160)count++;
+  if(count/(w*h)<.035||count/(w*h)>.97)throw Error('未找到清晰的人像轮廓。');
+  return mask;
+ }catch(err){
+  if(signal.aborted)retire();
+  disposeCanvas(mask);
+  throw err;
+ }finally{complete=true;}
 }
 // Local fallback for even studio backgrounds. It only removes border-connected
 // areas matching a consistent edge colour and declines complex scenes.
@@ -276,7 +311,7 @@ const loadPhoto = async file=>{
   state.photo={source,cutout:null,name:file.name,method:null};
   resetCrop();clearPhotoResult();
   if(state.background!=='original')await makeCutout();
-  if(state.background==='original'||state.photo.cutout)note('portrait','已载入 '+file.name+'。可以先调整构图，再导出。');
+  else note('portrait','已载入 '+file.name+'。可以先调整构图，再导出。');
  }catch(e){note('portrait',e.message,true);}
  finally{state.photoBusy=false;syncPhoto();drawPreview();}
 };
@@ -300,6 +335,8 @@ function syncPhoto(){
  $('customDimensions').hidden=$('preset').value!=='custom';
  $('printField').hidden=$('preset').value==='original';
  $('exportA4').disabled=busy||!state.photo||!size;
+ $('cancelMask').hidden=!state.masking;
+ pCanvas.setAttribute('aria-busy',String(busy));
  $('exportPhoto').disabled=busy||!state.photo||($('preset').value==='custom'&&!size);
  for(const id of ['portraitPick','preset','customW','customH','zoom','vertical','resetCrop','portraitLimit','copies'])$(id).disabled=busy;
  for(const b of palette){b.disabled=busy;b.setAttribute('aria-pressed',String(b.dataset.color===state.background));}
@@ -311,16 +348,27 @@ function clearPhotoResult(){
 async function makeCutout(){
  const p=state.photo;
  if(!p||state.background==='original'||p.cutout)return;
- state.masking=true;syncPhoto();note('portrait','正在加载或运行本地人像模型，照片不会上传…');
+ const job=new AbortController();maskJob=job;const {signal}=job;
+ state.masking=true;syncPhoto();
+ note('portrait',wasmUrl?'正在准备本地人像识别…':'首次换底正在下载模型组件，照片不会上传…');
  try{
   let mask;
-  try{mask=await learnedMask(p.source);p.method='model';}
-  catch(_){mask=plainMask(p.source);p.method='plain';}
-  if(!mask){state.background='original';note('portrait','没能分离人像，已保留原背景。可以换一张背景简单、光线均匀的照片再试。',true);return;}
+  try{mask=await learnedMask(p.source,signal);p.method='model';}
+  catch(_){
+   if(signal.aborted)throw _;
+   await tick();
+   if(signal.aborted)throw new DOMException('取消换底色','AbortError');
+   mask=plainMask(p.source);p.method='plain';
+  }
+  if(!mask){state.background='original';note('portrait','这次没能完成自动换底，已保留原背景，可以继续导出。也可以换张背景简单的照片再试。',true);return;}
   const c=raster(p.source,p.source.width,p.source.height,'image/png'),ctx=c.getContext('2d');
-  ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';disposeCanvas(mask);p.cutout=c;
+  ctx.globalCompositeOperation='destination-in';ctx.imageSmoothingQuality='high';ctx.drawImage(mask,0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';
+  disposeCanvas(mask);p.cutout=c;
   note('portrait',p.method==='model'?'已换底色，请检查发丝和肩膀边缘。':'已用纯色背景模式处理，请仔细检查边缘。');
- }finally{state.masking=false;syncPhoto();drawPreview();}
+ }catch(e){
+  state.background='original';
+  note('portrait',signal.aborted?'已取消换底色，保留原背景。可继续导出。':'换底色未完成，已保留原背景，可以继续导出。',!signal.aborted);
+ }finally{maskJob=null;state.masking=false;syncPhoto();drawPreview();}
 }
 function dimensions(){
  const s=spec(true);return s?s.px:[state.photo.source.width,state.photo.source.height];
@@ -469,7 +517,7 @@ pCanvas.addEventListener('pointermove',e=>{
 });
 for(const name of ['pointerup','pointercancel','lostpointercapture'])pCanvas.addEventListener(name,e=>{if(state.pointer?.id===e.pointerId)state.pointer=null;});
 window.addEventListener('resize',updateGuide);
-$('exportPhoto').onclick=exportPhoto;$('exportA4').onclick=exportA4;
+$('exportPhoto').onclick=exportPhoto;$('exportA4').onclick=exportA4;$('cancelMask').onclick=()=>maskJob?.abort();
 $('portraitShare').onclick=async()=>{
  if(!state.result)return;
  const {blob,name}=state.result;

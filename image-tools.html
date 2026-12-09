@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>图片小工具 · 工具箱</title>
 <link rel="stylesheet" href="image-tools.css">
-<script src="image-tools.js" defer></script>
+<script src="image-tools.js?v=20261209b" defer></script>
 </head>
 <body>
 <header class="top"><div class="shell bar"><a href="function.html"><span aria-hidden="true">←</span> 功能导航</a><span class="label">TOOLBOX / 02</span></div></header>
@@ -57,7 +57,7 @@
     </div>
     <div class="portrait-output">
       <div class="fields"><label>电子照大小上限（KB，可选）<input id="portraitLimit" type="number" min="5" max="20000" step="1" placeholder="例如 200" inputmode="numeric"></label><label id="printField">A4 打印份数<select id="copies"><option value="max">铺满一页</option><option value="4">4 张</option><option value="6">6 张</option><option value="8">8 张</option><option value="12">12 张</option></select></label></div>
-      <div class="actions"><button type="button" id="exportPhoto" class="btn primary" disabled>生成电子照 JPG</button><button type="button" id="exportA4" class="btn" disabled>生成 A4 打印 PDF</button></div>
+      <div class="actions"><button type="button" id="exportPhoto" class="btn primary" disabled>生成电子照 JPG</button><button type="button" id="exportA4" class="btn" disabled>生成 A4 打印 PDF</button><button type="button" id="cancelMask" class="btn" hidden>取消换底色</button></div>
       <p class="notice" id="portraitStatus" role="status" aria-live="polite"></p>
       <div id="portraitResult" class="result" hidden><p id="resultInfo"></p><div class="actions"><a id="portraitDownload" class="btn solid">下载文件</a><button type="button" id="portraitShare" class="btn" hidden>分享 / 存到文件</button></div></div>
       <p class="muted">打印时选 A4 纸、实际大小 / 100%，不要选「适合页面」。若办理方要求现场采集、照片回执或禁止后期换底，请以其要求为准。</p>
