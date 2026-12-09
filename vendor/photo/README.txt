@@ -1,0 +1,1 @@
+MediaPipe Selfie Segmentation 0.1.1675465747 (Google, Apache-2.0), distributed via npm @mediapipe/selfie_segmentation. model-assets.json packages the original graph and models and the losslessly gzip-compressed non-SIMD WASM using Base64.
