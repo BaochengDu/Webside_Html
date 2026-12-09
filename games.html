@@ -1,337 +1,124 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>雷霆战机 - 经典打飞机游戏</title>
-    <!-- Tailwind CSS v3 -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome -->
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#3B82F6',
-                        secondary: '#10B981',
-                        danger: '#EF4444',
-                        warning: '#F59E0B',
-                        dark: '#1F2937',
-                        light: '#F3F4F6'
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    animation: {
-                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                    }
-                }
-            }
-        }
-    </script>
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .text-shadow {
-                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            }
-            .text-shadow-lg {
-                text-shadow: 0 4px 8px rgba(0,0,0,0.2);
-            }
-            .glass {
-                background: rgba(255, 255, 255, 0.1);
-                backdrop-filter: blur(10px);
-                -webkit-backdrop-filter: blur(10px);
-                border: 1px solid rgba(255, 255, 255, 0.2);
-            }
-            .btn-3d {
-                @apply relative px-4 py-2 rounded-lg font-bold transform transition-all duration-150 overflow-hidden;
-            }
-            .btn-3d-primary {
-                @apply btn-3d bg-primary text-white shadow-[0_4px_0_0_#2563EB] active:translate-y-1 active:shadow-[0_2px_0_0_#2563EB] hover:brightness-105;
-            }
-            .btn-3d-secondary {
-                @apply btn-3d bg-secondary text-white shadow-[0_4px_0_0_#059669] active:translate-y-1 active:shadow-[0_2px_0_0_#059669] hover:brightness-105;
-            }
-            .btn-3d-danger {
-                @apply btn-3d bg-danger text-white shadow-[0_4px_0_0_#DC2626] active:translate-y-1 active:shadow-[0_2px_0_0_#DC2626] hover:brightness-105;
-            }
-            .btn-3d-warning {
-                @apply btn-3d bg-warning text-white shadow-[0_4px_0_0_#D97706] active:translate-y-1 active:shadow-[0_2px_0_0_#D97706] hover:brightness-105;
-            }
-            .btn-3d-dark {
-                @apply btn-3d bg-dark text-white shadow-[0_4px_0_0_#111827] active:translate-y-1 active:shadow-[0_2px_0_0_#111827] hover:brightness-105;
-            }
-            .game-container {
-                @apply relative w-full h-screen flex flex-col items-center justify-center bg-gradient-to-b from-gray-900 to-gray-800 overflow-hidden;
-            }
-            .game-header {
-                @apply w-full max-w-4xl flex justify-between items-center px-4 py-2 mb-2;
-            }
-            .game-info {
-                @apply flex items-center space-x-6;
-            }
-            .score-display {
-                @apply text-2xl font-bold text-yellow-400 flex items-center;
-            }
-            .life-display {
-                @apply text-2xl font-bold text-red-500 flex items-center;
-            }
-            .game-canvas {
-                @apply border-2 border-gray-700 rounded-lg bg-black shadow-2xl;
-            }
-            .modal {
-                @apply fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-70 opacity-0 pointer-events-none transition-opacity duration-300;
-            }
-            .modal.active {
-                @apply opacity-100 pointer-events-auto;
-            }
-            .modal-content {
-                @apply bg-gray-800 rounded-xl p-6 shadow-2xl transform scale-95 transition-transform duration-300 max-w-md w-full mx-4;
-            }
-            .modal.active .modal-content {
-                @apply scale-100;
-            }
-            .modal-header {
-                @apply flex justify-between items-center mb-4 pb-2 border-b border-gray-700;
-            }
-            .modal-title {
-                @apply text-xl font-bold text-white;
-            }
-            .modal-close {
-                @apply text-gray-400 hover:text-white;
-            }
-            .settings-group {
-                @apply mb-4;
-            }
-            .settings-label {
-                @apply block text-gray-300 mb-2;
-            }
-            .settings-input {
-                @apply w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary;
-            }
-            .settings-select {
-                @apply w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary;
-            }
-            .settings-buttons {
-                @apply flex justify-end space-x-3 mt-6;
-            }
-            .keyboard-settings {
-                @apply grid grid-cols-3 gap-2 mt-2;
-            }
-            .keyboard-key {
-                @apply bg-gray-700 border border-gray-600 rounded px-3 py-2 text-center text-white focus:outline-none focus:ring-2 focus:ring-primary;
-            }
-            .start-screen {
-                @apply absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-80 z-40;
-            }
-            .start-title {
-                @apply text-5xl font-bold text-white mb-8 text-shadow-lg;
-            }
-            .start-subtitle {
-                @apply text-xl text-gray-300 mb-12;
-            }
-            .start-buttons {
-                @apply flex flex-col space-y-4;
-            }
-            .game-over-screen {
-                @apply absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-80 z-40 hidden;
-            }
-            .game-over-title {
-                @apply text-5xl font-bold text-red-500 mb-4 text-shadow-lg;
-            }
-            .game-over-score {
-                @apply text-2xl text-white mb-8;
-            }
-            .health-bar {
-                @apply flex space-x-1;
-            }
-            .health-segment {
-                @apply w-6 h-6 bg-red-500 rounded-full;
-            }
-            .health-segment.lost {
-                @apply bg-gray-700;
-            }
-            .power-up-indicator {
-                @apply absolute top-4 left-4 bg-primary bg-opacity-80 text-white px-3 py-1 rounded-full text-sm font-bold hidden;
-            }
-            .hidden {
-                display: none;
-            }
-            .enemy-wave-indicator {
-                @apply absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black bg-opacity-70 text-white px-6 py-3 rounded-lg text-xl font-bold hidden;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f6ff">
+<title>雷霆战机 · 小游戏试玩</title>
+<style>
+:root{color-scheme:light;--paper:#f8f6ff;--ink:#211b35;--muted:#645875;--purple:#5733c6;--yellow:#ffed96;--line:#ddd3ee;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(#e3d9f6 1px,transparent 1px) 0 0/18px 18px,var(--paper);font:16px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #a98aff;outline-offset:3px}
+.hidden,[hidden]{display:none!important}
+.top{background:var(--paper);border-bottom:1px solid var(--line);padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+.top-in{max-width:960px;margin:auto;min-height:40px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top a{display:inline-flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;font-weight:800;font-size:.86rem}
+.top a:hover{text-decoration:underline}
+.mark{background:var(--yellow);border:1px solid var(--ink);border-radius:8px;padding:1px 8px;font-size:1rem}
+.serial,.eyebrow{font:800 .73rem/1.2 var(--mono);letter-spacing:.12em;color:var(--purple)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start;max-width:910px;margin:clamp(14px,3vh,34px) auto;padding:0 max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.cabinet{min-width:0;display:grid;gap:10px;justify-items:center;background:#e9defd;border:1.5px solid var(--ink);border-radius:24px;padding:12px;box-shadow:5px 5px var(--ink)}
+.hud{display:flex;justify-content:space-between;gap:7px;width:100%;align-items:center}
+.stats,.tools{display:flex;align-items:center;gap:7px;min-width:0}
+.stat{min-width:54px;display:grid;align-items:center;justify-items:center;line-height:1.1;padding:5px 7px;border-radius:9px;background:#fbf8ff;border:1px solid #d5c5ee}
+.stat small{font-size:.63rem;color:#554664;white-space:nowrap}
+.stat strong{font:800 .98rem/1.15 var(--mono);margin-top:3px}
+.health-bar{display:flex;align-items:center;gap:3px;height:17px;margin-top:3px}
+.health-segment{width:8px;height:12px;border-radius:4px;background:#c73868}
+.health-segment.lost{background:#e4d9e9}
+.btn{min-height:44px;border:1.5px solid var(--ink);border-radius:10px;padding:6px 10px;font-weight:800;background:#fdfbff;box-shadow:2px 2px var(--ink);white-space:nowrap}
+.btn:hover{background:#f1e9ff}
+.btn:active{transform:translate(1px,1px);box-shadow:1px 1px var(--ink)}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.btn.primary{background:var(--yellow);color:var(--ink);padding-inline:20px}
+.btn.primary:hover{background:#ffe36b}
+.stage{--ratio:.75;--stage-h:max(250px,calc(100vh - 190px));position:relative;isolation:isolate;width:min(100%,calc(var(--stage-h) * var(--ratio)));border:2px solid #2c2248;border-radius:14px;overflow:hidden;background:#100e27;color:#fff}
+@supports(height:100svh){.stage{--stage-h:max(250px,calc(100svh - 190px))}}
+canvas{display:block;width:100%;height:auto;aspect-ratio:var(--ratio)}
+canvas.playing{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.screen{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center;padding:12px;overflow:auto;background:radial-gradient(ellipse at 50% 44%,#241b48e8 4%,#100e27ba 72%)}
+.screen-inner{display:grid;gap:clamp(5px,1.25vh,12px);justify-items:center}
+.screen h1,.screen h2{font-size:clamp(1.8rem,5.5vw,3.7rem);letter-spacing:.06em;line-height:1.05;margin:0;text-shadow:3px 3px #692cbc}
+.screen p{font-size:.83rem;margin:0;color:#e6daf9}
+.screen .eyebrow{color:#e8cbff}
+.screen .btn{margin-top:4px}
+.ship{width:clamp(36px,8vh,76px);height:auto;filter:drop-shadow(0 0 14px #9f76f1);color:#c2a1ff}
+.badge{position:absolute;top:9px;left:50%;transform:translateX(-50%);z-index:1;pointer-events:none;font-weight:800;white-space:nowrap;border:1px solid #bda5ef;border-radius:100px;padding:4px 11px;background:#24183cea;font-size:.77rem;color:#fbf5ff}
+#powerUpIndicator{top:auto;bottom:8px;border-color:#ffed96;color:#ffed96}
+.hint{font-size:.75rem;color:#483560;text-align:center;margin:0}
+.touch-copy{display:none}
+aside{display:grid;gap:16px}
+.note{border:1.5px solid var(--ink);border-radius:16px;padding:15px;background:#fff4bd;box-shadow:3px 3px var(--ink)}
+.note:last-child{background:#fff}
+.note h2{font-size:1.15rem;margin:5px 0 6px}
+.note p{margin:0;font-size:.84rem;color:#493b59}
+.note p+p{margin-top:8px}
+kbd{background:#fff;border:1px solid #cdbfe2;border-radius:5px;font:700 .7rem var(--mono);padding:1px 4px}
+dialog{border:1.5px solid var(--ink);border-radius:20px;background:#fdfbff;color:var(--ink);padding:16px;width:min(calc(100% - 26px),420px);max-height:calc(100vh - 26px);max-height:calc(100dvh - 26px);box-shadow:5px 5px var(--ink);overflow:auto}
+dialog::backdrop{background:#211b35a0}
+.dialog-head,.dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dialog-head h2{margin:0;font-size:1.23rem}
+.dialog-foot{justify-content:flex-end;margin-top:14px}
+.field{display:grid;gap:4px;margin-top:10px;font-size:.86rem;font-weight:750}
+.field select,.field input:not([type=checkbox]){min-height:40px;min-width:0;border:1px solid #d0bee7;background:#fff;border-radius:8px;padding:5px 8px;font-size:16px}
+.check{display:flex;align-items:center;gap:5px;min-height:44px;margin-top:3px}
+.check input{accent-color:var(--purple);width:19px;height:19px}
+.custom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.custom label{display:grid;gap:3px}
+@media(max-width:730px){main{grid-template-columns:minmax(0,1fr);max-width:555px}aside{display:none}}
+@media(max-width:480px){main{padding-left:max(9px,env(safe-area-inset-left));padding-right:max(9px,env(safe-area-inset-right));margin-top:10px}.cabinet{padding:7px;gap:7px;border-radius:17px;box-shadow:3px 3px var(--ink)}.hud,.stats,.tools{gap:4px}.stat{min-width:42px;padding:4px}.tools .btn{padding-inline:7px;font-size:.78rem}.stage{--stage-h:max(250px,calc(100vh - 162px))}@supports(height:100svh){.stage{--stage-h:max(250px,calc(100svh - 162px))}}}
+@media(pointer:coarse){.touch-copy{display:inline}.key-copy{display:none}}
+@media(max-height:460px){.ship{width:32px}.screen .eyebrow{display:none}}
+@media(orientation:landscape) and (max-height:500px){main{grid-template-columns:minmax(0,1fr);max-width:540px;margin-top:6px;padding-bottom:6px}aside{display:none}.top{padding-top:2px;padding-bottom:2px}.cabinet{padding:5px;gap:4px}.stage{--stage-h:max(190px,calc(100vh - 126px))}@supports(height:100svh){.stage{--stage-h:max(190px,calc(100svh - 126px))}}}
+</style>
 </head>
-<body class="overflow-hidden">
-    <div class="game-container">
-        <!-- 游戏标题和信息 -->
-        <div class="game-header">
-            <div class="game-info">
-                <div class="score-display">
-                    <i class="fa fa-star mr-2 text-yellow-400"></i>
-                    <span id="score">0</span>
-                </div>
-                <div class="life-display">
-                    <i class="fa fa-heart mr-2"></i>
-                    <div class="health-bar" id="healthBar">
-                        <div class="health-segment"></div>
-                        <div class="health-segment"></div>
-                        <div class="health-segment"></div>
-                    </div>
-                </div>
-            </div>
-            <button id="settingsBtn" class="btn-3d-secondary">
-                <i class="fa fa-cog mr-1"></i> 设置
-            </button>
-        </div>
+<body>
+<header class="top"><div class="top-in"><a href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><span class="serial">MINI ARCADE / 01</span></div></header>
+<main>
+<section class="cabinet" aria-label="雷霆战机街机">
+  <div class="hud"><div class="stats">
+    <div class="stat"><small>得分</small><strong id="score">0</strong></div>
+    <div class="stat"><small>纪录</small><strong id="bestScore">0</strong></div>
+    <div class="stat"><small>护盾</small><div class="health-bar" id="healthBar" role="img" aria-label="护盾 3/3"><span class="health-segment"></span><span class="health-segment"></span><span class="health-segment"></span></div></div>
+  </div><div class="tools"><button class="btn" id="pauseBtn" disabled>暂停</button><button class="btn" id="settingsBtn">设置</button></div></div>
+  <div class="stage" id="stage">
+    <canvas id="gameCanvas" tabindex="0" aria-label="战机游戏区域"></canvas>
+    <div id="startScreen" class="screen"><div class="screen-inner">
+      <span class="eyebrow">THUNDER / 01</span>
+      <svg class="ship" viewBox="0 0 80 90" aria-hidden="true"><path fill="#ffdb85" d="M32 62h16l-8 27z"/><path fill="currentColor" stroke="#f1e6ff" stroke-width="2" d="M40 3 56 34 74 62 49 55 40 67 31 55 6 62 24 34z"/><path fill="#6542bc" d="m40 16 9 22-9 10-9-10z"/><path stroke="#fff2a9" stroke-width="3" d="M25 40 17 58m38-18 8 18"/></svg>
+      <h1>雷霆战机</h1><p>穿过星空，守住最后一道防线。</p><button class="btn primary" id="startBtn">开始游戏</button>
+    </div></div>
+    <div id="pauseScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">FLIGHT PAUSED</span><h2>飞行暂停</h2><button class="btn primary" id="resumeBtn">继续游戏</button></div></div>
+    <div id="gameOverScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">MISSION END</span><h2>任务结束</h2><p>最终得分 <strong id="finalScore">0</strong></p><button class="btn primary" id="restartBtn">再来一局</button></div></div>
+    <div id="powerUpIndicator" class="badge hidden">✦ 火力强化</div>
+    <div id="enemyWaveIndicator" class="badge hidden">第 <span id="waveNumber">1</span> 波</div>
+  </div>
+  <p class="hint"><span class="touch-copy">在战场内拖动操控</span><span class="key-copy" id="keyHint">WASD 移动</span> · 自动射击</p>
+</section>
+<aside aria-label="游戏说明">
+  <div class="note"><span class="eyebrow">PILOT GUIDE</span><h2>飞行手册</h2><p>手机：一根手指拖动，避开敌机和子弹。</p><p>电脑：<kbd>WASD</kbd> 移动，可在设置改按键。战机会自动开火。</p></div>
+  <div class="note"><span class="eyebrow">SUPPLY DROP</span><h2>别漏掉补给</h2><p>红色十字补护盾，金色补给短暂强化火力。最高分只存在当前浏览器。</p></div>
+</aside>
+</main>
+<dialog id="settingsModal" aria-labelledby="settingsTitle">
+  <div class="dialog-head"><h2 id="settingsTitle">飞行设置</h2><button id="closeSettingsBtn" class="btn" aria-label="关闭设置">关闭</button></div>
+  <label class="field">地图大小<select id="mapSize"><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label>
+  <label class="field">游戏速度<select id="gameSpeed"><option value="slow">慢</option><option value="normal">正常</option><option value="fast">快</option><option value="insane">疯狂</option></select></label>
+  <label class="field">电脑按键<select id="keyboardLayout"><option value="arrowKeys">方向键</option><option value="wasd">WASD</option><option value="custom">自定义</option></select></label>
+  <div id="customKeysContainer" class="field hidden"><div class="custom">
+    <label>上<input id="keyUp" readonly></label><label>下<input id="keyDown" readonly></label>
+    <label>左<input id="keyLeft" readonly></label><label>右<input id="keyRight" readonly></label>
+  </div><small>选中输入框后按键盘上的按键。</small></div>
+  <label class="check"><input type="checkbox" id="soundEnabled"> 游戏音效</label>
+  <label class="check"><input type="checkbox" id="musicEnabled"> 背景音乐</label>
+  <div class="dialog-foot"><button id="resetSettingsBtn" class="btn">恢复默认</button><button id="saveSettingsBtn" class="btn primary">保存</button></div>
+</dialog>
+<script>
 
-        <!-- 游戏画布 -->
-        <canvas id="gameCanvas" class="game-canvas"></canvas>
-
-        <!-- 开始屏幕 -->
-        <div id="startScreen" class="start-screen">
-            <h1 class="start-title">雷霆战机</h1>
-            <p class="start-subtitle">经典打飞机游戏</p>
-            <div class="start-buttons">
-                <button id="startBtn" class="btn-3d-primary">
-                    <i class="fa fa-play mr-1"></i> 开始游戏
-                </button>
-                <button id="startSettingsBtn" class="btn-3d-secondary">
-                    <i class="fa fa-cog mr-1"></i> 设置
-                </button>
-            </div>
-        </div>
-
-        <!-- 游戏结束屏幕 -->
-        <div id="gameOverScreen" class="game-over-screen">
-            <h1 class="game-over-title">游戏结束</h1>
-            <p class="game-over-score">最终得分: <span id="finalScore">0</span></p>
-            <div class="start-buttons">
-                <button id="restartBtn" class="btn-3d-primary">
-                    <i class="fa fa-refresh mr-1"></i> 重新开始
-                </button>
-                <button id="gameOverSettingsBtn" class="btn-3d-secondary">
-                    <i class="fa fa-cog mr-1"></i> 设置
-                </button>
-            </div>
-        </div>
-
-        <!-- 电源-up指示器 -->
-        <div id="powerUpIndicator" class="power-up-indicator">
-            <i class="fa fa-bolt mr-1"></i> 超级射击!
-        </div>
-
-        <!-- 敌人波次指示器 -->
-        <div id="enemyWaveIndicator" class="enemy-wave-indicator">
-            第 <span id="waveNumber">1</span> 波
-        </div>
-    </div>
-
-    <!-- 设置模态窗口 -->
-    <div id="settingsModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title">游戏设置</h2>
-                <button id="closeSettingsBtn" class="modal-close">
-                    <i class="fa fa-times text-xl"></i>
-                </button>
-            </div>
-            <div class="settings-content">
-                <!-- 地图大小设置 -->
-                <div class="settings-group">
-                    <label class="settings-label" for="mapSize">地图大小</label>
-                    <select id="mapSize" class="settings-select">
-                        <option value="small">小 (400x600)</option>
-                        <option value="medium" selected>中 (600x800)</option>
-                        <option value="large">大 (800x1000)</option>
-                    </select>
-                </div>
-
-                <!-- 游戏速度设置 -->
-                <div class="settings-group">
-                    <label class="settings-label" for="gameSpeed">游戏速度</label>
-                    <select id="gameSpeed" class="settings-select">
-                        <option value="slow">慢</option>
-                        <option value="normal" selected>正常</option>
-                        <option value="fast">快</option>
-                        <option value="insane">疯狂</option>
-                    </select>
-                </div>
-
-                <!-- 按键设置 -->
-                <div class="settings-group">
-                    <label class="settings-label" for="keyboardLayout">按键布局</label>
-                    <select id="keyboardLayout" class="settings-select">
-                        <option value="arrowKeys">方向键 (←↑→↓)</option>
-                        <option value="wasd">WASD</option>
-                        <option value="custom">自定义</option>
-                    </select>
-                </div>
-
-                <!-- 自定义按键设置 (初始隐藏) -->
-                <div id="customKeysContainer" class="settings-group hidden">
-                    <label class="settings-label">自定义按键</label>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-gray-400 text-sm mb-1">上</label>
-                            <input type="text" id="keyUp" class="keyboard-key" value="W" readonly>
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 text-sm mb-1">下</label>
-                            <input type="text" id="keyDown" class="keyboard-key" value="S" readonly>
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 text-sm mb-1">左</label>
-                            <input type="text" id="keyLeft" class="keyboard-key" value="A" readonly>
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 text-sm mb-1">右</label>
-                            <input type="text" id="keyRight" class="keyboard-key" value="D" readonly>
-                        </div>
-                        <div>
-                            <label class="block text-gray-400 text-sm mb-1">射击</label>
-                            <input type="text" id="keyShoot" class="keyboard-key" value="Space" readonly>
-                        </div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-2">点击输入框后按任意键进行设置</p>
-                </div>
-
-                <!-- 音效设置 -->
-                <div class="settings-group">
-                    <label class="settings-label flex items-center justify-between">
-                        <span>音效</span>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="soundEnabled" class="sr-only peer" checked>
-                            <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                        </label>
-                    </label>
-                </div>
-
-                <!-- 背景音乐设置 -->
-                <div class="settings-group">
-                    <label class="settings-label flex items-center justify-between">
-                        <span>背景音乐</span>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" id="musicEnabled" class="sr-only peer" checked>
-                            <div class="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-                        </label>
-                    </label>
-                </div>
-            </div>
-            <div class="settings-buttons">
-                <button id="resetSettingsBtn" class="btn-3d-warning">
-                    <i class="fa fa-refresh mr-1"></i> 重置
-                </button>
-                <button id="saveSettingsBtn" class="btn-3d-primary">
-                    <i class="fa fa-save mr-1"></i> 保存
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
         // 游戏设置
         const gameSettings = {
             mapSize: {
@@ -351,21 +138,18 @@
                     down: 'ArrowDown',
                     left: 'ArrowLeft',
                     right: 'ArrowRight',
-                    shoot: ' '
                 },
                 wasd: {
                     up: 'KeyW',
                     down: 'KeyS',
                     left: 'KeyA',
                     right: 'KeyD',
-                    shoot: ' '
                 },
                 custom: {
                     up: 'KeyW',
                     down: 'KeyS',
                     left: 'KeyA',
                     right: 'KeyD',
-                    shoot: ' '
                 }
             },
             currentMapSize: 'medium',
@@ -436,18 +220,15 @@
             keyDownInput: document.getElementById('keyDown'),
             keyLeftInput: document.getElementById('keyLeft'),
             keyRightInput: document.getElementById('keyRight'),
-            keyShootInput: document.getElementById('keyShoot'),
             soundEnabledCheckbox: document.getElementById('soundEnabled'),
             musicEnabledCheckbox: document.getElementById('musicEnabled'),
             scoreDisplay: document.getElementById('score'),
             healthBar: document.getElementById('healthBar'),
             startScreen: document.getElementById('startScreen'),
             startBtn: document.getElementById('startBtn'),
-            startSettingsBtn: document.getElementById('startSettingsBtn'),
             gameOverScreen: document.getElementById('gameOverScreen'),
             finalScoreDisplay: document.getElementById('finalScore'),
             restartBtn: document.getElementById('restartBtn'),
-            gameOverSettingsBtn: document.getElementById('gameOverSettingsBtn'),
             powerUpIndicator: document.getElementById('powerUpIndicator'),
             enemyWaveIndicator: document.getElementById('enemyWaveIndicator'),
             waveNumberDisplay: document.getElementById('waveNumber')
@@ -479,6 +260,8 @@
             
             // 更新UI
             updateHealthBar();
+            bestLabel.textContent = best;
+            drawScene();
         }
 
         // 调整画布大小
@@ -486,6 +269,11 @@
             const mapSize = gameSettings.mapSize[gameSettings.currentMapSize];
             gameState.canvas.width = mapSize.width;
             gameState.canvas.height = mapSize.height;
+            document.getElementById('stage').style.setProperty('--ratio', mapSize.width / mapSize.height);
+            spacePaint = gameState.ctx.createRadialGradient(mapSize.width * .65, mapSize.height * .34, 0, mapSize.width * .55, mapSize.height * .43, mapSize.height * .85);
+            spacePaint.addColorStop(0, '#312355');
+            spacePaint.addColorStop(.54, '#191533');
+            spacePaint.addColorStop(1, '#0d0d20');
         }
 
         // 重置玩家
@@ -493,6 +281,8 @@
             gameState.player.x = gameState.canvas.width / 2 - gameState.player.width / 2;
             gameState.player.y = gameState.canvas.height - gameState.player.height - 20;
             gameState.player.bullets = [];
+            gameState.player.shootingInterval = 200;
+            gameState.player.lastShotTime = 0;
             gameState.player.health = 3;
             gameState.player.isInvulnerable = false;
             gameState.player.powerUp = null;
@@ -511,370 +301,6 @@
                     radius: Math.random() * 2 + 1,
                     speed: Math.random() * 0.5 + 0.5
                 });
-            }
-        }
-
-        // 初始化音效
-        function initSounds() {
-            // 使用Web Audio API创建简单音效
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            const audioCtx = new AudioContext();
-            
-            // 射击音效
-            sounds.shoot = () => {
-                if (!gameSettings.soundEnabled) return;
-                
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                
-                oscillator.type = 'sine';
-                oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
-                
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.2);
-            };
-            
-            // 敌人被击中音效
-            sounds.enemyHit = () => {
-                if (!gameSettings.soundEnabled) return;
-                
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                
-                oscillator.type = 'square';
-                oscillator.frequency.setValueAtTime(500, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
-                
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.2);
-            };
-            
-            // 玩家被击中音效
-            sounds.playerHit = () => {
-                if (!gameSettings.soundEnabled) return;
-                
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                
-                oscillator.type = 'triangle';
-                oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
-                
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.5);
-            };
-            
-            // 电源-up音效
-            sounds.powerUp = () => {
-                if (!gameSettings.soundEnabled) return;
-                
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                
-                oscillator.type = 'sine';
-                oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.3);
-                
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.5);
-            };
-            
-            // 游戏结束音效
-            sounds.gameOver = () => {
-                if (!gameSettings.soundEnabled) return;
-                
-                const oscillator = audioCtx.createOscillator();
-                const gainNode = audioCtx.createGain();
-                
-                oscillator.type = 'sine';
-                oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
-                oscillator.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 1);
-                
-                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2);
-                
-                oscillator.connect(gainNode);
-                gainNode.connect(audioCtx.destination);
-                
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 2);
-            };
-            
-            // 背景音乐
-            sounds.backgroundMusic = {
-                play: () => {
-                    if (!gameSettings.musicEnabled) return;
-                    
-                    if (this.oscillator) {
-                        this.oscillator.stop();
-                    }
-                    
-                    this.oscillator = audioCtx.createOscillator();
-                    this.gainNode = audioCtx.createGain();
-                    
-                    this.oscillator.type = 'sine';
-                    this.oscillator.frequency.setValueAtTime(220, audioCtx.currentTime);
-                    
-                    this.gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
-                    
-                    this.oscillator.connect(this.gainNode);
-                    this.gainNode.connect(audioCtx.destination);
-                    
-                    this.oscillator.start();
-                    
-                    // 简单的音乐模式
-                    const notes = [220, 247, 262, 294, 330, 349, 392, 440];
-                    let noteIndex = 0;
-                    
-                    this.musicInterval = setInterval(() => {
-                        noteIndex = (noteIndex + 1) % notes.length;
-                        this.oscillator.frequency.setValueAtTime(notes[noteIndex], audioCtx.currentTime);
-                    }, 500);
-                },
-                
-                stop: () => {
-                    if (this.oscillator) {
-                        this.oscillator.stop();
-                        this.oscillator = null;
-                    }
-                    
-                    if (this.musicInterval) {
-                        clearInterval(this.musicInterval);
-                        this.musicInterval = null;
-                    }
-                }
-            };
-        }
-
-        // 添加事件监听器
-        function addEventListeners() {
-            // 键盘事件
-            window.addEventListener('keydown', (e) => {
-                gameState.keys[e.code] = true;
-                
-                // 空格键射击
-                if (e.code === gameSettings.keyboardLayouts[gameSettings.currentKeyboard].shoot) {
-                    e.preventDefault();
-                }
-            });
-            
-            window.addEventListener('keyup', (e) => {
-                gameState.keys[e.code] = false;
-            });
-            
-            // 设置按钮
-            elements.settingsBtn.addEventListener('click', () => {
-                toggleSettingsModal(true);
-                pauseGame(true);
-            });
-            
-            elements.closeSettingsBtn.addEventListener('click', () => {
-                toggleSettingsModal(false);
-                pauseGame(false);
-            });
-            
-            elements.saveSettingsBtn.addEventListener('click', saveSettings);
-            elements.resetSettingsBtn.addEventListener('click', resetSettings);
-            
-            // 键盘布局选择
-            elements.keyboardLayoutSelect.addEventListener('change', () => {
-                const layout = elements.keyboardLayoutSelect.value;
-                elements.customKeysContainer.classList.toggle('hidden', layout !== 'custom');
-            });
-            
-            // 自定义按键设置
-            const keyInputs = [
-                elements.keyUpInput,
-                elements.keyDownInput,
-                elements.keyLeftInput,
-                elements.keyRightInput,
-                elements.keyShootInput
-            ];
-            
-            keyInputs.forEach(input => {
-                input.addEventListener('click', () => {
-                    input.classList.add('ring-2', 'ring-primary');
-                    input.addEventListener('keydown', captureKey.bind(null, input), { once: true });
-                });
-            });
-            
-            // 开始屏幕按钮
-            elements.startBtn.addEventListener('click', startGame);
-            elements.startSettingsBtn.addEventListener('click', () => {
-                toggleSettingsModal(true);
-            });
-            
-            // 游戏结束屏幕按钮
-            elements.restartBtn.addEventListener('click', restartGame);
-            elements.gameOverSettingsBtn.addEventListener('click', () => {
-                toggleSettingsModal(true);
-            });
-        }
-
-        // 捕获按键
-        function captureKey(input, e) {
-            e.preventDefault();
-            
-            // 移除所有输入框的高亮
-            const keyInputs = [
-                elements.keyUpInput,
-                elements.keyDownInput,
-                elements.keyLeftInput,
-                elements.keyRightInput,
-                elements.keyShootInput
-            ];
-            
-            keyInputs.forEach(i => i.classList.remove('ring-2', 'ring-primary'));
-            
-            // 设置按键
-            let keyName = e.key;
-            
-            // 特殊键处理
-            if (keyName === ' ') keyName = 'Space';
-            if (keyName === 'ArrowUp') keyName = '↑';
-            if (keyName === 'ArrowDown') keyName = '↓';
-            if (keyName === 'ArrowLeft') keyName = '←';
-            if (keyName === 'ArrowRight') keyName = '→';
-            
-            input.value = keyName;
-            
-            // 更新自定义键盘布局
-            const keyType = input.id.replace('key', '').toLowerCase();
-            gameSettings.keyboardLayouts.custom[keyType] = e.code;
-        }
-
-        // 切换设置模态窗口
-        function toggleSettingsModal(show) {
-            elements.settingsModal.classList.toggle('active', show);
-        }
-
-        // 加载设置
-        function loadSettings() {
-            elements.mapSizeSelect.value = gameSettings.currentMapSize;
-            elements.gameSpeedSelect.value = gameSettings.currentSpeed;
-            elements.keyboardLayoutSelect.value = gameSettings.currentKeyboard;
-            elements.soundEnabledCheckbox.checked = gameSettings.soundEnabled;
-            elements.musicEnabledCheckbox.checked = gameSettings.musicEnabled;
-            
-            // 更新自定义按键显示
-            elements.keyUpInput.value = getKeyDisplayName(gameSettings.keyboardLayouts.custom.up);
-            elements.keyDownInput.value = getKeyDisplayName(gameSettings.keyboardLayouts.custom.down);
-            elements.keyLeftInput.value = getKeyDisplayName(gameSettings.keyboardLayouts.custom.left);
-            elements.keyRightInput.value = getKeyDisplayName(gameSettings.keyboardLayouts.custom.right);
-            elements.keyShootInput.value = getKeyDisplayName(gameSettings.keyboardLayouts.custom.shoot);
-            
-            // 显示/隐藏自定义按键容器
-            elements.customKeysContainer.classList.toggle('hidden', gameSettings.currentKeyboard !== 'custom');
-            
-            // 应用设置
-            applySettings();
-        }
-
-        // 获取按键显示名称
-        function getKeyDisplayName(keyCode) {
-            switch (keyCode) {
-                case ' ': return 'Space';
-                case 'ArrowUp': return '↑';
-                case 'ArrowDown': return '↓';
-                case 'ArrowLeft': return '←';
-                case 'ArrowRight': return '→';
-                case 'KeyW': return 'W';
-                case 'KeyS': return 'S';
-                case 'KeyA': return 'A';
-                case 'KeyD': return 'D';
-                default: return keyCode.replace('Key', '');
-            }
-        }
-
-        // 保存设置
-        function saveSettings() {
-            gameSettings.currentMapSize = elements.mapSizeSelect.value;
-            gameSettings.currentSpeed = elements.gameSpeedSelect.value;
-            gameSettings.currentKeyboard = elements.keyboardLayoutSelect.value;
-            gameSettings.soundEnabled = elements.soundEnabledCheckbox.checked;
-            gameSettings.musicEnabled = elements.musicEnabledCheckbox.checked;
-            
-            // 应用设置
-            applySettings();
-            
-            // 关闭模态窗口
-            toggleSettingsModal(false);
-            
-            // 如果游戏正在运行，恢复游戏
-            if (gameState.gameLoopId) {
-                pauseGame(false);
-            }
-        }
-
-        // 重置设置
-        function resetSettings() {
-            gameSettings.currentMapSize = 'medium';
-            gameSettings.currentSpeed = 'normal';
-            gameSettings.currentKeyboard = 'wasd';
-            gameSettings.soundEnabled = true;
-            gameSettings.musicEnabled = true;
-            
-            // 重置自定义键盘布局
-            gameSettings.keyboardLayouts.custom = {
-                up: 'KeyW',
-                down: 'KeyS',
-                left: 'KeyA',
-                right: 'KeyD',
-                shoot: ' '
-            };
-            
-            // 重新加载设置UI
-            loadSettings();
-        }
-
-        // 应用设置
-        function applySettings() {
-            // 调整画布大小
-            resizeCanvas();
-            
-            // 重置玩家位置
-            if (gameState.player) {
-                resetPlayer();
-            }
-            
-            // 更新背景星星
-            initBackgroundStars();
-            
-            // 如果游戏正在运行，更新游戏速度
-            if (gameState.gameLoopId) {
-                updateGameSpeed();
-            }
-            
-            // 更新背景音乐
-            if (gameState.gameLoopId && gameSettings.musicEnabled) {
-                sounds.backgroundMusic.play();
-            } else {
-                sounds.backgroundMusic.stop();
             }
         }
 
@@ -898,23 +324,6 @@
             });
         }
 
-        // 开始游戏
-        function startGame() {
-            // 隐藏开始屏幕
-            elements.startScreen.classList.add('hidden');
-            
-            // 重置游戏状态
-            resetGame();
-            
-            // 开始游戏循环
-            gameState.gameLoopId = requestAnimationFrame(gameLoop);
-            
-            // 播放背景音乐
-            if (gameSettings.musicEnabled) {
-                sounds.backgroundMusic.play();
-            }
-        }
-
         // 重置游戏
         function resetGame() {
             gameState.score = 0;
@@ -925,6 +334,8 @@
             gameState.lastEnemySpawnTime = 0;
             gameState.waveNumber = 1;
             gameState.waveEnemyCount = 0;
+            gameState.lastFrameTime = 0;
+            elements.powerUpIndicator.classList.add('hidden');
             gameState.isGameOver = false;
             gameState.isPaused = false;
             
@@ -939,112 +350,28 @@
             showEnemyWaveIndicator();
         }
 
-        // 重新开始游戏
-        function restartGame() {
-            // 隐藏游戏结束屏幕
-            elements.gameOverScreen.classList.add('hidden');
-            
-            // 重置游戏
-            resetGame();
-            
-            // 开始游戏循环
-            gameState.gameLoopId = requestAnimationFrame(gameLoop);
-            
-            // 播放背景音乐
-            if (gameSettings.musicEnabled) {
-                sounds.backgroundMusic.play();
-            }
-        }
-
-        // 暂停游戏
-        function pauseGame(pause) {
-            gameState.isPaused = pause;
-            
-            if (pause) {
-                // 暂停背景音乐
-                sounds.backgroundMusic.stop();
-            } else if (gameState.gameLoopId && !gameState.isGameOver) {
-                // 恢复背景音乐
-                if (gameSettings.musicEnabled) {
-                    sounds.backgroundMusic.play();
-                }
-                
-                // 继续游戏循环
-                gameState.gameLoopId = requestAnimationFrame(gameLoop);
-            }
-        }
-
         // 游戏循环
-        function gameLoop(timestamp) {
-            if (gameState.isPaused || gameState.isGameOver) return;
-            
-            // 清除画布
-            gameState.ctx.fillStyle = 'black';
-            gameState.ctx.fillRect(0, 0, gameState.canvas.width, gameState.canvas.height);
-            
-            // 更新背景
-            updateBackground();
-            
-            // 生成敌人
-            spawnEnemies(timestamp);
-            
-            // 更新玩家
-            updatePlayer(timestamp);
-            
-            // 更新敌人
-            updateEnemies(timestamp);
-            
-            // 更新子弹
-            updateBullets();
-            
-            // 更新电源-ups
-            updatePowerUps();
-            
-            // 更新爆炸效果
-            updateExplosions();
-            
-            // 检测碰撞
-            checkCollisions();
-            
-            // 绘制玩家
-            drawPlayer();
-            
-            // 绘制敌人
-            drawEnemies();
-            
-            // 绘制子弹
-            drawBullets();
-            
-            // 绘制电源-ups
-            drawPowerUps();
-            
-            // 绘制爆炸效果
-            drawExplosions();
-            
-            // 继续游戏循环
-            gameState.gameLoopId = requestAnimationFrame(gameLoop);
-        }
-
-        // 更新背景
-        function updateBackground() {
-            // 更新星星位置
-            gameState.backgroundStars.forEach(star => {
-                star.y += star.speed;
-                
-                // 如果星星移出屏幕，重置位置
-                if (star.y > gameState.canvas.height) {
-                    star.y = 0;
-                    star.x = Math.random() * gameState.canvas.width;
-                }
-            });
-            
-            // 绘制星星
-            gameState.ctx.fillStyle = 'white';
-            gameState.backgroundStars.forEach(star => {
-                gameState.ctx.beginPath();
-                gameState.ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-                gameState.ctx.fill();
-            });
+        function gameLoop(frame) {
+            if (!running || gameState.isPaused) return;
+            const step = 1000 / 60;
+            carry += Math.min(64, previousFrame ? frame - previousFrame : step);
+            previousFrame = frame;
+            while (carry >= step && running) {
+                carry -= step;
+                nowGame += step;
+                gameState.backgroundStars.forEach(star => {
+                    star.y = (star.y + star.speed) % gameState.canvas.height;
+                });
+                spawnEnemies(nowGame);
+                updatePlayer(nowGame);
+                updateEnemies(nowGame);
+                updateBullets();
+                updatePowerUps();
+                updateExplosions();
+                checkCollisions();
+            }
+            drawScene();
+            if (running) gameState.gameLoopId = requestAnimationFrame(gameLoop);
         }
 
         // 生成敌人
@@ -1137,9 +464,10 @@
         function showEnemyWaveIndicator() {
             elements.waveNumberDisplay.textContent = gameState.waveNumber;
             elements.enemyWaveIndicator.classList.remove('hidden');
+            clearTimeout(waveTimeout);
             
             // 3秒后隐藏
-            setTimeout(() => {
+            waveTimeout = setTimeout(() => {
                 elements.enemyWaveIndicator.classList.add('hidden');
             }, 3000);
         }
@@ -1166,6 +494,8 @@
                 gameState.player.y += speed;
             }
             
+            clampPlayer();
+
             // 自动射击
             if (timestamp - gameState.player.lastShotTime > gameState.player.shootingInterval) {
                 shoot();
@@ -1300,7 +630,7 @@
                     const enemyX = enemy.x + enemy.width / 2;
                     const dx = playerX - enemyX;
                     const maxOffset = 0.3; // 最大角度偏移
-                    angle = Math.PI/2 + Math.max(-maxOffset, Math.min(maxOffset, dx / 200));
+                    angle = Math.PI/2 - Math.max(-maxOffset, Math.min(maxOffset, dx / 200));
                 } else {
                     // 多颗子弹时，分散射击
                     const spread = 0.5; // 子弹散布范围
@@ -1309,8 +639,8 @@
                 
                 // 计算子弹速度的x和y分量
                 const bulletSpeed = 5 * speedMultiplier;
-                const vx = Math.sin(angle) * bulletSpeed;
-                const vy = Math.cos(angle) * bulletSpeed;
+                const vx = Math.cos(angle) * bulletSpeed;
+                const vy = Math.sin(angle) * bulletSpeed;
                 
                 // 创建子弹
                 const bullet = {
@@ -1330,167 +660,67 @@
 
         // 更新子弹
         function updateBullets() {
-            // 更新玩家子弹
-            gameState.player.bullets.forEach((bullet, index) => {
-                bullet.y -= bullet.speed;
-                
-                // 如果子弹移出屏幕，移除子弹
-                if (bullet.y < -bullet.height) {
-                    gameState.player.bullets.splice(index, 1);
-                }
-            });
-            
-            // 更新敌人子弹
-            gameState.enemyBullets.forEach((bullet, index) => {
-                // 使用vx和vy分量更新子弹位置
-                if (bullet.vx !== undefined && bullet.vy !== undefined) {
-                    bullet.x += bullet.vx;
-                    bullet.y += bullet.vy;
-                } else {
-                    bullet.y += bullet.speed;
-                }
-                
-                // 如果子弹移出屏幕，移除子弹
-                if (bullet.y > gameState.canvas.height || bullet.x < -bullet.width || bullet.x > gameState.canvas.width) {
-                    gameState.enemyBullets.splice(index, 1);
-                }
+            gameState.player.bullets = gameState.player.bullets.filter(b => (b.y -= b.speed) > -b.height);
+            gameState.enemyBullets = gameState.enemyBullets.filter(b => {
+                b.x += b.vx || 0;
+                b.y += b.vy ?? b.speed;
+                return b.y <= gameState.canvas.height && b.x >= -b.width && b.x <= gameState.canvas.width;
             });
         }
 
         // 更新电源-ups
         function updatePowerUps() {
-            const speedMultiplier = gameSettings.gameSpeed[gameSettings.currentSpeed];
-            
-            gameState.powerUps.forEach((powerUp, index) => {
-                powerUp.y += 2 * speedMultiplier;
-                
-                // 如果电源-up移出屏幕，移除电源-up
-                if (powerUp.y > gameState.canvas.height) {
-                    gameState.powerUps.splice(index, 1);
-                }
-            });
+            const speed = 2 * gameSettings.gameSpeed[gameSettings.currentSpeed];
+            gameState.powerUps = gameState.powerUps.filter(p => (p.y += speed) <= gameState.canvas.height);
         }
 
         // 更新爆炸效果
         function updateExplosions() {
-            gameState.explosions.forEach((explosion, index) => {
-                explosion.frame++;
-                
-                // 如果爆炸动画结束，移除爆炸效果
-                if (explosion.frame > 10) {
-                    gameState.explosions.splice(index, 1);
-                }
-            });
+            gameState.explosions = gameState.explosions.filter(e => ++e.frame <= 10);
         }
 
         // 检测碰撞
         function checkCollisions() {
-            // 玩家子弹与敌人碰撞
-            gameState.player.bullets.forEach((bullet, bulletIndex) => {
-                gameState.enemies.forEach((enemy, enemyIndex) => {
-                    if (checkCollision(bullet, enemy)) {
-                        // 减少敌人生命值
-                        enemy.health--;
-                        
-                        // 移除子弹
-                        gameState.player.bullets.splice(bulletIndex, 1);
-                        
-                        // 播放敌人被击中音效
-                        sounds.enemyHit();
-                        
-                        // 检查敌人是否被摧毁
-                        if (enemy.health <= 0) {
-                            // 添加爆炸效果
-                            addExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.type);
-                            
-                            // 增加分数
-                            gameState.score += enemy.score;
-                            elements.scoreDisplay.textContent = gameState.score;
-                            
-                            // 有几率掉落电源-up
-                            if (Math.random() > 0.7 && enemy.type !== 'small') {
-                                dropPowerUp(enemy);
-                            }
-                            
-                            // 移除敌人
-                            gameState.enemies.splice(enemyIndex, 1);
-                        }
-                    }
-                });
-            });
-            
-            // 敌人子弹与玩家碰撞
-            if (!gameState.player.isInvulnerable) {
-                gameState.enemyBullets.forEach((bullet, bulletIndex) => {
-                    if (checkCollision(bullet, gameState.player)) {
-                        // 减少玩家生命值
-                        gameState.player.health--;
-                        
-                        // 移除子弹
-                        gameState.enemyBullets.splice(bulletIndex, 1);
-                        
-                        // 播放玩家被击中音效
-                        sounds.playerHit();
-                        
-                        // 更新生命值显示
-                        updateHealthBar();
-                        
-                        // 设置无敌状态
-                        gameState.player.isInvulnerable = true;
-                        gameState.player.invulnerabilityTime = performance.now();
-                        
-                        // 检查游戏是否结束
-                        if (gameState.player.health <= 0) {
-                            gameOver();
-                        }
-                    }
-                });
+            for (let i = gameState.player.bullets.length - 1; i >= 0; i--) {
+                const j = gameState.enemies.findIndex(e => checkCollision(gameState.player.bullets[i], e));
+                if (j < 0) continue;
+                const e = gameState.enemies[j];
+                gameState.player.bullets.splice(i, 1);
+                sounds.enemyHit();
+                if (--e.health <= 0) {
+                    addExplosion(e.x + e.width/2, e.y + e.height/2, e.type);
+                    gameState.score += e.score;
+                    elements.scoreDisplay.textContent = gameState.score;
+                    if (e.type !== 'small' && Math.random() > .7) dropPowerUp(e);
+                    gameState.enemies.splice(j, 1);
+                }
             }
-            
-            // 敌人与玩家碰撞
-            if (!gameState.player.isInvulnerable) {
-                gameState.enemies.forEach((enemy, enemyIndex) => {
-                    if (checkCollision(enemy, gameState.player)) {
-                        // 减少玩家生命值
-                        gameState.player.health--;
-                        
-                        // 添加爆炸效果
-                        addExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, enemy.type);
-                        
-                        // 移除敌人
-                        gameState.enemies.splice(enemyIndex, 1);
-                        
-                        // 播放玩家被击中音效
-                        sounds.playerHit();
-                        
-                        // 更新生命值显示
-                        updateHealthBar();
-                        
-                        // 设置无敌状态
-                        gameState.player.isInvulnerable = true;
-                        gameState.player.invulnerabilityTime = performance.now();
-                        
-                        // 检查游戏是否结束
-                        if (gameState.player.health <= 0) {
-                            gameOver();
-                        }
+            const p = gameState.player;
+            if (!p.isInvulnerable) {
+                const i = gameState.enemyBullets.findIndex(b => checkCollision(b,p));
+                const j = i < 0 ? gameState.enemies.findIndex(e => checkCollision(e,p)) : -1;
+                if (i >= 0 || j >= 0) {
+                    if (i >= 0) gameState.enemyBullets.splice(i,1);
+                    else {
+                        const [e] = gameState.enemies.splice(j,1);
+                        addExplosion(e.x + e.width/2, e.y + e.height/2, e.type);
                     }
-                });
+                    p.health--;
+                    p.isInvulnerable = true;
+                    p.invulnerabilityTime = nowGame;
+                    sounds.playerHit();
+                    updateHealthBar();
+                    if (p.health <= 0) { gameOver(); return; }
+                }
             }
-            
-            // 玩家与电源-up碰撞
-            gameState.powerUps.forEach((powerUp, powerUpIndex) => {
-                if (checkCollision(powerUp, gameState.player)) {
-                    // 应用电源-up效果
-                    applyPowerUp(powerUp.type);
-                    
-                    // 移除电源-up
-                    gameState.powerUps.splice(powerUpIndex, 1);
-                    
-                    // 播放电源-up音效
+            for (let i = gameState.powerUps.length - 1; i >= 0; i--) {
+                const item = gameState.powerUps[i];
+                if (checkCollision(item,p)) {
+                    applyPowerUp(item.type);
+                    gameState.powerUps.splice(i,1);
                     sounds.powerUp();
                 }
-            });
+            }
         }
 
         // 检查碰撞
@@ -1567,6 +797,7 @@
 
         // 更新生命值显示
         function updateHealthBar() {
+            elements.healthBar.setAttribute('aria-label', '护盾 ' + Math.max(0, gameState.player.health) + '/3');
             const segments = elements.healthBar.querySelectorAll('.health-segment');
             
             for (let i = 0; i < segments.length; i++) {
@@ -1580,57 +811,45 @@
 
         // 游戏结束
         function gameOver() {
+            if (!running) return;
+            running = false;
             gameState.isGameOver = true;
-            
-            // 停止游戏循环
             cancelAnimationFrame(gameState.gameLoopId);
-            
-            // 停止背景音乐
+            gameState.gameLoopId = null;
+            clearInputs();
             sounds.backgroundMusic.stop();
-            
-            // 播放游戏结束音效
             sounds.gameOver();
-            
-            // 更新最终得分
+            if (gameState.score > best) {
+                best = gameState.score;
+                bestLabel.textContent = best;
+                try { localStorage.setItem('thunder-arcade.best', String(best)); } catch (_) {}
+            }
             elements.finalScoreDisplay.textContent = gameState.score;
-            
-            // 显示游戏结束屏幕
             elements.gameOverScreen.classList.remove('hidden');
+            elements.restartBtn.focus({preventScroll:true});
+            updateControls();
         }
 
         // 绘制玩家
         function drawPlayer() {
-            const ctx = gameState.ctx;
-            const player = gameState.player;
-            
-            // 如果无敌，闪烁效果
-            if (player.isInvulnerable && Math.floor(performance.now() / 100) % 2 === 0) {
-                return;
-            }
-            
-            // 绘制玩家飞机 (方块组成)
-            ctx.fillStyle = '#3B82F6'; // 蓝色
-            
-            // 机身
-            ctx.fillRect(player.x + 10, player.y + 10, 10, 10);
-            
-            // 机翼
-            ctx.fillRect(player.x, player.y + 15, 10, 5);
-            ctx.fillRect(player.x + 20, player.y + 15, 10, 5);
-            
-            // 尾翼
-            ctx.fillRect(player.x + 12, player.y, 6, 10);
-            
-            // 机头
-            ctx.fillRect(player.x + 14, player.y + 20, 2, 5);
-            
-            // 如果有电源-up，绘制特殊效果
-            if (player.powerUp === 'superShoot') {
-                ctx.fillStyle = '#F59E0B'; // 黄色
-                ctx.fillRect(player.x + 8, player.y + 8, 14, 14);
-                ctx.fillStyle = '#3B82F6'; // 蓝色
-                ctx.fillRect(player.x + 10, player.y + 10, 10, 10);
-            }
+            const {ctx, player:p} = gameState;
+            if (p.isInvulnerable && Math.floor(nowGame / 105) % 2 === 0) return;
+            ctx.save();
+            ctx.translate(p.x + p.width/2, p.y + p.height/2);
+            ctx.scale(p.width/30, p.height/30);
+            ctx.fillStyle = p.powerUp ? '#fff2a0' : '#64deff';
+            ctx.beginPath();
+            ctx.moveTo(-4,9); ctx.lineTo(4,9); ctx.lineTo(0,15); ctx.fill();
+            ctx.fillStyle = '#bc9bff';
+            ctx.strokeStyle = '#ffecff';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(0,-14); ctx.lineTo(5,-4); ctx.lineTo(14,9); ctx.lineTo(4,6);
+            ctx.lineTo(0,10); ctx.lineTo(-4,6); ctx.lineTo(-14,9); ctx.lineTo(-5,-4); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#474077';
+            ctx.fillRect(-2,-5,4,7);
+            ctx.restore();
         }
 
         // 绘制敌人
@@ -1756,6 +975,229 @@
 
         // 初始化游戏
         window.addEventListener('DOMContentLoaded', initGame);
-    </script>
+        // Arcade UI, input and timing
+        const canvas = elements.gameCanvas;
+        const dialog = elements.settingsModal;
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const bestLabel = document.getElementById('bestScore');
+        const hints = {wasd:'WASD 移动',arrowKeys:'方向键移动',custom:'自定义按键移动'};
+        const keyFields = {up:elements.keyUpInput, down:elements.keyDownInput, left:elements.keyLeftInput,right:elements.keyRightInput};
+        const defaultKeys = {...gameSettings.keyboardLayouts.custom};
+        const touch = {id:null,x:0,y:0};
+        let running = false, resumeAfterSetting = false, previousFrame = 0, carry = 0, nowGame = 0;
+        let best = 0, spacePaint, waveTimeout, audio, musicTimer, draftKeys;
+        try { best = Math.max(0,parseInt(localStorage.getItem('thunder-arcade.best'),10) || 0); } catch (_) {}
+
+        function clampPlayer() {
+            const {player:p,canvas:c} = gameState;
+            p.x = Math.max(0, Math.min(c.width - p.width,p.x));
+            p.y = Math.max(0, Math.min(c.height - p.height,p.y));
+        }
+        function clearInputs() {
+            gameState.keys = {};
+            const id = touch.id;
+            touch.id = null;
+            if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+        }
+        function updateControls() {
+            pauseBtn.disabled = !running || gameState.isPaused;
+            pauseScreen.classList.toggle('hidden', !running || !gameState.isPaused || dialog.open);
+            canvas.classList.toggle('playing', running && !gameState.isPaused);
+        }
+        function pauseGame(pause, focus = true) {
+            if (!running || gameState.isPaused === pause) return;
+            gameState.isPaused = pause;
+            clearInputs();
+            if (pause) {
+                cancelAnimationFrame(gameState.gameLoopId);
+                gameState.gameLoopId = null;
+                sounds.backgroundMusic.stop();
+            } else {
+                previousFrame = carry = 0;
+                gameState.gameLoopId = requestAnimationFrame(gameLoop);
+                sounds.backgroundMusic.play();
+            }
+            updateControls();
+            if (focus) (pause ? resumeBtn : canvas).focus({preventScroll:true});
+        }
+        function begin() {
+            if (running) return;
+            unlockAudio();
+            nowGame = previousFrame = carry = 0;
+            clearInputs();
+            resetGame();
+            updateGameSpeed();
+            running = true;
+            elements.startScreen.classList.add('hidden');
+            elements.gameOverScreen.classList.add('hidden');
+            updateControls();
+            canvas.focus({preventScroll:true});
+            gameState.gameLoopId = requestAnimationFrame(gameLoop);
+            sounds.backgroundMusic.play();
+        }
+        function drawScene() {
+            const {ctx,canvas:c,backgroundStars} = gameState;
+            ctx.fillStyle = spacePaint;
+            ctx.fillRect(0,0,c.width,c.height);
+            for (const star of backgroundStars) {
+                ctx.fillStyle = star.radius > 2.6 ? '#e6d6ff' : '#8d79b479';
+                ctx.fillRect(star.x,star.y,star.radius * .68,star.radius);
+            }
+            if (running || gameState.isGameOver) {
+                drawPlayer(); drawEnemies(); drawBullets(); drawPowerUps(); drawExplosions();
+            }
+        }
+        function setFields(map, speed, layout, sfx, bgm, keys) {
+            elements.mapSizeSelect.value = map;
+            elements.gameSpeedSelect.value = speed;
+            elements.keyboardLayoutSelect.value = layout;
+            elements.soundEnabledCheckbox.checked = sfx;
+            elements.musicEnabledCheckbox.checked = bgm;
+            draftKeys = {...keys};
+            for (const [action, field] of Object.entries(keyFields)) field.value = keyName(draftKeys[action]);
+            elements.customKeysContainer.classList.toggle('hidden',layout !== 'custom');
+        }
+        function keyName(code) {
+            return ({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'空格'})[code] || code.replace(/^Key|^Digit/,'');
+        }
+        function loadSettings() {
+            setFields(gameSettings.currentMapSize, gameSettings.currentSpeed, gameSettings.currentKeyboard,
+                gameSettings.soundEnabled, gameSettings.musicEnabled, gameSettings.keyboardLayouts.custom);
+        }
+        function saveSettings() {
+            const oldWidth = canvas.width, oldHeight = canvas.height;
+            gameSettings.currentMapSize = elements.mapSizeSelect.value;
+            gameSettings.currentSpeed = elements.gameSpeedSelect.value;
+            gameSettings.currentKeyboard = elements.keyboardLayoutSelect.value;
+            gameSettings.soundEnabled = elements.soundEnabledCheckbox.checked;
+            gameSettings.musicEnabled = elements.musicEnabledCheckbox.checked;
+            gameSettings.keyboardLayouts.custom = {...draftKeys};
+            if (gameSettings.musicEnabled || gameSettings.soundEnabled) unlockAudio();
+            const map = gameSettings.mapSize[gameSettings.currentMapSize];
+            if (map.width !== oldWidth || map.height !== oldHeight) {
+                resizeCanvas();
+                for (const entity of [gameState.player,...gameState.player.bullets,...gameState.enemies,...gameState.enemyBullets,...gameState.powerUps,...gameState.explosions]) {
+                    entity.x *= canvas.width / oldWidth;
+                    entity.y *= canvas.height / oldHeight;
+                }
+                clampPlayer();
+                initBackgroundStars();
+            }
+            updateGameSpeed();
+            document.getElementById('keyHint').textContent = hints[gameSettings.currentKeyboard];
+            drawScene();
+            dialog.close();
+        }
+        function addEventListeners() {
+            window.addEventListener('keydown', e => {
+                if (!running || dialog.open || /^(BUTTON|INPUT|SELECT|A)$/.test(e.target.tagName || '') || e.metaKey || e.ctrlKey || e.altKey) return;
+                if (e.code === 'Escape' || e.code === 'KeyP') {
+                    if (!e.repeat) pauseGame(!gameState.isPaused);
+                    e.preventDefault();
+                    return;
+                }
+                if (!gameState.isPaused && Object.values(gameSettings.keyboardLayouts[gameSettings.currentKeyboard]).includes(e.code)) {
+                    gameState.keys[e.code] = true;
+                    e.preventDefault();
+                }
+            });
+            window.addEventListener('keyup', e => { delete gameState.keys[e.code]; });
+            window.addEventListener('blur', clearInputs);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden && running) { resumeAfterSetting = false; pauseGame(true, false); }
+            });
+            // Relative drag: grabbing anywhere on the board keeps the fighter clear of the finger.
+            canvas.addEventListener('pointerdown', e => {
+                if (!running || gameState.isPaused || touch.id !== null || e.button !== 0) return;
+                touch.id = e.pointerId; touch.x = e.clientX; touch.y = e.clientY;
+                canvas.setPointerCapture(e.pointerId);
+            });
+            canvas.addEventListener('pointermove', e => {
+                if (e.pointerId !== touch.id || !running || gameState.isPaused) return;
+                const bounds = canvas.getBoundingClientRect();
+                gameState.player.x += (e.clientX - touch.x) * canvas.width / bounds.width;
+                gameState.player.y += (e.clientY - touch.y) * canvas.height / bounds.height;
+                touch.x = e.clientX; touch.y = e.clientY;
+                clampPlayer();
+            });
+            for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+                canvas.addEventListener(type, e => { if (touch.id === e.pointerId) touch.id = null; });
+            }
+            elements.startBtn.addEventListener('click',begin);
+            elements.restartBtn.addEventListener('click',begin);
+            pauseBtn.addEventListener('click',() => pauseGame(true));
+            resumeBtn.addEventListener('click',() => { unlockAudio(); pauseGame(false); });
+            elements.settingsBtn.addEventListener('click',() => {
+                resumeAfterSetting = running && !gameState.isPaused;
+                if (resumeAfterSetting) pauseGame(true,false);
+                loadSettings();
+                dialog.showModal();
+                updateControls();
+            });
+            dialog.addEventListener('close',() => {
+                if (resumeAfterSetting && running && !document.hidden) pauseGame(false);
+                resumeAfterSetting = false;
+                updateControls();
+                if (running && gameState.isPaused) resumeBtn.focus({preventScroll:true});
+            });
+            elements.closeSettingsBtn.addEventListener('click',() => dialog.close());
+            elements.saveSettingsBtn.addEventListener('click',saveSettings);
+            elements.resetSettingsBtn.addEventListener('click',() => setFields('medium','normal','wasd',true,true, defaultKeys));
+            elements.keyboardLayoutSelect.addEventListener('change',() => elements.customKeysContainer.classList.toggle('hidden',elements.keyboardLayoutSelect.value !== 'custom'));
+            for (const [action,field] of Object.entries(keyFields)) {
+                field.addEventListener('keydown', e => {
+                    if (e.code === 'Tab' || e.code === 'Escape') return;
+                    if (!e.code || e.ctrlKey || e.metaKey || e.altKey || e.code === 'KeyP') return;
+                    e.preventDefault();
+                    draftKeys[action] = e.code;
+                    field.value = keyName(e.code);
+                });
+            }
+        }
+        function unlockAudio() {
+            if (!gameSettings.soundEnabled && !gameSettings.musicEnabled) return;
+            try {
+                const Context = window.AudioContext || window.webkitAudioContext;
+                if (Context && !audio) audio = new Context();
+                if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+            } catch (_) {}
+        }
+        function tone(from,to,duration,type,volume) {
+            if (!audio || audio.state !== 'running') return;
+            try {
+                const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(from,t);
+                osc.frequency.exponentialRampToValueAtTime(to,t+duration);
+                gain.gain.setValueAtTime(volume,t);
+                gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+                osc.connect(gain); gain.connect(audio.destination);
+                osc.start(t); osc.stop(t+duration);
+            } catch (_) {}
+        }
+        function initSounds() {
+            const sfx = (...args) => () => { if (gameSettings.soundEnabled) tone(...args); };
+            sounds.shoot = sfx(640,950,.09,'sine',.036);
+            sounds.enemyHit = sfx(460,200,.14,'triangle',.05);
+            sounds.playerHit = sfx(300,100,.28,'triangle',.06);
+            sounds.powerUp = sfx(420,840,.3,'sine',.07);
+            sounds.gameOver = sfx(200,80,.7,'sine',.08);
+            sounds.backgroundMusic = {
+                play() {
+                    if (!gameSettings.musicEnabled || musicTimer) return;
+                    const notes = [220,262,330,294,196,247,294,330];
+                    let i = 0;
+                    musicTimer = setInterval(() => {
+                        const note = notes[i++ % notes.length];
+                        tone(note,note,.22,'sine',.025);
+                    },400);
+                },
+                stop() { clearInterval(musicTimer); musicTimer = null; }
+            };
+        }
+
+</script>
 </body>
 </html>
