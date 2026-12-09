@@ -7,6 +7,11 @@ const LANGUAGE_LABELS={en:'英语',ja:'日语',ko:'韩语',es:'西班牙语',fr:
 const language=()=>$('target-language').value;
 const state={language:'en',file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,worker:null,fileSeq:0};
 const mode=()=>document.querySelector('[name=model]:checked').value;
+// The assist route is an opt-in preset, not permission to read files or use cloud tools.
+const localAssist=new URLSearchParams(location.search).get('assist')==='local-subtitles';
+const assistHint='客服已选好本地模式。选择普通话视频后自动生成中文字幕，视频和录音不上传。';
+let autoLocal=localAssist;
+if(localAssist)document.querySelector('[name=model][value=local]').checked=true;
 const amount=secs=>new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(Math.ceil(secs*78/3600-1e-8)/100);
 const stamp=(t,sep=',',d=3)=>{
  const p=10**d,n=Math.max(0,Math.round(Number(t)*p)||0);
@@ -145,9 +150,9 @@ function confirmCloud(){
   dlg.returnValue='cancel';dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});dlg.showModal();
  });
 }
-async function transcribe(){
+async function transcribe(localOnly=false){
  if(!enabled()||state.job||state.render)return;
- const m=mode(); if(m==='baidu'&&(!state.cloud||!await confirmCloud()))return;
+ const m=localOnly?'local':mode(); if(m==='baidu'&&(!state.cloud||!await confirmCloud()))return;
  if(state.cues.length&&!window.confirm('新识别的字幕会替换当前字幕，继续吗？'))return;
  const controller=new AbortController();state.job=controller;refresh();$('progress').hidden=false;$('progress').removeAttribute('value');
  try{
@@ -208,8 +213,10 @@ $('target-language').onchange=()=>{
  for(const x of state.cues){x.translations??={};x.translations[state.language]=x.en||'';x.en=x.translations[next]||''}
  state.language=next;rows();
 };
-$('file').onchange=()=>{
- const file=$('file').files[0];if(!file)return;
+$('file').onchange=event=>{
+ if(localAssist&&!event.isTrusted)return;
+ const file=$('file').files[0];if(!file||state.job||state.render)return;
+ const explicitlyChosen=event.isTrusted;
  if(file.size>FILE_LIMIT){say('视频文件太大，请压缩后再选。手机限制约 260 MB，电脑约 1.2 GB。');return}
  if(state.cues.length&&!window.confirm('更换视频会清空当前字幕，继续吗？'))return;
  const seq=++state.fileSeq;if(state.url)URL.revokeObjectURL(state.url);
@@ -223,12 +230,16 @@ $('file').onchange=()=>{
   $('framing').style.maxWidth=Math.min(680,500*video.videoWidth/video.videoHeight)+'px';
   video.hidden=false;$('placeholder').hidden=true;$('fileinfo').textContent=file.name+' · '+stamp(state.duration,'.',3).split('.')[0];
   say(enabled()?'已选视频。请确认里面说的是中文普通话。':'视频时长无法读取，或超过 60 分钟。');refresh();renderOverlay();
+  if(autoLocal&&explicitlyChosen&&enabled()&&mode()==='local'&&!state.cues.length){
+   // One automatic attempt per visit; after cancellation or failure, the button remains available.
+   autoLocal=false;void transcribe(true);
+  }
  };
  video.onerror=()=>{state.duration=0;video.hidden=true;$('placeholder').hidden=false;say('浏览器无法播放该视频。可先转换为常见的 H.264 MP4。');refresh()};
  video.src=state.url;video.load();refresh();
 };
-$('mode').onchange=refresh;
-$('recognize').onclick=transcribe;$('cancel').onclick=()=>state.job?.abort();
+$('mode').onchange=()=>{if(mode()!=='local')autoLocal=false;refresh()};
+$('recognize').onclick=()=>{autoLocal=false;void transcribe()};$('cancel').onclick=()=>state.job?.abort();
 $('bilingual').onchange=()=>{renderOverlay();if($('bilingual').checked&&state.cues.some(x=>x.text.trim()&&!x.en.trim()))translate()};for(const id of ['size','position'])$(id).oninput=renderOverlay;
 $('styles').onclick=e=>{const style=e.target.dataset.style;if(!style)return;state.style=style;for(const b of $('styles').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.style===style));renderOverlay()};
 for(const ev of ['timeupdate','seeking','seeked','play','pause'])video.addEventListener(ev,renderOverlay);
@@ -265,5 +276,6 @@ $('export-video').onclick=async()=>{
 };
 $('cancel-export').onclick=()=>state.render?.abort();
 rows();renderOverlay();
+if(localAssist)say(assistHint);
 if(mode()==='baidu')cloudReady();
 $('mode').addEventListener('change',()=>{if(mode()==='baidu')cloudReady()});

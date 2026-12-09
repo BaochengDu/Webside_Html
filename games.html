@@ -75,6 +75,8 @@ dialog::backdrop{background:#211b35a0}
 @media(max-height:460px){.ship{width:32px}.screen .eyebrow{display:none}}
 @media(orientation:landscape) and (max-height:500px){main{grid-template-columns:minmax(0,1fr);max-width:540px;margin-top:6px;padding-bottom:6px}aside{display:none}.top{padding-top:2px;padding-bottom:2px}.cabinet{padding:5px;gap:4px}.stage{--stage-h:max(190px,calc(100vh - 126px))}@supports(height:100svh){.stage{--stage-h:max(190px,calc(100svh - 126px))}}}
 </style>
+<link rel="stylesheet" href="/site-help-widget.css?v=2">
+<script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
 <body>
 <header class="top"><div class="top-in"><a href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><span class="serial">MINI ARCADE / 01</span></div></header>
@@ -1126,6 +1128,7 @@ dialog::backdrop{background:#211b35a0}
                 canvas.addEventListener(type, e => { if (touch.id === e.pointerId) touch.id = null; });
             }
             elements.startBtn.addEventListener('click',begin);
+            if(new URLSearchParams(location.search).get('assist')==='play') requestAnimationFrame(()=>{if(!running)begin();});
             elements.restartBtn.addEventListener('click',begin);
             pauseBtn.addEventListener('click',() => pauseGame(true));
             resumeBtn.addEventListener('click',() => { unlockAudio(); pauseGame(false); });

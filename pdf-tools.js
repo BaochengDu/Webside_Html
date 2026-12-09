@@ -9,6 +9,16 @@
     extract: {title:'只保留你需要的页面', hint:'选一份 PDF，输入页码或页码范围，生成一份新文件。', pick:'选择一份 PDF', help:'一次处理一份。文件最大 60 MB。', run:'提取页面', name:'提取页面.pdf', min:1},
     images: {title:'把手机照片整理成 PDF', hint:'每张图片一页，支持调整顺序。A4 模式会按照片自动选横版或竖版。', pick:'选择照片或图片', help:'支持 JPG、PNG、WebP；HEIC 取决于浏览器。最多 30 张，共 60 MB。', run:'生成 PDF', name:'图片转PDF.pdf', min:1}
   };
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('assist');
+  const assist = Object.hasOwn(modes,requested) ? requested : null;
+  const pagePreset = params.get('pages') || '';
+  const usablePreset = pagePreset.length <= 256 && /^[0-9,，、；;－–—至到\-\s]+$/u.test(pagePreset) ? pagePreset.trim() : '';
+  const assistedHint = {
+    merge:'AI 代办 · 选好至少两份 PDF 后，按所选顺序自动生成。也可调整文件顺序，再点「合并 PDF」。',
+    extract:'AI 代办 · 选一份 PDF，填好要保留的页码后按回车或离开输入框，会自动生成新文件。',
+    images:'AI 代办 · 选好照片后自动生成 PDF。还可以调整顺序、纸张或清晰度，再重新生成。'
+  };
   const lists = {merge:[], extract:[], images:[]};
   let mode = 'merge', busy = false, readyUrl = '', readyFile = null, dragFrom = null;
   let counter = 0;
@@ -115,7 +125,7 @@
     mode = next; dragFrom = null; invalidate();
     const spec = modes[mode];
     $('toolTitle').textContent = spec.title;
-    $('toolHint').textContent = spec.hint;
+    $('toolHint').textContent = mode === assist ? assistedHint[mode] : spec.hint;
     $('pick').textContent = spec.pick;
     $('pickHelp').textContent = spec.help;
     picker.accept = mode === 'images' ? '.jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif' : '.pdf,application/pdf';
@@ -127,7 +137,7 @@
     if (!window.PDFLib) message('PDF 组件没有载入，请刷新页面重试。',true);
   }
   function addFiles(inputFiles) {
-    if (busy || !inputFiles.length) return;
+    if (busy || !inputFiles.length) return false;
     const rejected = [];
     const rows = lists[mode];
     let total = mode === 'extract' ? 0 : rows.reduce((sum,e) => sum + e.file.size,0);
@@ -147,6 +157,8 @@
     if (accepted) invalidate();
     render();
     if (rejected.length) message(rejected.slice(0,2).join('；') + (rejected.length > 2 ? ' 等 ' + rejected.length + ' 个文件未添加。' : '。'),true);
+    // Never silently omit rejected inputs from an automatic result.
+    return accepted > 0 && rejected.length === 0;
   }
   function pageIndices(pattern,count) {
     const parts = pattern.trim().replace(/[，、；;]/g,',').replace(/[－–—至到]/g,'-').split(',');
@@ -262,6 +274,17 @@
       render();
     }
   }
+  function maybeAssist() {
+    if (mode !== assist || busy || !window.PDFLib || lists[mode].length < modes[mode].min) return;
+    if (mode === 'extract' && !$('range').value.trim()) {
+      message('PDF 已选好。填好要保留的页码后，按回车或离开输入框自动生成。');
+      return;
+    }
+    void run();
+  }
+  function addAndAssist(inputFiles) {
+    if (addFiles(inputFiles)) maybeAssist();
+  }
   $('share').addEventListener('click',async () => {
     if (!readyFile) return;
     try { await navigator.share({files:[readyFile]}); }
@@ -269,9 +292,15 @@
   });
   buttons.forEach(button => button.addEventListener('click',() => choose(button.dataset.mode)));
   $('pick').addEventListener('click',() => picker.click());
-  picker.addEventListener('change',() => { addFiles(picker.files); picker.value = ''; });
+  picker.addEventListener('change',() => { addAndAssist(picker.files); picker.value = ''; });
   $('clear').addEventListener('click',() => { if (!busy) { lists[mode].length = 0; invalidate(); render(); $('pick').focus(); } });
   $('range').addEventListener('input',invalidate);
+  $('range').addEventListener('change',maybeAssist);
+  $('range').addEventListener('keydown',event => {
+    if (event.key !== 'Enter' || event.isComposing || mode !== assist) return;
+    event.preventDefault();
+    maybeAssist();
+  });
   for (const id of ['paper','quality']) $(id).addEventListener('change',invalidate);
   $('run').addEventListener('click',run);
   const drop = $('drop');
@@ -284,8 +313,13 @@
   drop.addEventListener('dragleave',e => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over'); });
   drop.addEventListener('drop',e => {
     if (!e.dataTransfer?.files.length) return;
-    e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files);
+    e.preventDefault(); drop.classList.remove('over'); addAndAssist(e.dataTransfer.files);
   });
+  if (assist) {
+    choose(assist);
+    $('toolHint').textContent = assistedHint[assist];
+    if (assist === 'extract' && usablePreset) $('range').value = usablePreset;
+  }
   render();
   if (!window.PDFLib) message('PDF 组件没有载入，请刷新页面重试。',true);
 })();

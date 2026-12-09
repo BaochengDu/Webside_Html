@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f8f6ff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; frame-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>PDF 小工具 · 工具箱</title>
 <style>
 :root{color-scheme:light;--paper:#f8f6ff;--ink:#211b35;--muted:#5e526c;--line:#ddd3ee;--purple:#5733c6;--lav:#ede4ff;--yellow:#ffed96;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -68,7 +68,9 @@ input[type=text],select{width:100%;background:white;border:1px solid #bdaada;bor
 @media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) 57px;gap:7px;margin-top:14px;margin-bottom:15px}.sticker{width:56px}.hero p{font-size:.83rem}.mode{gap:3px;font-size:.82rem}.mode span{display:none}.options{grid-template-columns:1fr}.icon-btn{min-width:40px}.file{gap:6px}}
 </style>
 <script src="vendor/pdf-lib-1.17.1.min.js" defer></script>
-<script src="pdf-tools.js" defer></script>
+<script src="pdf-tools.js?v=assist1" defer></script>
+<link rel="stylesheet" href="/site-help-widget.css?v=2">
+<script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
 <body>
 <header class="top"><div class="top-in"><a class="back" href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><span class="serial">TOOLBOX / 01</span></div></header>

@@ -1,0 +1,22 @@
+{"version":1,"tools":[
+ {"id":"scan","title":"文档扫描","path":"/document-scan.html","aliases":["文档扫描","纸质","扫描件","扫描","找边","证件扫描"],"actions":[
+   {"id":"scan-bw","label":"选择照片做黑白扫描","terms":["黑白","增强","变清晰"],"query":{"filter":"bw","preview":"1"},"hint":"选择照片后自动找边、生成黑白预览；满意后自行保存。"},
+   {"id":"scan-photo","label":"拍摄或选择照片扫描","terms":["扫描","找边","裁正"],"query":{},"hint":"选择照片后在本机自动找边和裁正。"}]},
+ {"id":"pdf","title":"PDF 小工具","path":"/pdf-tools.html","aliases":["pdf","合并文件","页面顺序","换页","提取页面","图片转文档"],"actions":[
+   {"id":"pdf-images","label":"选择图片转 PDF","terms":["图片转","照片转","照片合成","图片合成","转成pdf","转为pdf"],"query":{"assist":"images"},"hint":"选好图片后在本机生成 PDF，完成后自行保存。"},
+   {"id":"pdf-extract","label":"选择 PDF 并提取或重排","terms":["提取","换页","重排","页序","只留","删除一页","第"],"query":{"assist":"extract"},"params":"pdf-pages","hint":"选 PDF，按提示确认要保留和排列的页码，原文件不变。"},
+   {"id":"pdf-merge","label":"选择 PDF 并合并","terms":["合并","拼接","合成"],"query":{"assist":"merge"},"hint":"选好要合并的 PDF 后，可确认顺序并在本机生成新文件。"}]},
+ {"id":"image","title":"图片小工具","path":"/image-tools.html","aliases":["图片","照片","图像","尺寸","像素","人像","证件照","换底","jpg","png","webp"],"actions":[
+   {"id":"photo-portrait","label":"选择人像做证件照或换底色","terms":["证件照","换底","抠图","人像","红底","白底","蓝底"],"query":{"assist":"portrait"},"hint":"选图后先预览，选背景和尺寸；原图不会覆盖。"},
+   {"id":"photo-compress","label":"选择图片并压缩","terms":["压缩","变小","减小","缩小","体积","大小","kb"],"query":{"assist":"compress"},"params":"image-compression","hint":"选择图片后在本机生成压缩版本，原文件不动。"},
+   {"id":"photo-format","label":"选择图片并转格式","terms":["转格式","转成","转为","改成jpg","改成png","改成webp"],"query":{"assist":"format"},"params":"image-format","hint":"选好图片后转成所需格式。JPG 底色不保留透明。"},
+   {"id":"photo-resize","label":"选择图片并改尺寸","terms":["改尺寸","宽度","高度","像素","分辨率"],"query":{"assist":"resize"},"params":"image-resize","hint":"选好图片后按给定尺寸等比缩小，不拉伸、不放大。"}]},
+ {"id":"video","title":"视频字幕","path":"/video-subtitles.html","aliases":["字幕","视频","普通话转写","双语","srt","ass","音频转写","语音转字幕"],"actions":[
+   {"id":"video-asr","label":"选择视频并本地转写","terms":["转写","字幕","识别","视频","普通话"],"query":{"assist":"local-subtitles"},"hint":"选择视频后使用本地普通话模型。翻译、百度云端及导出仍由你决定。"}]},
+ {"id":"game","title":"小游戏试玩","path":"/games.html","aliases":["小游戏","游戏试玩","雷霆战机","战机"],"actions":[
+   {"id":"game-start","label":"打开并开始雷霆战机","terms":["开始","来一局","玩","进入","打开"],"query":{"assist":"play"},"hint":"点击后开始一局；游戏操作由你控制。"}]},
+ {"id":"album","title":"相册一览","path":"/album.html","aliases":["相册","公开照片","照片墙"],"actions":[
+   {"id":"album-open","label":"打开相册","terms":["浏览","打开","看","相册"],"query":{},"hint":"只浏览站内公开相册，不读取手机相册。"}]},
+ {"id":"avatar","title":"杜岳潼的 AI 分身","path":"/ai-avatar.html","aliases":["分身","杜岳潼","ai分身","bowen分身"],"actions":[
+   {"id":"avatar-chat","label":"去跟杜岳潼的 AI 分身聊天","terms":["聊天","打开","找","分身","是谁"],"query":{},"hint":"打开分身聊天，客服不会替你发送消息。"}]}
+]}

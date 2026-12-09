@@ -95,6 +95,8 @@
             }
         }
     </style>
+<link rel="stylesheet" href="/site-help-widget.css?v=2">
+<script type="module" src="/site-help-widget.js?v=2"></script>
 </head>
 <body class="bg-gray-100 font-sans text-textDark min-h-screen">
     <!-- 设置窗口 -->
@@ -462,6 +464,8 @@
             });
         }
         
+        const siteHelpReferral = import('/avatar-tool-handoff.js?v=1').catch(()=>null);
+
         async function sendMessage() {
             if (sending || isRecording || transcribing || micStarting) return;
             const message = messageInput.value.trim();
@@ -474,6 +478,16 @@
             sending = btnSend.disabled = messageInput.disabled = true;
             messageInput.value = '';
             addMessage(message, 'user');
+            try {
+                const rules=await siteHelpReferral;
+                if(rules?.siteToolQuestion(message)){
+                    const reply='本站工具的用法可以问右下角的网站 AI 客服，它比我更熟。';
+                    addMessage(reply,'ai',true);
+                    sending=btnSend.disabled=messageInput.disabled=false;
+                    messageInput.focus();
+                    return;
+                }
+            } catch { /* Ordinary avatar chat still works if the helper failed to load. */ }
             const loadingId = showLoading();
             try {
                 const history = messageHistory.slice(1).slice(-8);
@@ -532,13 +546,19 @@
             }
         }
         
-        function addMessage(text, sender) {
+        function addMessage(text, sender, helpLink=false) {
             const messageDiv = document.createElement('div');
             messageDiv.className = sender === 'user' ? 'message-bubble message-bubble-user' : 'message-bubble message-bubble-ai';
             
             const textDiv = document.createElement('p');
             textDiv.textContent = text;
             messageDiv.appendChild(textDiv);
+            if(helpLink){
+                const help=document.createElement('a');help.href='/site-help.html';help.textContent='打开网站 AI 客服 ↗';
+                help.style.cssText='display:inline-block;color:#5135b5;font-weight:700;text-decoration:underline;margin-top:6px';
+                help.addEventListener('click',event=>{const launcher=document.getElementById('bowen-help-launch');if(launcher){event.preventDefault();if(launcher.getAttribute('aria-expanded')==='false')launcher.click();}});
+                messageDiv.appendChild(help);
+            }
             
             const timestampDiv = document.createElement('div');
             timestampDiv.className = 'message-timestamp';

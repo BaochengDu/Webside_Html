@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/site-help.mjs": {
+      "includeFiles": "{site-help-guide.md,tool-actions.json}"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/deepseek-avatar",

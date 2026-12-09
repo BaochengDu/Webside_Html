@@ -2,6 +2,11 @@
 (() => {
 const $ = id => document.getElementById(id);
 const allowed = /\.(jpe?g|png|webp|heic|heif)$/i, photoType = /^image\/(jpeg|png|webp|heic|heif)$/i;
+const assistQuery=new URLSearchParams(location.search);
+const assistMode=assistQuery.get('assist');
+const assistCompress=assistMode==='compress';
+let autoAssist=['compress','format','resize'].includes(assistMode);
+const assistFormat=({'jpg':'image/jpeg','png':'image/png','webp':'image/webp'})[assistQuery.get('format')]||'image/webp';
 const palette = [...document.querySelectorAll('[data-color]')];
 const fmt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const photoSizes = {
@@ -122,6 +127,7 @@ function addBatch(files){
   state.batch.push(f);size+=f.size;
  }
  clearBatchResults();renderSelected();note('batch',skipped.slice(0,2).join('；'),!!skipped.length);
+ if(autoAssist&&state.batch.length&&!skipped.length)void runBatch();
 }
 function batchRow(o){
  const card=document.createElement('article');card.className='output-card';
@@ -149,7 +155,7 @@ async function runBatch(){
    try{
     source=await loadImage(f);
     const dims=resize(source.w,source.h,maxW,maxH);
-    const result=await fitEncoded((w,h)=>raster(source.img,w,h,type),dims,type,cap?cap*1000:null,true);
+    const result=await fitEncoded((w,h)=>raster(source.img,w,h,type),dims,type,cap?cap*1000:autoAssist&&assistCompress?Math.max(1000,Math.min(20000000,Math.floor(f.size*.70))):null,true);
     const [tw,th]=resize(source.w,source.h,360,360);thumb=raster(source.img,tw,th,'image/png');
     const prev=await encode(thumb,'image/png');
     const filename=uniqueName(trimName(f.name)+'-处理后',fmt[type],used);
@@ -161,6 +167,7 @@ async function runBatch(){
   const done=state.batchOutputs.length;
   note('batch',(done?'已完成 '+done+' 张。':'没有生成图片。')+(failures.length?' '+failures.slice(0,3).join('；')+(failures.length>3?' 等 '+failures.length+' 张失败。':''):''),!!failures.length);
   $('zipBatch').hidden=done<2;
+  if(autoAssist&&done)$('batchStatus').scrollIntoView({block:'nearest'});
  }finally{state.batchBusy=false;renderSelected();}
 }
 function crc32(data){
@@ -479,8 +486,18 @@ $('batchPick').onclick=()=>$('batchPicker').click();
 $('batchPicker').onchange=e=>{addBatch(e.target.files);e.target.value='';};
 $('clearBatch').onclick=()=>{state.batch=[];clearBatchResults();renderSelected();note('batch','');};
 $('runBatch').onclick=runBatch;$('zipBatch').onclick=zipOutputs;
-for(const id of ['format','limit','widthMax','heightMax'])$(id).addEventListener('input',()=>{clearBatchResults();note('batch','');});
-for(const chip of document.querySelectorAll('[data-kb]'))chip.onclick=()=>{$('limit').value=chip.dataset.kb;clearBatchResults();note('batch','');};
+if(autoAssist){
+ $('format').value=assistFormat;
+ const kb=assistQuery.get('kb');
+ if(kb&&/^\d{1,5}$/.test(kb)&&Number(kb)>=5&&Number(kb)<=20000)$('limit').value=kb;
+ const op=({compress:'压缩',format:'转格式',resize:'改尺寸'})[assistMode];
+ for(const [k,id] of [['w','widthMax'],['h','heightMax']]){const v=assistQuery.get(k);if(v&&/^\d{1,4}$/.test(v)&&Number(v)>0&&Number(v)<=8000)$(id).value=v;}
+ $('batchTitle').textContent='客服代办：'+op;
+ $('batchHint').textContent='选择图片后自动在本机处理。结果可先预览，再自行保存，原图不会被覆盖。';
+ $('batchPick').textContent='选择图片并'+op;
+}
+for(const id of ['format','limit','widthMax','heightMax'])$(id).addEventListener('input',()=>{autoAssist=false;clearBatchResults();note('batch','');});
+for(const chip of document.querySelectorAll('[data-kb]'))chip.onclick=()=>{autoAssist=false;$('limit').value=chip.dataset.kb;clearBatchResults();note('batch','');};
 const drop=$('batchDrop');
 document.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault();});
 document.addEventListener('drop',e=>{if(e.dataTransfer?.files.length)e.preventDefault();});
@@ -525,4 +542,5 @@ $('portraitShare').onclick=async()=>{
  catch(e){if(e.name!=='AbortError')note('portrait','分享未打开，可以直接下载。',true);}
 };
 renderSelected();syncPhoto();
+if(assistMode==='portrait'){pickMode('portrait');$('portraitTitle').textContent='客服代办：人像换底或证件照';}
 })();

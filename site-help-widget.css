@@ -1,0 +1,11 @@
+#bowen-help-widget{--bowen-ink:#271e3f;--bowen-keyboard:0px;--bowen-viewport:100dvh;--bowen-bottom:14px;position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(var(--bowen-bottom),env(safe-area-inset-bottom)) + var(--bowen-keyboard));z-index:1800;display:flex;align-items:flex-end;flex-direction:column;gap:10px;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--bowen-ink);line-height:1.35;text-align:left}
+#bowen-help-widget[data-page="/ai-avatar.html"]{--bowen-bottom:86px}
+#bowen-help-widget[aria-hidden=true],#bowen-help-panel[hidden]{display:none!important}
+#bowen-help-launch,#bowen-help-panel .bowen-help-title button{font:800 22px/1 system-ui;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1.5px solid var(--bowen-ink);border-radius:50%;background:#ffdf80;color:var(--bowen-ink);box-shadow:3px 3px 0 var(--bowen-ink);cursor:pointer}
+#bowen-help-launch svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#bowen-help-panel{display:flex;flex-direction:column;width:min(382px,calc(100vw - 28px));height:min(565px,calc(var(--bowen-viewport) - max(96px,calc(var(--bowen-bottom) + 67px))));background:#fffcff;border:1.5px solid var(--bowen-ink);border-radius:18px;box-shadow:4px 5px 0 var(--bowen-ink);overflow:hidden}
+#bowen-help-panel .bowen-help-title{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:5px 9px 5px 15px;background:#e8dcff;border-bottom:1px solid #cdbbe8;color:var(--bowen-ink);font-size:.98rem}
+#bowen-help-panel .bowen-help-title button{background:#fff9;border-radius:10px;box-shadow:none;width:40px;height:40px;font-size:24px}
+#bowen-help-panel iframe{min-height:0;flex:1;width:100%;border:0;background:#fffcff}
+@media(max-width:540px){#bowen-help-widget{right:max(12px,env(safe-area-inset-right));--bowen-bottom:12px}#bowen-help-widget[data-page="/ai-avatar.html"]{--bowen-bottom:78px}}
+@media(max-height:450px){#bowen-help-panel{height:min(375px,calc(var(--bowen-viewport) - 83px))}}
