@@ -104,6 +104,8 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
 </script>
 <style>
 .app-settings,.app-wordmark{display:none}
+.app-native-toolbar .topbar{position:sticky;top:0;z-index:20}
+.app-native-toolbar{scroll-padding-top:70px}
 .app-native-toolbar .web-home{display:none}
 .app-native-toolbar .app-wordmark{display:inline-flex}
 .app-native-toolbar .app-settings{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--purple);box-shadow:2px 2px 0 var(--ink)}
