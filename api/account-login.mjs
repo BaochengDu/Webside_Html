@@ -2,6 +2,8 @@ import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
 
+import {issueWebSession,sessionCookie,clearWebMarkers} from './_private/web-session.mjs';
+
 const bad='账号 ID 或密码不正确。';
 const signInPath='/auth/v1/token?grant_type=password';
 const nativeHeader='x-bowen-native-session';
@@ -54,8 +56,13 @@ export function createAccountLogin({env=process.env,net=fetch,now=Date.now,pause
       if(typeof token!=='string'||token.length>3800||!/^[-.\w]+$/.test(token)||!data.user?.email_confirmed_at)return reply(401,bad);
       const seconds=Math.max(1,Math.min(3600,Number.isSafeInteger(data.expires_in)?data.expires_in:3600));
       if(native&&!refreshOK(data.refresh_token))return reply(503,'暂时无法建立安卓登录，请重试。');
-      res.setHeader('Set-Cookie',cookieName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+seconds);
-      if(native)return res.status(200).json({refresh_token:data.refresh_token});
+      if(native){
+        const access=sessionCookie(cookieName,token,seconds);
+        const hadWeb=/(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(req.headers.cookie||'');
+        res.setHeader('Set-Cookie',hadWeb?[access,...clearWebMarkers()]:access);
+        return res.status(200).json({refresh_token:data.refresh_token});
+      }
+      if(!issueWebSession(req,res,cfg,token,data.refresh_token))return reply(503,'暂时无法建立网页登录，请重试。');
       return res.status(204).end();
     }catch{return reply(503,'账号 ID 登录暂不可用，可以切换到邮箱登录。');}
   };

@@ -1,3 +1,5 @@
+import {beforeWebSession} from './_private/web-session.mjs';
+import {settings} from './_private/credits.mjs';
 import {siteAllowed} from './_private/credits.mjs';
 import {mediaServices,uuid} from './_private/friend-media-service.mjs';
 import {prepareFriendImages} from './_private/friend-images.mjs';
@@ -8,6 +10,8 @@ const mime=/^application\/json(?:\s*;|$)/i;
 export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFriendImages}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   res.setHeader('Vary','Cookie, Origin');
   res.setHeader('X-Content-Type-Options','nosniff');
   const ok=(v,code=200)=>res.status(code).json(v);

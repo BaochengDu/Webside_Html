@@ -1,3 +1,4 @@
+import {beforeWebSession} from './_private/web-session.mjs';
 import {randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import {settings,siteAllowed,identify,cookieName} from './_private/credits.mjs';
@@ -8,6 +9,8 @@ const jsonType=/^application\/json(?:\s*;|$)/i;
 export function createAlbum({env=process.env,net=fetch,makeImage=sharp}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   res.setHeader('X-Content-Type-Options','nosniff');
   const fail=(code,error)=>res.status(code).json({error});
   const cfg=settings(env);

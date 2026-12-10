@@ -1,3 +1,5 @@
+import {beforeWebSession} from './_private/web-session.mjs';
+import chatPhotoRelay from './_private/chat-photo-relay.mjs';
 import profileNetwork from './_private/profile-network.mjs';
 import aiHistory from './_private/ai-history.mjs';
 import directMessages from './_private/direct-messages.mjs';
@@ -14,6 +16,8 @@ const type=/^application\/json(?:\s*;|$)/i;
 export function createSocialProfile({env=process.env,net=fetch}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   res.setHeader('Vary','Cookie, Origin');
   res.setHeader('X-Content-Type-Options','nosniff');
   const bad=(status,error)=>res.status(status).json({error});
@@ -52,10 +56,19 @@ export function createSocialProfile({env=process.env,net=fetch}={}){
  };
 }
 const profile=createSocialProfile();
-export default function social(req,res){
+export default async function social(req,res){
  const path=String(req.url||'').split('?')[0];
  const mode=req.query?.__social_route;
- if(path==='/api/direct-messages'||mode==='dm')return req.query?.ai_sessions==='1'?aiHistory(req,res):directMessages(req,res);
+ if(path==='/api/direct-messages'||path==='/api/user-avatar'||mode==='dm'||mode==='avatar'||req.query?.network==='1'){
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('Vary','Cookie, Origin');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(process.env,{requireServer:false}),net:fetch});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
+ }
+ if(path==='/api/direct-messages'||mode==='dm'){
+  if(req.query?.photo_relay==='1')return chatPhotoRelay(req,res);
+  return req.query?.ai_sessions==='1'?aiHistory(req,res):directMessages(req,res);
+ }
  if(path==='/api/user-avatar'||mode==='avatar')return userAvatar(req,res);
  if(req.query?.network==='1')return profileNetwork(req,res);
  return profile(req,res);

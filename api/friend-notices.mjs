@@ -1,3 +1,4 @@
+import {beforeWebSession} from './_private/web-session.mjs';
 import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
 
 const kinds=new Set(['mention','friend_photo','album_photo','feedback']);
@@ -6,6 +7,8 @@ const isUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{1
 export function createFriendNotices({env=process.env,net=fetch}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   res.setHeader('Vary','Cookie, Origin');
   const out=(status,data)=>res.status(status).json(data);
   const fail=(status,error)=>out(status,{error});

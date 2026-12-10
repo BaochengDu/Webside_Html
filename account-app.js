@@ -10,7 +10,7 @@ const feedbackTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',yea
 const when=value=>value&&Number.isFinite(Date.parse(value))?feedbackTime.format(new Date(value)):'时间未知';
 const resolutionDialog=$('feedback-resolution-dialog'),resolutionForm=$('feedback-resolve'),replyField=$('feedback-reply');
 let resolution=null;
-let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,currentPanel='login-card',loginMode='email';
+let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,provisionalRefresh=null,currentPanel='login-card',loginMode='email';
 async function sessionCall(action,args={}){
   const response=await fetch('/api/cloud-session',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!response.ok){const e=new Error('account request failed');e.http=response.status;throw e;}
@@ -49,7 +49,7 @@ async function request(path,{method='GET',body,token,headers={}}={}){
 }
 function showLogin(){
   $('account-check').hidden=true;clearProfileAvatar();
-  refreshSerial++;profile=null;session=null;pending=null;provisional=null;form.reset();login.reset();$('list').replaceChildren();$('staff-feedback-list').replaceChildren();$('staff-feedback').hidden=true;$('feedback-card').open=false;if(resolutionDialog.open)resolutionDialog.close();
+  refreshSerial++;profile=null;session=null;pending=null;provisional=null;provisionalRefresh=null;form.reset();login.reset();$('list').replaceChildren();$('staff-feedback-list').replaceChildren();$('staff-feedback').hidden=true;$('feedback-card').open=false;if(resolutionDialog.open)resolutionDialog.close();
   authPanels.forEach(id=>{$(id).hidden=true;$(id).querySelector('form')?.reset();});currentPanel='login-card';
   $('login-card').hidden=false;$('feedback-card').hidden=true;$('inbox').hidden=true;$('logout').hidden=true;
   for(const id of ['account-home','staff-home','staff-open']) $(id).hidden=true;
@@ -168,8 +168,8 @@ login.onsubmit=e=>{e.preventDefault();task(async()=>{
   if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id||''))throw new Error('missing account id');
   const who=await request('/rest/v1/profiles?id=eq.'+id+'&select=username,nickname,role&limit=1',{token:result.access_token});
   if(who?.length!==1)throw new Error('missing profile');
-  if(!who[0].username&&who[0].nickname==='新用户'){provisional=result.access_token;panel('profile-card');note('请先完成账号资料。');return;}
-  await openCloudSession(result.access_token);await restoreAccount();returnAfterLogin();
+  if(!who[0].username&&who[0].nickname==='新用户'){provisional=result.access_token;provisionalRefresh=result.refresh_token;panel('profile-card');note('请先完成账号资料。');return;}
+  await openCloudSession(result.access_token,result.refresh_token);await restoreAccount();returnAfterLogin();
 },loginMode==='username'?'登录没成功，请检查账号 ID 和密码，或切换邮箱登录。':'登录没成功，请检查邮箱及密码，或稍后再试。');};
 $('show').onclick=()=>{const next=login.elements.password.type==='password';login.elements.password.type=next?'text':'password';$('show').setAttribute('aria-pressed',String(next));$('show').textContent=next?'隐藏':'显示';};
 form.onsubmit=e=>{e.preventDefault();task(async()=>{
@@ -225,7 +225,7 @@ $('verify').onsubmit=e=>{e.preventDefault();task(async()=>{
   const code=$('verify').elements.code.value.trim();
   const verified=await request('/auth/v1/verify',{method:'POST',body:{email:pending.email,token:code,type:pending.type}});
   if(!verified?.access_token)throw new Error('missing verification session');
-  provisional=verified.access_token;$('verify').reset();
+  provisional=verified.access_token;provisionalRefresh=verified.refresh_token;$('verify').reset();
   if(pending.type==='recovery'){panel('password-card');note('验证通过，可以设置新密码。');return;}
   $('new-profile').elements.username.value=pending.username;
   $('new-profile').elements.nickname.value=pending.nickname;
@@ -244,7 +244,7 @@ async function saveNewProfile(){
   }
   catch(e){if(e.http===409){note('这个账号名已有人使用，请换一个。');return;}note('邮箱已验证，但资料未保存。请稍后重试。');return;}
   if(updated?.length!==1){note('资料未保存，请重新登录后再试。');return;}
-  try{await openCloudSession(provisional);await restoreAccount();provisional=null;pending=null;note('注册完成，已登录网站。');returnAfterLogin();}catch{showLogin();note('账号已建立，请重新登录。');}
+  try{await openCloudSession(provisional,provisionalRefresh);await restoreAccount();provisional=null;provisionalRefresh=null;pending=null;note('注册完成，已登录网站。');returnAfterLogin();}catch{showLogin();note('账号已建立，请重新登录。');}
 }
 $('new-profile').onsubmit=e=>{e.preventDefault();task(saveNewProfile,'资料暂时无法保存。');};
 $('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
@@ -264,8 +264,9 @@ const coins=n=>(Number(n)/100).toLocaleString('zh-CN',{maximumFractionDigits:2})
 const labels={welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回'};
 const rpc=(name,body={})=>sessionCall(name,body);
 function elem(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
-async function openCloudSession(token){
-  const r=await fetch('/api/cloud-session',{method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(10000)});
+async function openCloudSession(token,refresh){
+  if(typeof refresh!=='string'||!refresh)throw Error('missing session refresh credential');
+  const r=await fetch('/api/cloud-session',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh}),cache:'no-store',signal:AbortSignal.timeout(18000)});
   if(!r.ok)throw new Error('cookie session unavailable');
 }
 async function restoreAccount(){

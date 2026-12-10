@@ -1,3 +1,4 @@
+import {beforeWebSession} from './_private/web-session.mjs';
 import {mediaServices} from './_private/friend-media-service.mjs';
 import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
 
@@ -13,6 +14,8 @@ const getCookie=req=>{
 export function createFriends({env=process.env,net=fetch}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   res.setHeader('Vary','Cookie, Origin');
   const reply=(code,data)=>res.status(code).json(data);
   const error=(code,message)=>reply(code,{error:message});

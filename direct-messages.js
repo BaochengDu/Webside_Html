@@ -1,5 +1,7 @@
+import {createTransferReader,drawTransferCard,mergeChatTimeline} from '/web-transfer-cards.js?v=1';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {isChatId as uuid, isHandle, portrait, profileName} from '/chat-identity.js?v=1';
+import {installPhotoChat} from '/chat-photo-web.js?v=1';
 import {installLocalChatVoice} from '/chat-local-voice.js?v=3';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
@@ -24,6 +26,7 @@ const list=$('dm-threads'),messages=$('dm-messages'),older=$('dm-older'),send=$(
 const buttons=$('dm-thread-controls'),format=new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short'});
 let threads=[],thread=null,loaded=[],seen=new Set(),scoped=0,inboxMore=false,running=false,viewer=null;
 let sendRetry=null, olderMore=false,inboxSerial=0,readBusy=false;
+const transferCards=createTransferReader();let historyEpoch=null;
 let lastPresence=0,renderedInbox='',renderedThread='',opening=false;
 const note=m=>{status.textContent=m;};
 const voice=installLocalChatVoice({button:$('dm-voice'),input:body,status:$('dm-voice-status'),
@@ -34,7 +37,7 @@ function auth(authenticated,pending=false){
   if(!authenticated){
     if(!pending)notify({type:'bowen-dm-logout'});
     voice.cancel();
-    inboxSerial++;scoped++;threads=[];loaded=[];thread=null;seen=new Set();sendRetry=null;
+    inboxSerial++;scoped++;transferCards.clear();photos?.reset();threads=[];loaded=[];thread=null;seen=new Set();sendRetry=null;
     list.replaceChildren();messages.replaceChildren();conversation.hidden=true;renderedInbox='';renderedThread='';lastPresence=0;
     workspace.dataset.open='false';send.hidden=true;body.value='';
     viewer?.disconnect();note('');
@@ -121,6 +124,7 @@ function paneVisible(){
   return outside!==null&&outside.getClientRects().length>0;
 }
 const presented=()=>paneVisible()&&!conversation.hidden;
+const photos=installPhotoChat({form:send,available:!native,visible:presented,onChange:()=>{if(presented())showMessages();},onSent:()=>{void reloadThread({forceBottom:true});void inbox(false,true);}});
 async function presence(){
   if(!paneVisible()||!document.hasFocus()||Date.now()-lastPresence<30000)return;
   lastPresence=Date.now();
@@ -142,7 +146,7 @@ function observeRead(){
   if(!presented()||!thread||!Number(thread.unread))return;
   const latest=loaded[0];
   if(!latest){if(thread.status==='pending'&&thread.direction==='incoming')void markSeen(thread.id);return;}
-  const node=messages.lastElementChild,id=thread.id;
+  const node=Array.from(messages.children).find(el=>el.dataset.messageId===latest.id),id=thread.id;
   if(!node)return;
   if(typeof IntersectionObserver!=='function'){
     if(scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<15)void markSeen(id,latest.id);
@@ -153,36 +157,48 @@ function observeRead(){
 }
 function showMessages(isOlder=false,newThread=false,forceBottom=false){
   const height=scroller.scrollHeight,wasAtBottom=height-scroller.scrollTop-scroller.clientHeight<36,top=scroller.scrollTop;
-  const nodes=[...loaded].reverse().map(m=>{
-    const li=make('li');li.className='dm-message';li.dataset.mine=String(m.mine===true);
-    li.append(make('p',m.body),make('small',(m.mine?'我 · ':'')+time(m.created_at)));return li;
+  const nodes=mergeChatTimeline(loaded,transferCards.rows,olderMore,transferCards.more).map(m=>{
+    if(m.kind==='credit-transfer')return drawTransferCard(m,time(m.created_at),make);
+    const li=make('li');li.className='dm-message';li.dataset.messageId=m.id;li.dataset.mine=String(m.mine===true);
+    li.append(photos?.bubble(m)||make('p',m.body),make('small',(m.mine?'我 · ':'')+time(m.created_at)));return li;
   });
-  messages.replaceChildren(...nodes);older.hidden=!olderMore;
+  messages.replaceChildren(...nodes);older.hidden=!(olderMore||transferCards.more);
   if(isOlder)scroller.scrollTop=top+scroller.scrollHeight-height;
   else if(newThread||forceBottom||wasAtBottom)scroller.scrollTop=scroller.scrollHeight;
   observeRead();
 }
 async function reloadThread({previous=false,fresh=false,forceBottom=false,quiet=false}={}){
-  if(!thread)return;
-  const id=thread.id,epoch=scoped, last=previous?loaded.at(-1):null;
+  if(!thread||historyEpoch===scoped)return;
+  const id=thread.id,epoch=scoped,last=previous?loaded.at(-1):null;
+  if(previous)historyEpoch=epoch;
   try{
-    const data=await request({thread:id,...(last?{before:last.created_at,prior:last.id}:{})});
+    if(previous){
+      const cards=transferCards.refresh(id,{previous:true});
+      if(!olderMore){await cards;if(epoch===scoped){showMessages(true);photos?.sync(thread,loaded);}return;}
+      const data=await request({thread:id,...(last?{before:last.created_at,prior:last.id}:{})});
+      await cards;
+      if(epoch!==scoped||data.thread?.id!==id)return;
+      thread=data.thread;showThread();
+      loaded=joined(loaded,Array.isArray(data.messages)?data.messages:[]);olderMore=data.has_more===true;
+      showMessages(true);photos?.sync(thread,loaded);return;
+    }
+    const data=await request({thread:id});
     if(epoch!==scoped||data.thread?.id!==id)return;
-    const updates=Array.isArray(data.messages)?data.messages:[];
-    const previousId=loaded[0]?.id;
+    const updates=Array.isArray(data.messages)?data.messages:[],previousId=loaded[0]?.id;
     thread=data.thread;showThread();if(fresh)notify({type:'bowen-dm-peer',id,username:thread.username,nickname:thread.nickname});
-    if(previous){loaded=joined(loaded,updates);olderMore=data.has_more===true;}
-    else if(fresh){loaded=joined([],updates);olderMore=data.has_more===true;}
+    if(fresh){loaded=joined([],updates);olderMore=data.has_more===true;}
     else{loaded=joined(updates,loaded);if(updates.length&&!previousId)olderMore=data.has_more===true;}
-    if(previous||fresh||forceBottom||previousId!==loaded[0]?.id)showMessages(previous,fresh,forceBottom);
-    else observeRead();
+    if(fresh||forceBottom||previousId!==loaded[0]?.id)showMessages(false,fresh,forceBottom);else observeRead();
+    photos?.sync(thread,loaded);
+    void transferCards.refresh(id,{force:fresh}).then(changed=>{if(changed&&epoch===scoped)showMessages();});
   }catch(e){if(epoch===scoped&&!quiet)$('dm-thread-status').textContent=e.message;}
+  finally{if(previous&&historyEpoch===epoch)historyEpoch=null;}
 }
 async function openThread(id){
   if(thread?.id!==id){voice.cancel();$('dm-voice-status').textContent='';}
   if(!uuid(id)||thread?.id===id)return;
   notify({type:'bowen-dm-active',id});
-  scoped++;thread={id};renderedThread='';loaded=[];olderMore=false;sendRetry=null;body.value='';viewer?.disconnect();
+  scoped++;transferCards.clear(id);photos?.reset();thread={id};renderedThread='';loaded=[];olderMore=false;sendRetry=null;body.value='';viewer?.disconnect();
   conversation.hidden=false;workspace.dataset.open='true';buttons.replaceChildren();messages.replaceChildren();
   $('dm-peer').textContent='';$('dm-thread-status').textContent='正在读取…';send.hidden=true;older.hidden=true;showInbox();
   const epoch=scoped;opening=true;
@@ -226,7 +242,7 @@ send.addEventListener('submit',async e=>{
 });
 $('dm-back').addEventListener('click',()=>{
   if(managed){notify({type:'bowen-dm-menu'});return;}
-  voice.cancel();scoped++;thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
+  voice.cancel();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
 });
 older.addEventListener('click',()=>void reloadThread({previous:true}));
 $('dm-more-threads').addEventListener('click',()=>void inbox(true));
@@ -253,7 +269,7 @@ window.addEventListener('message',e=>{
   if(e.data?.type==='bowen-dm-select'&&uuid(e.data.id)){
     startPending=false;void openThread(e.data.id);
   }else if(e.data?.type==='bowen-dm-inbox'){
-    voice.cancel();scoped++;thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();requestAnimationFrame(()=>{void inbox(false,true);});
+    voice.cancel();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();requestAnimationFrame(()=>{void inbox(false,true);});
   }else if(e.data==='bowen-dm-wake'){
     requestAnimationFrame(()=>{lastInbox=0;void pulse();});
   }

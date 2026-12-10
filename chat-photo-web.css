@@ -1,0 +1,15 @@
+.dm-photo-plus[hidden],.dm-photo-tools[hidden],.dm-photo-tools button[hidden]{display:none!important}
+.dm-photo-plus{flex:0 0 auto;min-height:42px;min-width:42px;font-size:1.25rem}
+.dm-photo-tools{display:flex;flex-wrap:wrap;gap:.4rem;padding:.5rem .12rem .1rem}
+.dm-photo-tools button{min-height:42px}
+.dm-photo-status:empty{display:none}
+.dm-chat-photo{display:block;max-width:min(100%,20rem);padding:0;overflow:hidden;border:0;background:none;text-align:start;cursor:zoom-in}
+.dm-chat-photo img{display:block;max-width:100%;max-height:220px;width:auto;height:auto;object-fit:contain}
+.dm-photo-dialog{max-width:min(94vw,62rem);max-height:92dvh;padding:.6rem;border:1px solid var(--line,#5a4d71);border-radius:1rem;background:var(--panel,#faf5ff);color:var(--ink,#231933)}
+.dm-photo-dialog::backdrop{background:#181120d9}
+.dm-photo-toolbar{display:flex;justify-content:flex-end;gap:.5rem;margin-bottom:.4rem}
+.dm-photo-toolbar button{min-height:42px}
+.dm-photo-preview{max-width:85vw;max-height:76dvh;overflow:auto}
+.dm-photo-preview img{display:block;max-width:100%;max-height:74dvh;width:auto;height:auto;object-fit:contain}
+.dm-photo-dialog[data-zoom=true] .dm-photo-preview img{max-height:none;max-width:none;width:max(100%,70vw)}
+@media(max-width:360px){.dm-photo-plus{min-width:36px}}

@@ -1,5 +1,7 @@
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
 
+import {acceptWebHandoff,beforeWebSession,clearWebSession,renewWebSession,refreshOK,clearWebMarkers} from './_private/web-session.mjs';
+
 const tokenValid=s=>typeof s==='string'&&s.length>0&&s.length<=3800&&/^[-.\w]+$/.test(s);
 const cookie=(token,age)=>cookieName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
 const plain=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
@@ -95,14 +97,17 @@ export function createCloudSession({env=process.env,net=fetch}={}){
     res.setHeader('Vary','Origin, Cookie');
     if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'只允许本站操作'});
     const cfg=settings(env,{requireServer:false});
-    const prior=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+    let prior=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
     const headers=t=>({apikey:cfg.publicKey,Authorization:'Bearer '+t});
     if(req.method==='DELETE'){
-      res.setHeader('Set-Cookie',cookie('',0));
-      if(!tokenValid(prior))return res.status(204).end();
+      const hadWeb=/(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(req.headers.cookie||'');
+      if(hadWeb)clearWebSession(res,true);else res.setHeader('Set-Cookie',cookie('',0));
+      if(!hadWeb&&!tokenValid(prior))return res.status(204).end();
       if(!cfg)return res.status(503).end();
       try{
-        const r=await net(cfg.host+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(prior),cache:'no-store',signal:AbortSignal.timeout(8000)});
+        const token=hadWeb?await renewWebSession(req,res,cfg,net,{forLogout:true}):prior;
+        if(!tokenValid(token))return res.status(204).end();
+        const r=await net(cfg.host+'/auth/v1/logout?scope=local',{method:'POST',headers:headers(token),cache:'no-store',signal:AbortSignal.timeout(8000)});
         return res.status(r.ok||r.status===401||r.status===403?204:503).end();
       }catch{return res.status(503).end();}
     }
@@ -111,17 +116,30 @@ export function createCloudSession({env=process.env,net=fetch}={}){
       if(!cfg)return res.status(503).end();
       if(!tokenValid(token))return res.status(401).end();
       try{
+
+        const hasJSON=/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'');
+        let body;
+        if(hasJSON){
+          if(Number(req.headers['content-length'])>2048)return res.status(413).end();
+          try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return res.status(400).end();}
+        }
         if(!await identify(cfg,token,net))return res.status(401).end();
-        res.setHeader('Set-Cookie',cookie(token,3600));
+        if(hasJSON){
+          if(!plain(body)||!keyset(body,['refresh_token'])||!refreshOK(body.refresh_token))return res.status(400).end();
+          if(!await acceptWebHandoff(req,res,cfg,token,body.refresh_token,net))return res.status(401).end();
+        }else if(/(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(req.headers.cookie||'')){
+          res.setHeader('Set-Cookie',[cookie(token,3600),...clearWebMarkers()]);
+        }else res.setHeader('Set-Cookie',cookie(token,3600));
         return res.status(204).end();
       }catch{return res.status(503).end();}
     }
     if(req.method!=='PUT'){res.setHeader('Allow','POST, PUT, DELETE');return res.status(405).end();}
-    if(!tokenValid(prior))return res.status(401).end();
     if(!cfg)return res.status(503).end();
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return res.status(415).end();
     if(Number(req.headers['content-length'])>18000)return res.status(413).end();
     try{
+      const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
+      if(!tokenValid(prior))return res.status(401).end();
       const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
       if(!plain(body)||!plain(body.args??{})||typeof body.action!=='string')return res.status(400).end();
       const op=operation(body.action,body.args??{});
@@ -130,7 +148,7 @@ export function createCloudSession({env=process.env,net=fetch}={}){
       const availability=body.action==='credit_transfer_capabilities';
       if(availability&&!transferEnabled){
         if(!await identify(cfg,prior,net)){
-          res.setHeader('Set-Cookie',cookie('',0));
+          if(!refresh)res.setHeader('Set-Cookie',cookie('',0));
           return res.status(401).json({code:'login',error:errors.login[2]});
         }
         return res.status(200).json({enabled:false});
@@ -139,7 +157,7 @@ export function createCloudSession({env=process.env,net=fetch}={}){
         return res.status(503).json({code:'disabled',error:'好友转账暂未开放。'});
       const [path,method,payload,prefer]=op;
       const upstream=await net(cfg.host+path,{method,headers:{...headers(prior),...(payload===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},body:payload===undefined?undefined:JSON.stringify(payload),...(transferAction(body.action)?{redirect:'error'}:{}),cache:'no-store',signal:AbortSignal.timeout(12000)});
-      if(upstream.status===401)res.setHeader('Set-Cookie',cookie('',0));
+      if(upstream.status===401&&!refresh)res.setHeader('Set-Cookie',cookie('',0));
       if(!upstream.ok){
         if(availability&&upstream.status!==401&&upstream.status!==403)
           return res.status(200).json({enabled:false});
@@ -148,7 +166,7 @@ export function createCloudSession({env=process.env,net=fetch}={}){
       const raw=await upstream.text();
       if(transferAction(body.action)){
         const data=raw?JSON.parse(raw):null;
-        if(data?.status==='login')res.setHeader('Set-Cookie',cookie('',0));
+        if(data?.status==='login'&&!refresh)res.setHeader('Set-Cookie',cookie('',0));
         return transferOutput(res,data,body.action);
       }
       return raw?res.status(upstream.status).json(JSON.parse(raw)):res.status(upstream.status).end();

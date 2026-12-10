@@ -1,3 +1,4 @@
+import {beforeWebSession} from './_private/web-session.mjs';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
 
@@ -24,6 +25,8 @@ export function createRankHandler({env=process.env,net=fetch,now=Date.now}={}){
  const window=new Map();
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
+  try{const refresh=beforeWebSession({req,res,cfg:()=>settings(env,{requireServer:false}),net});if(refresh)await refresh;}
+  catch{return res.status(503).json({error:'暂时无法续期登录，请稍后重试。'});}
   const out=(status,value)=>res.status(status).json(value);
   const problem=(status,error)=>out(status,{error});
   const isGet=req.method==='GET';

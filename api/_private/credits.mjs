@@ -1,3 +1,4 @@
+import {beforeWebSession} from './web-session.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const data=(r,s,error)=>r.status(s).json({error});
 export const cookieName='__Host-bowen-cloud';
@@ -29,13 +30,14 @@ export function creditGuard({env=process.env,net=fetch}={}){
     const cfg=settings(env),requestID=req.headers['x-bowen-request'];
     if(env.BOWEN_CREDIT_RELEASE!=='1'||!cfg||!siteAllowed(req,env)){data(res,503,'云端额度暂不可用。');return null;}
     if(typeof requestID!=='string'||!UUID.test(requestID)){data(res,400,'请求缺少有效的任务编号。');return null;}
-    const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
     const rpc=async(fn,body)=>{
       const r=await net(cfg.host+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:cfg.serviceKey,...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{}),'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(7000)});
       if(!r.ok)throw new Error('credit operation failed');
       return r.json();
     };
     try{
+      const refresh=beforeWebSession({req,res,cfg,net});if(refresh)await refresh;
+      const token=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
       const u=await identify(cfg,token,net);
       if(!u){data(res,401,'请先登录账户，再使用云端功能。');return null;}
       const p={p_user:u,p_request:requestID};

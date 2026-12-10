@@ -71,3 +71,8 @@ html[data-native-chat=true] #dm-send,html[data-native-chat=true] #dm-thread-cont
 html[data-native-chat=true] .dm-message small{font-size:.69rem}
 html[data-native-chat=true] .dm-message{margin-block:.22rem .35rem}
 html[data-native-chat=true] #dm-workspace:not([data-open=true]){overflow:auto}
+
+#dm-messages .dm-message.dm-transfer-card{display:grid;gap:.12rem;min-width:min(11rem,90%);border:1px solid #d5a33f;background:#fff0bd;color:#352300}
+#dm-messages .dm-transfer-label{font-weight:650;font-size:.78rem}
+#dm-messages .dm-transfer-card strong{font-size:1.04rem;font-variant-numeric:tabular-nums}
+:root[data-theme=dark] #dm-messages .dm-message.dm-transfer-card{border-color:#99733e;background:#46341a;color:#ffebb2}
