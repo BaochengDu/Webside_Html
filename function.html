@@ -5,6 +5,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest">
 <meta charset="utf-8">
+<script src="/site-theme.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f6ff">
 <meta name="description" content="Bowen 的功能导航：找 AI 分身聊两句、逛相册，或者玩一局小游戏。">
@@ -118,8 +119,10 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
 .app-native-toolbar .app-settings{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--purple);box-shadow:2px 2px 0 var(--ink)}
 .app-settings svg{width:21px;height:21px}
 </style>
-<link rel="stylesheet" href="/account-nav.css?v=1"></head>
-<body>
+<link rel="stylesheet" href="/account-nav.css?v=1">
+<link rel="stylesheet" href="/site-theme.css?v=1">
+</head>
+<body data-bowen-page="function">
 <header class="topbar"><div class="wrap top">
   <a class="wordmark web-home" href="index.html" aria-label="Bowen 首页"><span class="mark" aria-hidden="true">✶</span> Bowen</a>
   <span class="wordmark app-wordmark"><span class="mark" aria-hidden="true">✶</span> Bowen</span>

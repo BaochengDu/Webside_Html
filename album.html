@@ -5,18 +5,20 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest">
 <meta charset="utf-8">
+<script src="/site-theme.js?v=1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>相册一览 · Bowen</title>
-<link rel="stylesheet" href="/album.css?v=1">
+<link rel="stylesheet" href="/album.css?v=2">
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-help-widget.css?v=2">
 <script type="module" src="/site-help-widget.js?v=2"></script>
-<script type="module" src="/album.js?v=1"></script>
+<script type="module" src="/album.js?v=2"></script>
+<link rel="stylesheet" href="/site-theme.css?v=1">
 </head>
 <body>
 <header class="top"><div class="wrap top-row">
   <a class="back" href="/function.html"><span aria-hidden="true">←</span> 功能导航</a>
-  <div class="top-actions"><a class="personal-center" href="/account.html">个人中心</a><button type="button" id="theme" aria-pressed="false">深色</button></div>
+  <div class="top-actions"><a class="personal-center" href="/account.html">个人中心</a><label class="site-theme-setting">配色 <select data-bowen-theme aria-label="网站配色"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></div>
 </div></header>
 <main>
 <section class="hero"><div class="wrap hero-row">
@@ -33,12 +35,11 @@
   <div class="controls">
     <div class="filters" role="group" aria-label="图片分类">
       <button type="button" data-category="all" aria-pressed="true">全部</button>
-      <button type="button" data-category="landscape" aria-pressed="false">英雄联盟</button>
-      <button type="button" data-category="city" aria-pressed="false">原神</button>
-      <button type="button" data-category="nature" aria-pressed="false">其他</button>
     </div>
     <label class="search"><span>搜索</span><input id="search" type="search" placeholder="搜标题或说明" maxlength="80" autocomplete="off"></label>
   </div>
+  <div class="album-actions"><button id="add-photo" type="button">上传照片</button><button id="add-album" type="button" hidden>新建相册</button><button id="review" type="button" hidden>照片审核</button></div>
+  <p id="album-note" class="count" role="status"></p>
   <p id="photo-count" class="count" role="status"></p>
   <div id="photo-grid" class="grid"></div>
   <p id="empty" class="empty" hidden>没找到符合条件的图片。试试换个关键词或分类。</p>
@@ -46,6 +47,10 @@
   <noscript><p>启用 JavaScript 后就能浏览相册。</p></noscript>
 </section>
 </main>
+<dialog class="album-dialog" id="album-dialog" aria-labelledby="album-dialog-title">
+ <form id="album-form"><h2 id="album-dialog-title"></h2><div id="album-form-body"></div><p id="album-form-note" role="status"></p>
+ <div class="album-actions"><button id="close-album-dialog" type="button">关闭</button><button id="submit-album-dialog" type="submit">提交</button></div></form>
+</dialog>
 <dialog id="viewer" aria-labelledby="image-title">
   <div class="viewer-top"><span id="image-position"></span><button type="button" id="close-picture" aria-label="关闭大图">关闭 ×</button></div>
   <div class="viewer-photo"><img id="large-photo" alt="" draggable="false"><p id="image-error" hidden>这张图片暂时没加载出来。</p></div>

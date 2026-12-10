@@ -1,24 +1,11 @@
-const images = [
-  { name: "《原神》明霄灯海 甘雨 刻晴 黑裤袜3440x1440游戏壁纸.jpg", category: "city", title: "明霄灯海", caption: "甘雨 刻晴" },
-  { name: "Zelda.jpg", category: "nature", title: "塞尔达", caption: "塞尔达是天" },
-  { name: "霞.jpg", category: "landscape", title: "英雄联盟", caption: "凤凰传奇" },
-  { name: "img4.jpg", category: "landscape", title: "KDA", caption: "POP/Star" },
-  { name: "img5.jpg", category: "nature", title: "这是啥啊", caption: "我忘了" },
-  { name: "200F6093053-7.jpg", category: "nature", title: "小姐姐", caption: "全是白丝" },
-  { name: "1054256.jpg", category: "nature", title: "自然风光", caption: "壮丽的自然山水景观" },
-  { name: "1109233.jpg", category: "city", title: "诺艾尔", caption: "女仆大战4小宝" },
-  { name: "1110631.png", category: "city", title: "蒙德", caption: "风起蒙德" },
-  { name: "1110664.png", category: "city", title: "菲谢尔", caption: "现身吧！奥兹！" },
-  { name: "1111113.jpg", category: "city", title: "七七", caption: "想喝椰奶了" },
-];
-
+let images=[];
 const $=id=>document.getElementById(id);
-const names={landscape:'英雄联盟',city:'原神',nature:'其他'};
+const names={};
 const itemsPerPage=15;
-const grid=$('photo-grid'),search=$('search'),viewer=$('viewer'),large=$('large-photo'),theme=$('theme');
-const filters=[...document.querySelectorAll('[data-category]')];
+const grid=$('photo-grid'),search=$('search'),viewer=$('viewer'),large=$('large-photo');
+const filterBar=document.querySelector('.filters');
 let selection='all',page=1,visible=[],index=0,trigger=null,down=null,swiped=false;
-const asset=file=>'/image/'+encodeURIComponent(file);
+const asset=(id,thumbnail=false)=>'/api/album?photo='+encodeURIComponent(id)+(thumbnail?'&thumb=1':'');
 function node(tag,className,content){
  const n=document.createElement(tag);
  if(className)n.className=className;
@@ -32,16 +19,17 @@ function button(text,fn,attrs={}){
 }
 function card(p,at){
  const b=button('',()=>open(at,b),{'aria-label':'查看大图：'+p.title});b.className='photo';
- const area=node('span','photo-img'),img=node('img');img.alt='';img.loading='lazy';img.decoding='async';img.src=asset(p.name);
+ const area=node('span','photo-img'),img=node('img');img.alt='';img.loading='lazy';img.decoding='async';img.src=asset(p.id,true);
  img.onerror=()=>{area.replaceChildren(node('span','','图片暂不可用'));};
  area.append(img);
  const copy=node('span','photo-copy');
  copy.append(node('span','category-label',names[p.category]),node('strong','',p.title),node('span','caption',p.caption));
+ if(p.status!=='published')copy.append(node('span','caption',p.status==='pending'?'待审核':'已隐藏'));
  b.append(area,copy);return b;
 }
 function render(){
  const q=search.value.trim().toLocaleLowerCase('zh-CN');
- visible=images.filter(p=>(selection==='all'||p.category===selection)&&(!q||[p.title,p.caption,names[p.category]].some(v=>v.toLocaleLowerCase('zh-CN').includes(q))));
+ visible=images.filter(p=>(selection==='all'||p.category===selection||selection==='review'&&p.status!=='published')&&(!q||[p.title,p.caption,(names[p.category]||'')].some(v=>v.toLocaleLowerCase('zh-CN').includes(q))));
  const start=(page-1)*itemsPerPage, n=Math.max(1,Math.ceil(visible.length/itemsPerPage));
  grid.replaceChildren(...visible.slice(start,start+itemsPerPage).map((p,i)=>card(p,start+i)));
  $('photo-count').textContent=visible.length===images.length?`共 ${images.length} 张图片`:`${visible.length} 张符合条件 · 共 ${images.length} 张`;
@@ -53,7 +41,14 @@ function drawViewer(){
  const p=visible[index];if(!p)return;
  $('image-title').textContent=p.title;$('image-caption').textContent=p.caption;
  $('image-position').textContent=`${index+1} / ${visible.length}`;
- $('image-error').hidden=true;large.hidden=false;large.alt=p.title;large.src=asset(p.name);
+ $('image-error').hidden=true;large.hidden=false;large.alt=p.title;large.src=asset(p.id);
+ $('image-caption').textContent=[p.caption,p.uploader&&(`上传：${p.uploader}${p.uploader_account?' (@'+p.uploader_account+')':''}`)].filter(Boolean).join(' · ');
+ const description=$('image-caption').parentElement;
+ description.querySelector('.moderate')?.remove();
+ if(current.staff){const control=node('div','album-actions moderate'),dest=albumSelect(false,p.category);control.append(dest);
+  if(p.status!=='published'||p.category)control.append(button(p.status==='published'?'保存分类':'通过审核',()=>moderate(p,'published',dest.value)));
+  if(p.status!=='hidden')control.append(button('隐藏照片',()=>moderate(p,'hidden')));
+  description.append(control);}
  $('previous-photo').disabled=visible.length<2;$('next-photo').disabled=visible.length<2;
 }
 function open(at,source){index=at;trigger=source;drawViewer();viewer.showModal();$('close-picture').focus();}
@@ -68,13 +63,85 @@ large.onpointerdown=e=>{if(e.isPrimary){swiped=false;down={x:e.clientX,y:e.clien
 large.onpointerup=e=>{if(down){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped=true;move(dx<0?1:-1);}}down=null;};
 large.onpointercancel=()=>{down=null;};
 large.onclick=()=>{if(!swiped)viewer.close();};
-for(const b of filters)b.onclick=()=>{
- selection=b.dataset.category;page=1;for(const t of filters)t.setAttribute('aria-pressed',String(t===b));render();
-};
-search.oninput=()=>{page=1;render();};
-function setTheme(dark){
- document.documentElement.dataset.theme=dark?'dark':'light';theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'浅色':'深色';
+
+const dialog=$('album-dialog'), form=$('album-form'), formBody=$('album-form-body'), formNote=$('album-form-note'), save=$('submit-album-dialog');
+let current={albums:[],photos:[]},mode='',busy=false;
+async function call(data){
+ const response=await fetch('/api/album',{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+ const doc=await response.json();
+ if(!response.ok){const error=new Error(doc.error||'照片操作失败。');error.code=response.status;throw error;}
+ return doc;
 }
-try{setTheme(localStorage.getItem('bowen.album.theme')==='dark');}catch{}
-theme.onclick=()=>{const d=theme.getAttribute('aria-pressed')!=='true';setTheme(d);try{localStorage.setItem('bowen.album.theme',d?'dark':'light');}catch{}};
-render();
+function pick(category){selection=category;page=1;for(const b of filterBar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.category===selection));render();}
+function albumSelect(onlySub,initial){
+ const s=node('select');s.name='album';s.required=true;s.setAttribute('aria-label','选择相册');
+ for(const a of current.albums.filter(a=>!onlySub||a.is_submission)){const o=node('option','',a.title+(a.visibility==='private'?'（私密）':''));o.value=a.id;s.append(o);}
+ if([...s.options].some(x=>x.value===initial))s.value=initial;
+ return s;
+}
+async function load(){
+ try{
+ current=await call();
+ for(const a of current.albums)names[a.id]=a.title;
+ images=current.photos.map(p=>({...p,category:p.album_id}));
+ filterBar.replaceChildren(...[{id:'all',title:'全部'},...current.albums].map(a=>button(a.title,()=>pick(a.id),{'data-category':a.id,'aria-pressed':String(selection===a.id)})));
+ $('add-album').hidden=!current.canCreate;$('review').hidden=!current.staff;$('add-photo').disabled=false;
+ if(selection!=='review'&&selection!=='all'&&!current.albums.some(a=>a.id===selection))selection='all';
+ $('album-note').textContent='';render();
+ }catch{
+ $('album-note').textContent='相册暂时无法连接。请刷新后重试。';$('add-photo').disabled=true;
+ }
+}
+function field(title,control){const label=node('label');label.append(node('span','',title),control);return label;}
+function input(name,max,required=true){const n=node('input');n.name=name;n.maxLength=max;n.required=required;return n;}
+function show(which){
+ if(which==='upload'&&!current.signedIn){mode='login';$('album-dialog-title').textContent='请先登录';formBody.replaceChildren(node('p','','你还没有登录，请登录后再进行操作。'));save.textContent='去登录';}
+ else{
+ mode=which;
+ if(which==='upload'){
+  $('album-dialog-title').textContent='上传照片';const file=node('input');file.type='file';file.name='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;
+  formBody.replaceChildren(field('投稿相册',albumSelect(true,selection)),field('选择照片（JPG、PNG、WebP）',file),field('标题',input('title',80)),field('说明（选填）',input('caption',250,false)),node('p','','照片会压缩并去除定位等元数据。审核通过后才公开。'));
+  save.textContent='提交审核';
+ }else{
+  $('album-dialog-title').textContent='新建相册';const visibility=node('select');visibility.name='visibility';
+  for(const [v,t] of [['private','私密'],['public','公开']]){const option=node('option','',t);option.value=v;visibility.append(option);}
+  formBody.replaceChildren(field('相册名称',input('title',40)),field('可见范围',visibility),node('p','','自建相册不接收公开投稿，可由管理人员归类照片。'));
+  save.textContent='创建相册';
+ }}
+ formNote.textContent='';dialog.showModal();
+}
+async function photoData(file){
+ if(!file||file.size>25000000)throw Error('请选一张不超过 25 MB 的照片。');
+ const bitmap=await createImageBitmap(file);
+ try{
+ const scale=Math.min(1,2200/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+ const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',.85).split(',')[1];
+ }finally{bitmap.close();}
+}
+form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ if(mode==='login'){location.assign('/account.html?return=album');return;}
+ busy=true;save.disabled=true;formNote.textContent='处理中…';
+ try{
+ const d=new FormData(form);
+ if(mode==='upload')await call({action:'upload',album:d.get('album'),title:d.get('title'),caption:d.get('caption'),image:await photoData(d.get('file'))});
+ else await call({action:'create',title:d.get('title'),visibility:d.get('visibility')});
+ dialog.close();await load();$('album-note').textContent=mode==='upload'?'已提交，正在等审核。':'相册已创建。';
+ }catch(error){formNote.textContent=error.code===401?'登录已过期，请重新登录。':error.message||'操作没有完成。';}
+ finally{busy=false;save.disabled=false;}
+};
+async function moderate(p,status,album){
+ if(busy)return;busy=true;
+ try{await call({action:'moderate',id:p.id,status,album});viewer.close();await load();$('album-note').textContent='已保存审核结果。';}
+ catch(error){$('image-caption').textContent=error.message||'审核暂未保存。';}
+ finally{busy=false;}
+}
+$('close-album-dialog').onclick=()=>{if(!busy)dialog.close();};
+dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+$('add-photo').disabled=true;$('add-photo').onclick=()=>show('upload');$('add-album').onclick=()=>show('create');
+$('review').onclick=()=>pick(selection==='review'?'all':'review');
+search.oninput=()=>{page=1;render();};
+window.addEventListener('pageshow',e=>{if(e.persisted)load();});
+load();

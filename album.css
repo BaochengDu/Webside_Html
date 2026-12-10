@@ -10,3 +10,9 @@ dialog{width:min(920px,calc(100vw - 28px));max-height:94vh;margin:auto;padding:1
 @media(max-width:690px){.wrap{width:calc(100% - 34px)}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.gallery{padding-bottom:46px}.search{width:100%}.search input{flex:1;width:auto}.hero-row{gap:12px}.photo-copy{padding:8px 9px}.photo-copy .caption{font-size:.76rem}}
 @media(max-width:360px){.wrap{width:calc(100% - 26px)}.intro{font-size:.87rem}.filters button{padding-inline:9px}}
 @media(prefers-reduced-motion:reduce){.photo{transition:none}}
+.album-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:.75rem 0}
+.album-actions button,.album-dialog input,.album-dialog select{background:var(--card);color:var(--ink);border:1.5px solid currentColor;border-radius:.65rem;padding:.55rem .8rem;font:inherit}
+.album-dialog{width:min(33rem,calc(100% - 2rem));max-height:calc(100% - 2rem);background:var(--card);color:var(--ink);border:2px solid currentColor;border-radius:1rem;padding:1.2rem}
+.album-dialog label,.album-dialog label span{display:block;margin-bottom:.45rem}
+.album-dialog input,.album-dialog select{width:100%;box-sizing:border-box}
+.album-dialog .album-actions{margin-bottom:0}
