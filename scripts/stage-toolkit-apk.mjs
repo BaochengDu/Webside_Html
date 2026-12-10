@@ -13,7 +13,9 @@ const name = 'BowenToolkit-' + version + '.apk';
 const origin = 'https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v' + version + '/' + name;
 if (!/^\d+\.\d+\.\d+$/.test(version) || pin.version !== version || release.url !== origin ||
     !/^[0-9a-f]{64}$/.test(pin.sha256) || !Number.isSafeInteger(pin.bytes) ||
-    pin.bytes < 1 || pin.bytes >= 100_000_000) {
+    pin.bytes < 1 || pin.bytes >= 100_000_000 ||
+    release.officialUrl !== 'https://duyuetong.com/' + folder + '/' + name ||
+    release.sha256 !== pin.sha256 || release.sizeBytes !== pin.bytes) {
   throw new Error('APK release metadata is mismatched');
 }
 const homepage = await readFile('index.html', 'utf8');
