@@ -43,3 +43,11 @@ html[data-account-logout=native] .account-logout{display:none!important}
 :root[data-theme=dark] .feedback-reply{background:#3a2e4a;border-color:#89759d}
 .feedback-summary-label{min-width:0}
 @media(max-width:380px){.feedback-entry summary span{font-size:.72rem;text-align:right}}
+
+.account-check{min-height:5.5rem}.account-check p{margin:.15rem 0 .55rem}
+.account-portrait.profile-avatar-group{flex-wrap:nowrap;align-items:center;gap:.7rem}
+.account-portrait .profile-avatar{width:4.25rem;height:4.25rem;background:#ffeb93;border-color:#a98ec9}
+.account-portrait #profile-avatar-form{min-width:0;margin:0;justify-items:start;grid-template-columns:minmax(0,1fr) auto}
+.account-portrait #profile-avatar-form label,.account-portrait #profile-avatar-status{grid-column:1 / -1}
+.account-portrait #profile-avatar-file{min-width:0;font-size:.8rem;padding:6px}
+@media(max-width:450px){.account-portrait #profile-avatar-form{grid-template-columns:minmax(0,1fr)}}

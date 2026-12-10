@@ -38,3 +38,25 @@ html[data-managed=true] #dm-scroll{flex:1;max-height:none}
 html[data-managed=true] #dm-thread-status{margin:.15rem 0 .35rem}
 html[data-managed=true] #dm-back{display:none}
 html[data-managed=true] #dm-inbox{max-height:calc(100dvh - 6rem);overflow:auto}
+
+#dm-send{display:block}
+#dm-send .chat-voice-actions{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.5rem;width:100%}
+#dm-send .chat-voice-actions button{display:grid;place-items:center;border-radius:50%;width:2.55rem;height:2.55rem;padding:0;flex:none}
+#dm-send #dm-voice{color:var(--dm-blue);background:var(--dm-peer)}
+#dm-send #dm-voice[aria-pressed=true]{background:var(--dm-yellow);color:#261b3b}
+#dm-send textarea{border-radius:1.35rem;padding:.52rem .75rem;min-height:2.55rem;line-height:1.35;resize:none}
+#dm-send .chat-voice-status{display:block;margin:.2rem .25rem 0;font-size:.7rem}
+#dm-send .chat-voice-status:empty,#dm-thread-controls:empty{display:none}
+.dm-chat-options{position:relative;font-size:.74rem}
+.dm-chat-options summary{cursor:pointer;color:var(--dm-blue);list-style:none}
+.dm-chat-options[open] button{position:absolute;z-index:10;white-space:nowrap;right:0;top:100%}
+html[data-native-chat=true],html[data-native-chat=true] body{height:100%}
+html[data-native-chat=true] .dm-header{display:none}
+html[data-native-chat=true] .dm-main{display:flex;flex-direction:column;height:100%;width:100%;padding:0 0 .4rem}
+html[data-native-chat=true] .dm-main:has(#dm-workspace[data-open=true]) .dm-intro{display:none}
+html[data-native-chat=true] #dm-workspace[data-open=true]{display:flex;min-height:0;flex:1}
+html[data-native-chat=true] #dm-workspace[data-open=true] #dm-inbox{display:none}
+html[data-native-chat=true] #dm-conversation{display:flex;flex-direction:column;width:100%;background:var(--chat-bg);border:0;border-radius:0;min-height:0}
+html[data-native-chat=true] #dm-scroll{flex:1;max-height:none;min-height:0}
+html[data-native-peer=true] #dm-conversation .dm-section-head{display:none}
+html[data-native-chat=true] #dm-thread-status{margin:.1rem 0;font-size:.78rem}

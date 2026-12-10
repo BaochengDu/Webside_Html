@@ -1,4 +1,5 @@
-import {HOST,KEY} from './account-config.js';
+import {enterSubmits,submitForm} from '/form-enter.js?v=1';
+import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=1';
 const $=id=>document.getElementById(id);
 if(/BowenToolkit(?:Toolbar|NativeASR)/i.test(navigator.userAgent))document.documentElement.dataset.accountShell='toolkit';
 if(/BowenToolkitNativeLogout\/1/.test(navigator.userAgent))document.documentElement.dataset.accountLogout='native';
@@ -17,18 +18,37 @@ async function sessionCall(action,args={}){
 }
 const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
 function note(message){$('notice').textContent=message;}
-function returnAfterLogin(){const target=new URLSearchParams(location.search).get('return');if(target==='friends'||target==='album'||target==='direct-messages')location.assign('/'+target+'.html');}
-if(!HOST||!KEY)note('账号服务暂未开放。免费工具仍可使用。');
+function returnAfterLogin(){
+ const p=new URLSearchParams(location.search),target=p.get('return'),peer=p.get('peer'),thread=p.get('thread');
+ const handle=typeof peer==='string'&&/^[a-z0-9_]{3,32}$/i.test(peer);
+ if(target==='profile'){location.assign('/profile.html'+(handle?'?user='+encodeURIComponent(peer):''));return;}
+ if(target==='direct-messages'){
+  const valid=typeof thread==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(thread);
+  const q=new URLSearchParams();if(valid)q.set('thread',thread);else if(handle)q.set('peer',peer);if(p.get('app')==='1'&&/Android|Bowen/i.test(navigator.userAgent))q.set('app','1');
+  location.assign('/direct-messages.html'+(q.size?'?'+q:''));return;
+ }
+ if(target==='friends'||target==='album')location.assign('/'+target+'.html');
+}
+let config=null;
+async function getAccountConfig(){
+ if(config)return config;
+ const r=await fetch('/api/account-config',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error('account service not configured');
+ const data=await r.json();
+ if(typeof data?.host!=='string'||!data.host.startsWith('https://')||typeof data.key!=='string'||!data.key)throw Error('account service not configured');
+ return config=data;
+}
 function enabled(next){
   busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,#staff-feedback-list select,#staff-feedback-refresh,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button,[data-login-mode]').forEach(b=>{b.disabled=busy;});
 }
 async function request(path,{method='GET',body,token,headers={}}={}){
-  if(!HOST||!KEY)throw new Error('account service not configured');
-  const response=await fetch(HOST+path,{method,headers:{apikey:KEY,...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  const {host,key}=await getAccountConfig();
+  const response=await fetch(host+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   if(!response.ok){const e=new Error('request failed');e.http=response.status;throw e;}
   const raw=await response.text();return raw?JSON.parse(raw):null;
 }
 function showLogin(){
+  $('account-check').hidden=true;clearProfileAvatar();
   refreshSerial++;profile=null;session=null;pending=null;provisional=null;form.reset();login.reset();$('list').replaceChildren();$('staff-feedback-list').replaceChildren();$('staff-feedback').hidden=true;$('feedback-card').open=false;if(resolutionDialog.open)resolutionDialog.close();
   authPanels.forEach(id=>{$(id).hidden=true;$(id).querySelector('form')?.reset();});currentPanel='login-card';
   $('login-card').hidden=false;$('feedback-card').hidden=true;$('inbox').hidden=true;$('logout').hidden=true;
@@ -37,6 +57,7 @@ function showLogin(){
   login.elements.password.type='password';$('show').setAttribute('aria-pressed','false');$('show').textContent='显示';
 }
 function showAccount(){
+  $('account-check').hidden=true;
   $('login-card').hidden=true;authPanels.forEach(id=>{$(id).hidden=true;});$('feedback-card').hidden=false;$('inbox').hidden=false;$('logout').hidden=false;
   $('greeting').textContent='你好，'+profile.nickname+' · '+(roleNames[profile.role]||'用户');
   $('staff-feedback').hidden=!isStaff();
@@ -249,13 +270,14 @@ async function openCloudSession(token){
 }
 async function restoreAccount(){
   const account=await rpc('bowen_account');
-  if(!account?.username)return;
+  if(!account?.username)throw Error('account unavailable');
   profile={nickname:account.nickname,role:account.role};session={};
   await loadAccount(account);showAccount();
-  await loadFeedback();
+  void loadFeedback().catch(()=>{if(session)note('账号已打开，反馈暂时没加载出来。');});
 }
 async function loadAccount(current){
   const a=current??await rpc('bowen_account');if(!a)throw new Error('account unavailable');
+  showProfileAvatar({username:a.username,nickname:a.nickname,self:true});
   profile.role=a.role;profile.nickname=a.nickname;$('staff-open').hidden=!isStaff();
   $('greeting').textContent='你好，'+a.nickname+' · '+(roleNames[a.role]||'用户');
   $('nickname-form').elements.nickname.value=a.nickname;
@@ -305,12 +327,29 @@ $('staff-open').onclick=()=>task(async()=>{await staffList();displayStaff(true);
 $('staff-close').onclick=()=>task(async()=>{displayStaff(false);await loadAccount();},'个人主页暂时无法刷新。');
 $('staff-search').onsubmit=e=>{e.preventDefault();task(staffList,'账号列表暂时无法载入。');};
 
-if(HOST&&KEY){
-  $('login-card').hidden=true;
-  void task(async()=>{
-    try{await restoreAccount();}catch(e){
-      if(e.http===401){showLogin();return;}
-      throw e;
-    }finally{if(!session)$('login-card').hidden=false;}
-  },'暂时无法恢复登录，请重试。');
+const check=$('account-check'),checkText=$('account-check-text'),retry=$('account-check-retry');
+let checking=false;
+async function checkSession(){
+ if(checking)return;
+ checking=true;retry.hidden=true;check.hidden=false;
+ checkText.textContent='正在打开个人中心…';
+ try{await restoreAccount();}
+ catch(e){
+  if(e.http===401)showLogin();
+  else{checkText.textContent='暂时无法确认登录状态。';retry.hidden=false;}
+ }finally{checking=false;}
 }
+retry.onclick=()=>void checkSession();
+for(const id of ['login','signup','recover','verify','new-profile','new-password']){
+ const f=$(id);
+ for(const input of f.querySelectorAll('input'))enterSubmits(input,()=>{if(!busy)submitForm(f);});
+}
+window.addEventListener('pagehide',e=>{
+ if(e.persisted&&session){
+  $('account-home').hidden=true;$('staff-home').hidden=true;$('logout').hidden=true;
+  $('feedback-card').hidden=true;$('inbox').hidden=true;$('staff-feedback').hidden=true;
+  checkText.textContent='正在打开个人中心…';retry.hidden=true;check.hidden=false;
+ }
+});
+window.addEventListener('pageshow',e=>{if(e.persisted&&session)void checkSession();});
+void checkSession();

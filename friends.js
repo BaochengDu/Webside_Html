@@ -4,7 +4,7 @@ const login=$('needs-login'),writer=$('writer'),form=$('write-form'),textarea=$(
 const selected=new URLSearchParams(location.search),highlight=selected.get('post'),replyTarget=selected.get('reply');
 const review=$('friend-photo-review'),reviewOpen=$('open-photo-review'),files=$('friend-files');
 const dt=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-let signedIn=false,mainCursor=null,loading=false,target=null,draftId=null,submitting=false;
+let signedIn=null,mainCursor=null,loading=false,target=null,draftId=null,submitting=false;
 function newNode(tag,classes='',text){
  const n=document.createElement(tag);if(classes)n.className=classes;if(text!==undefined)n.textContent=text;return n;
 }
@@ -25,7 +25,11 @@ $('dismiss-login').onclick=()=>login.close();
 $('dismiss-write').onclick=()=>{if(!submitting)writer.close();};
 writer.addEventListener('cancel',e=>{if(submitting)e.preventDefault();});
 function ensure(){
- if(signedIn)return true;needLogin();return false;
+ if(signedIn===true)return true;
+ if(signedIn===false)needLogin();
+ else if(loading)$('who').textContent='正在确认登录状态…';
+ else void load();
+ return false;
 }
 function compose(post){
  if(!ensure())return;
@@ -196,6 +200,7 @@ void load();void setupReview();
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
  // Returning via Back can restore the old DOM after a logout on another page.
- signedIn=false;
+ signedIn=null;
+ if(login.open)login.close();
  void load();void setupReview();
 });

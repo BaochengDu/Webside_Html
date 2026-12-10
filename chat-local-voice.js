@@ -2,9 +2,12 @@ const TARGET_RATE=16000;
 const LIMIT_MS=20000;
 const finishTimeout=90000;
 const abortError=()=>new DOMException('录音已取消','AbortError');
-const valid=()=>{
+export const usesDesktopCloudVoice=(nav=navigator)=>!nav.userAgentData?.mobile
+ &&!/Android|iPhone|iPod|iPad|Mobile|BowenToolkit|BowenAvatar/i.test(nav.userAgent||'')
+ &&!(nav.platform==='MacIntel'&&nav.maxTouchPoints>1);
+const valid=cloud=>{
  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
- return typeof Audio==='function'&&typeof globalThis.MediaRecorder==='function'&&typeof globalThis.Worker==='function'&&!!navigator.mediaDevices?.getUserMedia;
+ return typeof Audio==='function'&&typeof globalThis.MediaRecorder==='function'&&(cloud||typeof globalThis.Worker==='function')&&!!navigator.mediaDevices?.getUserMedia;
 };
 
 export function monoPcm(sound){
@@ -36,13 +39,45 @@ export function insertDraft(input,text){
 }
 
 export function installLocalChatVoice({button,input,status,canRecord=()=>true,target=()=>null}){
+ const cloud=usesDesktopCloudVoice();
+ const androidWebView=/Android/i.test(navigator.userAgent)&&/;\s*wv\)|BowenToolkit|BowenAvatar/i.test(navigator.userAgent);
+ function waitForForeground(job){
+  if(!androidWebView||!document.hidden)return Promise.resolve(!document.hidden);
+  return new Promise(resolve=>{
+   const stop=ok=>{clearTimeout(timer);document.removeEventListener('visibilitychange',visible);job.controller.signal.removeEventListener('abort',cancelled);resolve(ok);};
+   const visible=()=>{if(!document.hidden)stop(true);},cancelled=()=>stop(false);
+   const timer=setTimeout(()=>stop(false),1800);
+   document.addEventListener('visibilitychange',visible);job.controller.signal.addEventListener('abort',cancelled,{once:true});
+  });
+ }
+ const processing=cloud?'正在用百度转成文字…':'正在设备上转成文字…';
+ button.title=cloud?'普通话语音输入：录音会发给百度转写，不会自动发送文字。':'普通话语音输入：在设备上转写，录音不上传。';
+ if(cloud&&status.dataset.discloseCloud==='true')status.textContent='语音由百度转写，不会自动发送文字。';
+ const icon=button.querySelector('svg');
+ async function cloudRecognize(pcm,job){
+  const bytes=new ArrayBuffer(pcm.length*2),view=new DataView(bytes);
+  for(let i=0;i<pcm.length;i++){const x=Math.max(-1,Math.min(1,pcm[i]));view.setInt16(i*2,Math.round(x<0?x*32768:x*32767),true);}
+  const timer=setTimeout(()=>job.controller.abort(),18000);
+  try{
+   const r=await fetch('/api/deepseek-avatar-voice',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:bytes,cache:'no-store',signal:job.controller.signal});
+   const x=await r.json().catch(()=>null);
+   if(!r.ok)throw Error(typeof x?.error==='string'?x.error:'百度语音暂未响应，请稍后再试。');
+   return typeof x?.text==='string'?x.text.trim():'';
+  }catch(err){
+   if(err.name==='AbortError'&&job===activeJob())say('语音转写已超时，可以先用键盘。');
+   throw err;
+  }finally{clearTimeout(timer);}
+ }
+ const activeJob=()=>job;
  let job=null,engine=null;
  const say=message=>{status.textContent=message;};
  const stopTracks=stream=>{for(const a of stream?.getTracks?.()||[])a.stop();};
  const closeAudio=j=>{if(j.audio&&j.audio.state!=='closed')void j.audio.close().catch(()=>{});};
  const clear=j=>{clearTimeout(j.end);stopTracks(j.stream);closeAudio(j);};
  function update(){
-  button.textContent=job?.phase==='recording'?'停止录音':'语音输入';
+  const label=job?.phase==='recording'?'停止录音':'语音输入';
+  button.setAttribute('aria-label',label);
+  if(!icon)button.textContent=label;
   button.setAttribute('aria-pressed',String(job?.phase==='recording'));
   button.disabled=!canRecord()||!!job&&job.phase!=='recording';
  }
@@ -86,7 +121,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
   if(!allowed(j))return cancel();
   clearTimeout(j.end);
   if(j.recorder?.state==='recording'){
-   j.phase='processing';say('正在设备上转成文字…');update();
+   j.phase='processing';say(processing);update();
    j.recorder.stop();stopTracks(j.stream);
   }
  }
@@ -100,7 +135,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
    if(!allowed(j))return;
    const pcm=monoPcm(wave);
    if(pcm.length<4000)throw Error('录音太短，请说完后再停止。');
-   const words=await recognize(pcm,j);
+   const words=cloud?await cloudRecognize(pcm,j):await recognize(pcm,j);
    if(!allowed(j))return;
    if(!words){say('没有听清，请再试一次。');return;}
    say(insertDraft(input,words)?'已写入输入框，可以修改后再发送。':'输入框已满，请先删掉部分文字。');
@@ -109,7 +144,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
  }
  async function begin(){
   if(job||!canRecord())return;
-  if(!valid()){say('当前浏览器不支持本地语音输入，请用键盘或换最新版浏览器。');return;}
+  if(!valid(cloud)){say('当前浏览器不支持语音输入，请用键盘或换最新版浏览器。');return;}
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
   const j={target:target(),controller:new AbortController(),chunks:[],phase:'starting'};
   job=j;say('正在请求麦克风权限…');update();
@@ -117,12 +152,14 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
    j.audio=new Audio();
    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
    j.stream=stream;
+   const foreground=await waitForForeground(j);
+   if(!foreground&&job===j){cancel();say('请回到聊天页面，再点一次语音输入。');return;}
    if(!allowed(j)){clear(j);if(job===j){job=null;update();}return;}
    j.recorder=new MediaRecorder(stream);
    j.recorder.ondataavailable=e=>{if(allowed(j)&&e.data?.size)j.chunks.push(e.data);};
    j.recorder.onstop=()=>{stopTracks(j.stream);void transcribe(j);};
    j.recorder.onerror=()=>{if(allowed(j)){cancel();say('无法录音，请检查麦克风。');}};
-   j.recorder.start();j.phase='recording';say('正在录音，最长 20 秒。点「停止录音」开始转写。');
+   j.recorder.start();j.phase='recording';say(cloud?'正在录音，停止后由百度转写，最长 20 秒。':'正在录音，最长 20 秒。点「停止录音」开始转写。');
    j.end=setTimeout(()=>stop(j),LIMIT_MS);update();
   }catch(e){
    clear(j);
@@ -133,7 +170,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
  }
  button.addEventListener('click',()=>{if(job?.phase==='recording')stop(job);else void begin();});
  window.addEventListener('pagehide',()=>{cancel();engine?.terminate();engine=null;});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!(androidWebView&&job?.phase==='starting'))cancel();});
  window.addEventListener('message',e=>{
   if(window.parent!==window&&e.source===window.parent&&e.origin===location.origin&&e.data==='bowen-voice-stop')cancel();
  });

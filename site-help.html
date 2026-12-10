@@ -3,11 +3,11 @@
   <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
-<script src="/site-theme.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="description" content="查询网站工具用法，支持自然追问。"><title>网站 AI 客服 · BOWEN.EXE</title><link rel="stylesheet" href="site-help.css?v=2"><script type="module" src="site-help.js?v=6"></script><link rel="stylesheet" href="/account-nav.css?v=1">
+<script src="/site-theme.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'"><meta name="description" content="查询网站工具用法，支持自然追问。"><title>网站 AI 客服 · BOWEN.EXE</title><link rel="stylesheet" href="site-help.css?v=3"><script type="module" src="site-help.js?v=7"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/chat-local-voice.css?v=1">
-<link rel="stylesheet" href="/chat-skin.css?v=1">
+<link rel="stylesheet" href="/chat-skin.css?v=2">
 </head><body data-bowen-page="site-help">
 <header class="tools-account-header"><div class="wrap top"><a href="function.html">← 功能导航</a><span id="mode" class="account-brand">BOWEN.EXE / HELP DESK</span><a class="personal-center" href="/account.html" title="在新标签页打开个人中心" target="_blank" rel="noopener">个人中心</a></div></header>
 <main class="wrap">
@@ -15,7 +15,7 @@
 <section class="panel" aria-label="客服聊天">
 <div id="messages" role="log" aria-live="polite" aria-label="客服对话"><p class="bubble helper">你好，我能解答这个网站的工具怎么用。</p></div>
 <div id="examples" class="examples" aria-label="猜你想问"></div>
-<form id="ask"><label for="question">输入问题</label><div class="input-row"><input id="question" type="text" maxlength="180" required autocomplete="off" placeholder="比如：扫描件怎么转 PDF？"><button type="button" id="help-voice" aria-pressed="false">语音输入</button><button id="send" type="submit" disabled class="primary">发送</button></div><small id="help-voice-status" class="chat-voice-status" role="status"></small><p class="privacy">问题和最近几轮对话会发给 DeepSeek。请勿输入密码、证件号等敏感信息。</p></form>
+<form id="ask"><label for="question">输入问题</label><div class="input-row"><textarea id="question" rows="1" maxlength="180" required autocomplete="off" placeholder="比如：扫描件怎么转 PDF？"></textarea><button type="button" id="help-voice" aria-pressed="false">语音输入</button><button id="send" type="submit" disabled class="primary">发送</button></div><small id="help-voice-status" data-disclose-cloud="true" class="chat-voice-status" role="status"></small><p class="privacy">问题和最近几轮对话会发给 DeepSeek。请勿输入密码、证件号等敏感信息。</p></form>
 <noscript><p>请启用 JavaScript，或返回功能导航直接选择工具。</p></noscript>
 </section>
 </main><footer><div class="wrap">BOWEN.EXE ✶ <a href="function.html">返回功能导航 ↗</a></div></footer></body></html>

@@ -1,18 +1,21 @@
-import {installLocalChatVoice} from '/chat-local-voice.js?v=1';
+import {enterSubmits,submitForm} from '/form-enter.js?v=1';
+import {installLocalChatVoice} from '/chat-local-voice.js?v=2';
 let localKnowledge;
-void import('./site-help-knowledge.js?v=3').then(x=>{localKnowledge=x}).catch(()=>{});
+void import('./site-help-knowledge.js?v=4').then(x=>{localKnowledge=x}).catch(()=>{});
 const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);
 
 const $=id=>document.getElementById(id);
 const args=new URLSearchParams(location.search);
 const embedded=args.get('widget')==='1' && parent!==window;
 const app=args.get('app')==='1' && !embedded;
+const nativeChat=args.get('nativechat')==='1'&&/Android|Bowen/i.test(navigator.userAgent);
 const page=args.get('page')||location.pathname;
 const log=$('messages'), input=$('question'), send=$('send'), examples=$('examples');
 let busy=false;
 const voice=installLocalChatVoice({button:$('help-voice'),input,status:$('help-voice-status'),canRecord:()=>!busy});
 const history=[];
 const actionRegistry=app?import('./site-help-actions.js').then(async m=>({m,tools:await m.loadActionRegistry()})).catch(()=>null):Promise.resolve(null);
+if(nativeChat)document.documentElement.classList.add('embedded');
 if(embedded){
   document.documentElement.classList.add('embedded');
   document.addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage('bowen-help-close',location.origin)});
@@ -67,6 +70,7 @@ async function ask(text){
   history.push({role:'user',content:question},{role:'assistant',content:answer});if(history.length>6)history.splice(0,history.length-6);
   busy=false;voice.update();send.disabled=false;examples.querySelectorAll('button').forEach(b=>{b.disabled=false});log.scrollTop=log.scrollHeight;
 }
+enterSubmits(input,()=>{if(!busy)submitForm($('ask'));});
 $('ask').addEventListener('submit',e=>{e.preventDefault();void ask(input.value)});
 refreshExamples();
 send.disabled=false;

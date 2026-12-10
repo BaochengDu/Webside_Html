@@ -4,7 +4,8 @@ export const profileLink=handle=>'/profile.html?user='+encodeURIComponent(handle
 export function portrait(name,handle,asset){
   const icon=document.createElement('span');
   icon.className='bowen-chat-icon';icon.setAttribute('aria-hidden','true');
-  icon.textContent=Array.from(name||'?')[0]||'?';
+  const label=typeof name==='string'?name.trim():'';
+  icon.textContent=Array.from(label||(isHandle(handle)?handle:'✦'))[0];
   if(asset||isHandle(handle)){
     const img=document.createElement('img');img.alt='';img.decoding='async';
     img.src=asset||'/api/user-avatar?user='+encodeURIComponent(handle);

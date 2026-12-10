@@ -1,5 +1,6 @@
+import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {isChatId as uuid, isHandle, portrait, profileName} from '/chat-identity.js?v=1';
-import {installLocalChatVoice} from '/chat-local-voice.js?v=1';
+import {installLocalChatVoice} from '/chat-local-voice.js?v=2';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const query=new URLSearchParams(location.search);
@@ -8,6 +9,13 @@ const managed=embedded&&query.get('picker')==='1';
 if(managed)document.documentElement.dataset.managed='true';
 function notify(message){if(managed)window.parent.postMessage(message,location.origin);}
 const startId=query.get('thread'),startHandle=query.get('peer');
+const native=query.get('app')==='1'&&/Android|Bowen/i.test(navigator.userAgent);
+if(native){
+ document.documentElement.dataset.nativeChat='true';
+ if(uuid(startId))document.documentElement.dataset.nativePeer='true';
+}
+const loginLink=document.querySelector('#dm-login a');
+loginLink.href='/account.html?return=direct-messages'+(uuid(startId)?'&thread='+encodeURIComponent(startId):isHandle(startHandle)?'&peer='+encodeURIComponent(startHandle):'')+(native?'&app=1':'');
 let startPending=true;
 document.documentElement.dataset.widget=String(embedded);
 const endpoint='/api/direct-messages';
@@ -21,10 +29,10 @@ const note=m=>{status.textContent=m;};
 const voice=installLocalChatVoice({button:$('dm-voice'),input:body,status:$('dm-voice-status'),
   canRecord:()=>!workspace.hidden&&!conversation.hidden&&!send.hidden&&thread?.can_send===true,
   target:()=>thread?.id||null});
-function auth(authenticated){
-  $('dm-login').hidden=authenticated;workspace.hidden=!authenticated;
+function auth(authenticated,pending=false){
+  $('dm-login').hidden=authenticated||pending;workspace.hidden=!authenticated;
   if(!authenticated){
-    notify({type:'bowen-dm-logout'});
+    if(!pending)notify({type:'bowen-dm-logout'});
     voice.cancel();
     inboxSerial++;scoped++;threads=[];loaded=[];thread=null;seen=new Set();sendRetry=null;
     list.replaceChildren();messages.replaceChildren();conversation.hidden=true;renderedInbox='';renderedThread='';lastPresence=0;
@@ -84,8 +92,8 @@ async function inbox(more=false,quiet=false){
     return true;
   }catch(e){if(serial===inboxSerial&&!quiet)note(e.message);return false;}
 }
-function action(text,kind){
-  const b=make('button',text);b.type='button';b.addEventListener('click',()=>void act(kind,b));buttons.append(b);
+function action(text,kind,area=buttons){
+  const b=make('button',text);b.type='button';b.addEventListener('click',()=>void act(kind,b));area.append(b);
 }
 function showThread(){
   const t=thread;
@@ -97,7 +105,11 @@ function showThread(){
     if(t.blocked_by_me)action('取消屏蔽','unblock');
   else{
     if(t.status==='pending'&&t.direction==='incoming'){action('同意','accept');action('拒绝','decline');}
-      action('屏蔽','block');
+      if(t.status!=='pending'||t.direction!=='incoming'){
+        const more=make('details');more.className='dm-chat-options';
+        more.append(make('summary','聊天设置'));buttons.append(more);
+        action('屏蔽','block',more);
+      }else action('屏蔽','block');
     }
   }
   send.hidden=t.can_send!==true;voice.update();
@@ -197,13 +209,14 @@ $('dm-request').addEventListener('submit',async e=>{
   catch(err){note(err.message);}
   finally{running=false;button.disabled=false;}
 });
+enterSubmits(body,()=>{if(!running&&!send.hidden)submitForm(send);});
 send.addEventListener('submit',async e=>{
   e.preventDefault();
   const value=body.value.trim();
   if(running||thread?.can_send!==true||!value||Array.from(value).length>1000)return;
   voice.cancel();const id=thread.id,epoch=scoped;
   if(!sendRetry||id!==sendRetry.id||value!==sendRetry.body)sendRetry={action:'send',id,body:value,message:crypto.randomUUID()};
-  running=true;const button=send.querySelector('button');button.disabled=true;
+  running=true;const button=send.querySelector('button[type=submit]');button.disabled=true;
   try{
     await request({},sendRetry);
     if(epoch===scoped){sendRetry=null;if(body.value.trim()===value)body.value='';await reloadThread({forceBottom:true});}
@@ -219,7 +232,9 @@ older.addEventListener('click',()=>void reloadThread({previous:true}));
 $('dm-more-threads').addEventListener('click',()=>void inbox(true));
 $('dm-reload').addEventListener('click',()=>void inbox());
 $('dm-check-login').addEventListener('click',()=>void inbox());
-window.addEventListener('pageshow',e=>{if(e.persisted){auth(false);void inbox();}});
+window.addEventListener('pageshow',e=>{
+ if(e.persisted){auth(false,true);note('正在恢复会话…');startPending=true;opening=false;void inbox();}
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){void inbox(false,true);if(!opening)void reloadThread({quiet:true});}});
 window.addEventListener('focus',()=>{void presence();void inbox(false,true);if(!opening)void reloadThread({quiet:true});});
 let pulseBusy=false,lastInbox=0,online=true;

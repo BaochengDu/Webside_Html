@@ -110,12 +110,12 @@
             }
         }
     </style>
-<link rel="stylesheet" href="/site-help-widget.css?v=4">
-<script type="module" src="/site-help-widget.js?v=5"></script>
+<link rel="stylesheet" href="/site-help-widget.css?v=5">
+<script type="module" src="/site-help-widget.js?v=6"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
-<link rel="stylesheet" href="/chat-skin.css?v=1">
+<link rel="stylesheet" href="/chat-skin.css?v=2">
 </head>
 <body data-bowen-page="ai-avatar" class="bg-gray-100 font-sans text-textDark min-h-screen">
     <!-- 设置窗口 -->
@@ -189,8 +189,8 @@
                     <span id="voiceStatus" class="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-500 hidden"></span>
                 </button>
                 <div class="relative flex-1">
-                    <input type="text" id="messageInput" maxlength="1500" placeholder="输入消息..." 
-                           class="w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+                    <textarea rows="1" id="messageInput" maxlength="1500" placeholder="输入消息..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
                 </div>
                 <button id="btnSend" class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-opacity-90 transition-colors">
                     <i class="fa fa-paper-plane"></i>
@@ -496,12 +496,15 @@
         btnSend.addEventListener('click', sendMessage);
         
         // 输入框回车事件
-        messageInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && !e.isComposing) {
-                sendMessage();
-            }
+        let typingWithIME=false;
+        messageInput.addEventListener('compositionstart',()=>{typingWithIME=true;});
+        messageInput.addEventListener('compositionend',()=>{typingWithIME=false;});
+        messageInput.addEventListener('keydown',e=>{
+            if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||typingWithIME||e.keyCode===229)return;
+            e.preventDefault();
+            if(!e.repeat)void sendMessage();
         });
-        
+
         // 辅助函数
         function updateNameButtons(activeButton) {
             const buttons = [btnEnglishName, btnChineseName, btnCustomName];

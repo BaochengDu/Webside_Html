@@ -2,6 +2,7 @@ import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=1';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const user=query.get('user');
+$('profile-signin').querySelector('a').href='/account.html?return=profile'+(/^[a-z0-9_]{3,32}$/i.test(user||'')?'&peer='+encodeURIComponent(user):'');
 const url='/api/social-profile'+(user!==null?'?user='+encodeURIComponent(user):'');
 const num=new Intl.NumberFormat('zh-CN');
 let profile=null,busy=false,revision=0;

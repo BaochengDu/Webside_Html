@@ -10,12 +10,12 @@
 <title>相册一览 · Bowen</title>
 <link rel="stylesheet" href="/album.css?v=2">
 <link rel="stylesheet" href="/account-nav.css?v=1">
-<link rel="stylesheet" href="/site-help-widget.css?v=4">
-<script type="module" src="/site-help-widget.js?v=5"></script>
-<script type="module" src="/album.js?v=4"></script>
+<link rel="stylesheet" href="/site-help-widget.css?v=5">
+<script type="module" src="/site-help-widget.js?v=6"></script>
+<script type="module" src="/album.js?v=5"></script>
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
-<link rel="stylesheet" href="/chat-skin.css?v=1">
+<link rel="stylesheet" href="/chat-skin.css?v=2">
 </head>
 <body>
 <header class="top"><div class="wrap top-row">
@@ -40,7 +40,7 @@
     </div>
     <label class="search"><span>搜索</span><input id="search" type="search" placeholder="搜标题或说明" maxlength="80" autocomplete="off"></label>
   </div>
-  <div class="album-actions"><button id="add-photo" type="button">上传照片</button><button id="add-album" type="button" hidden>新建相册</button><button id="review" type="button" hidden>照片审核</button><button id="edit-friend-album" type="button" hidden>朋友圈相册设置</button></div>
+  <div class="album-actions"><button id="add-photo" type="button" disabled>上传照片</button><button id="add-album" type="button" hidden>新建相册</button><button id="review" type="button" hidden>照片审核</button><button id="edit-friend-album" type="button" hidden>朋友圈相册设置</button></div>
   <p id="album-note" class="count" role="status"></p>
   <p id="photo-count" class="count" role="status"></p>
   <div id="photo-grid" class="grid"></div>

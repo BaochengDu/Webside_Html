@@ -1,4 +1,4 @@
-import {isChatId,isHandle,portrait,profileName} from '/chat-identity.js?v=1';
+import {isChatId,isHandle,portrait,profileLink} from '/chat-identity.js?v=2';
 const query=new URLSearchParams(location.search);
 if(!(query.get('widget')==='1'&&window.parent!==window))try{
   if(location.pathname==='/function.html'&&query.get('app')==='1')sessionStorage.setItem('bowen-native-tools','1');
@@ -23,20 +23,29 @@ function init(){
   menu.setAttribute('aria-label','切换聊天对象');
   const title=document.createElement('button');title.type='button';title.className='bowen-help-select';
   title.setAttribute('aria-controls',menu.id);title.setAttribute('aria-expanded','false');
-  const peerHeader=document.createElement('span');peerHeader.className='bowen-help-peer';peerHeader.hidden=true;
-  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,close);
+  const peerHeader=document.createElement('a');peerHeader.className='bowen-help-peer';peerHeader.hidden=true;
+  peerHeader.textContent='主页 ↗';peerHeader.target='_blank';peerHeader.rel='noopener';
+  const standalone=document.createElement('a');standalone.className='bowen-help-external';
+  standalone.textContent='↗';standalone.target='_blank';standalone.rel='noopener';
+  standalone.title='在新页面打开';standalone.setAttribute('aria-label',standalone.title);
+  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,standalone,close);
   const defs=[['网站客服 · AI','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
   let active=query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
   window.addEventListener('pageshow',event=>{if(event.persisted){peers=[];lastList=0;void refreshPeers();}});
   const peerList=document.createElement('div');peerList.className='bowen-help-real';
   const prompt=document.createElement('p');prompt.className='bowen-help-chat-note';prompt.setAttribute('role','status');
   const more=document.createElement('button');more.type='button';more.textContent='更多会话';more.hidden=true;
-  const personName=row=>row.nickname||row.username;
+  const personName=row=>String(row.nickname||'').trim()||row.username;
+  function nameLabel(name){const label=document.createElement('span');label.className='bowen-help-name';label.textContent=name;return label;}
+  function decorateChoice(control,name,handle,asset){
+    control.className='bowen-help-chat-choice';
+    control.replaceChildren(portrait(name,handle,asset),nameLabel(name));
+  }
   const needSelect=()=>!panel.hidden;
   const views=defs.map(([name,path,asset],index)=>{
     const option=document.createElement('button');option.type='button';
-    if(asset)option.append(portrait(name,null,asset));
-    option.append(document.createTextNode(index===2?'+ 发起聊天':name));
+    if(index===2){option.className='bowen-help-new';option.textContent='+ 发起聊天';}
+    else decorateChoice(option,name,null,asset);
     option.addEventListener('click',()=>{if(index===2)selected=null;activate(index);showMenu(false);title.focus();});
     if(index!==2)menu.append(option);
     const view=document.createElement('div');view.className='bowen-help-view';
@@ -44,24 +53,26 @@ function init(){
     frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'+(index===1?' allow-downloads':index===2?' allow-modals':''));
     frame.allow="microphone 'self'";
     const url=new URL(path,location.origin);if(index===0)url.searchParams.set('page',location.pathname);
-    const link=document.createElement('a');link.textContent='在新页面打开';link.href=index===1?'/function.html?chat=avatar':url.href;link.target='_blank';link.rel='noopener noreferrer';
-    const ux=document.createElement('div');ux.className='bowen-help-portal';
-    const context=document.createElement('span');context.textContent=index===2?'站内账号之间的私信':'当前是 AI 对话';
-    ux.append(context,link);view.append(ux,frame);url.searchParams.set('widget','1');
+    const external=index===1?'/function.html?chat=avatar':url.pathname+url.search;
+    view.append(frame);url.searchParams.set('widget','1');
     if(index===2)url.searchParams.set('picker','1');
-    return {name,option,view,frame,url,asset};
+    return {name,option,view,frame,url,asset,external};
   });
   menu.append(peerList,prompt,more,views[2].option);
   panel.append(header,menu,...views.map(v=>v.view));box.append(panel,button);document.body.append(box);
   function command(data){views[2].frame.contentWindow?.postMessage(data,location.origin);}
   function pauseAudio(index){views[index]?.frame.contentWindow?.postMessage('bowen-voice-stop',location.origin);}
   function heading(){
-    const name=active===2&&selected?personName(selected):views[active].name;
-    const switchIcon=document.createElement('span');switchIcon.textContent='▾';
-    title.replaceChildren(...(active===2&&selected?[]:[portrait(name,null,views[active].asset)]),document.createTextNode(active===2&&selected?'切换':name),switchIcon);
+    const dm=active===2&&selected;
+    const name=dm?personName(selected):views[active].name;
+    const switchIcon=document.createElement('span');switchIcon.className='bowen-help-caret';switchIcon.textContent='▾';switchIcon.setAttribute('aria-hidden','true');
+    title.replaceChildren(portrait(name,dm?selected.username:null,views[active].asset),nameLabel(name),switchIcon);
     title.setAttribute('aria-label','当前聊天：'+name+'，切换聊天');
-    peerHeader.hidden=!(active===2&&selected);
-    peerHeader.replaceChildren(...(peerHeader.hidden?[]:[profileName(selected.username,name,{avatar:true,newTab:true})]));
+    peerHeader.hidden=!dm;
+    if(dm){peerHeader.href=profileLink(selected.username);peerHeader.setAttribute('aria-label','查看 '+name+' 的主页');}
+    else peerHeader.removeAttribute('href');
+    standalone.hidden=!!dm;
+    standalone.href=dm?'/direct-messages.html?thread='+encodeURIComponent(selected.id):views[active].external;
   }
   function activate(index){
     if(active!==index)pauseAudio(active);active=index;heading();
@@ -82,12 +93,13 @@ function init(){
     const nodes=peers.map(row=>{
       const line=document.createElement('div');line.className='bowen-help-chat-row';
       const chat=document.createElement('button');chat.type='button';chat.dataset.peerRow=row.id;
-      chat.textContent=personName(row);chat.setAttribute('aria-pressed',String(active===2&&selected?.id===row.id));
+      decorateChoice(chat,personName(row),row.username,null);chat.setAttribute('aria-pressed',String(active===2&&selected?.id===row.id));
       chat.addEventListener('click',()=>{selected=row;activate(2);showMenu(false);title.focus();});
-      const link=profileName(row.username,'',{avatar:true,newTab:true});
+      const link=document.createElement('a');link.className='bowen-help-row-profile';
+      link.href=profileLink(row.username);link.target='_blank';link.rel='noopener';link.textContent='主页 ↗';
       link.setAttribute('aria-label','查看 '+personName(row)+' 的主页');
       if(Number(row.unread)>0){const n=document.createElement('b');n.className='bowen-help-unread';n.textContent=row.unread;chat.append(n);}
-      line.append(link,chat);return line;
+      line.append(chat,link);return line;
     });
     peerList.replaceChildren(...nodes);
     if(isChatId(focus))peerList.querySelector('[data-peer-row="'+focus+'"]')?.focus({preventScroll:true});

@@ -82,6 +82,7 @@ function albumSelect(onlySub,initial){
  return s;
 }
 async function load(){
+ $('add-photo').disabled=true;
  try{
  current=await call();
  if(reviewLink&&current.staff){selection='review';reviewLink=false;}
@@ -158,7 +159,7 @@ async function moderate(p,status,album){
 }
 $('close-album-dialog').onclick=()=>{if(!busy)dialog.close();};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-$('add-photo').disabled=true;$('add-photo').onclick=()=>show('upload');$('add-album').onclick=()=>show('create');
+$('add-photo').disabled=true;$('add-photo').onclick=()=>{if(!$('add-photo').disabled)show('upload');};$('add-album').onclick=()=>show('create');
 editAlbum.onclick=()=>show('edit-friends');
 $('review').onclick=()=>pick(selection==='review'?'all':'review');
 search.oninput=()=>{page=1;render();};
