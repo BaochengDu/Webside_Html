@@ -1,4 +1,4 @@
-import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=1';
+import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=2';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const user=query.get('user');

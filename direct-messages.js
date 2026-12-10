@@ -1,6 +1,6 @@
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {isChatId as uuid, isHandle, portrait, profileName} from '/chat-identity.js?v=1';
-import {installLocalChatVoice} from '/chat-local-voice.js?v=2';
+import {installLocalChatVoice} from '/chat-local-voice.js?v=3';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const query=new URLSearchParams(location.search);

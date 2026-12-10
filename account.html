@@ -2,10 +2,10 @@
   <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
-<script src="/site-theme.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=5"><script type="module" src="/account-app.js?v=9"></script><link rel="stylesheet" href="/account-nav.css?v=1">
+<script src="/site-theme.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=5"><script type="module" src="/account-app.js?v=10"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
-<link rel="stylesheet" href="/profile-avatar.css?v=1">
+<link rel="stylesheet" href="/profile-avatar.css?v=2">
 </head>
 <body data-bowen-page="account"><header class="account-header"><div class="bar"><span class="brand"><i aria-hidden="true">✦</i> Bowen</span><a class="badge" href="/">返回首页</a></div></header>
 <main><section class="site-theme-preferences" aria-label="外观设置"><label class="site-theme-setting">外观 <select data-bowen-theme aria-label="网站配色"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label><button id="logout" class="account-logout" type="button" hidden>退出登录</button></section><section class="card account-check" id="account-check" aria-label="个人中心"><p id="account-check-text" role="status">正在打开个人中心…</p><button type="button" id="account-check-retry" hidden>重试</button><noscript><p>请启用 JavaScript 来打开个人中心。</p></noscript></section><section class="card" id="login-card" hidden><span class="eyebrow">BOWEN / ACCOUNT</span><h1>登<span>录</span></h1><p>本地工具无需登录。登录后可提交反馈并使用云端工具。</p><div class="login-options" role="group" aria-label="登录方式"><button type="button" data-login-mode="email" aria-pressed="true">邮箱登录</button><button type="button" data-login-mode="username" aria-pressed="false">账号 ID 登录</button></div><form id="login">
@@ -26,9 +26,8 @@
  <span id="profile-avatar-placeholder" class="profile-avatar" aria-hidden="true">✦</span>
  <img id="profile-avatar-picture" class="profile-avatar" width="68" height="68" alt="我的头像" hidden>
  <form id="profile-avatar-form" hidden>
-  <label for="profile-avatar-file">更换我的头像</label>
-  <input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" required>
-  <button type="submit">上传头像</button>
+  <input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
+  <button id="profile-avatar-choose" type="button">选择头像</button>
   <p id="profile-avatar-status" role="status"></p>
  </form>
 </div>

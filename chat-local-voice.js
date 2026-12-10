@@ -50,6 +50,8 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
    document.addEventListener('visibilitychange',visible);job.controller.signal.addEventListener('abort',cancelled,{once:true});
   });
  }
+ const native=/Android.*BowenNativeChat\/2(?:\s|$)/i.test(navigator.userAgent)&&window.parent===window;
+ const nativeCommand=(command,j)=>window.prompt('bowen-local-mic:'+command,j.nativeId)==='ok';
  const processing=cloud?'正在用百度转成文字…':'正在设备上转成文字…';
  button.title=cloud?'普通话语音输入：录音会发给百度转写，不会自动发送文字。':'普通话语音输入：在设备上转写，录音不上传。';
  if(cloud&&status.dataset.discloseCloud==='true')status.textContent='语音由百度转写，不会自动发送文字。';
@@ -73,7 +75,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
  const say=message=>{status.textContent=message;};
  const stopTracks=stream=>{for(const a of stream?.getTracks?.()||[])a.stop();};
  const closeAudio=j=>{if(j.audio&&j.audio.state!=='closed')void j.audio.close().catch(()=>{});};
- const clear=j=>{clearTimeout(j.end);stopTracks(j.stream);closeAudio(j);};
+ const clear=j=>{clearTimeout(j.end);clearTimeout(j.nativeTimer);stopTracks(j.stream);closeAudio(j);};
  function update(){
   const label=job?.phase==='recording'?'停止录音':'语音输入';
   button.setAttribute('aria-label',label);
@@ -85,6 +87,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
   if(!job)return;
   const expired=job;job=null;
   expired.controller.abort();
+  if(expired.nativeId&&document.visibilityState!=='hidden')nativeCommand('cancel',expired);
   if(expired.recorder&&expired.recorder.state!=='inactive'){try{expired.recorder.stop();}catch{}}
   clear(expired);say('');update();
  }
@@ -120,6 +123,11 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
  function stop(j){
   if(!allowed(j))return cancel();
   clearTimeout(j.end);
+  if(j.nativeId){
+   j.phase='processing';say(processing);update();
+   if(!nativeCommand('stop',j)){clear(j);job=null;say('录音已结束，请再试一次。');update();}
+   return;
+  }
   if(j.recorder?.state==='recording'){
    j.phase='processing';say(processing);update();
    j.recorder.stop();stopTracks(j.stream);
@@ -144,6 +152,14 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
  }
  async function begin(){
   if(job||!canRecord())return;
+  if(native){
+   const nativeId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+   const j={target:target(),controller:new AbortController(),nativeId,phase:'starting'};
+   job=j;say('正在打开麦克风…');update();
+   if(!nativeCommand('start',j)){job=null;say('暂时无法开启麦克风，请回到聊天后重试。');update();return;}
+   j.nativeTimer=setTimeout(()=>{if(job===j){cancel();say('录音或转写超时，请再试一次。');}},finishTimeout);
+   return;
+  }
   if(!valid(cloud)){say('当前浏览器不支持语音输入，请用键盘或换最新版浏览器。');return;}
   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
   const j={target:target(),controller:new AbortController(),chunks:[],phase:'starting'};
@@ -165,9 +181,26 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
    clear(j);
    if(job!==j)return;
    job=null;update();
-   say(e.name==='NotAllowedError'?'请为这个站点开启麦克风权限。':'无法开始录音，请确认麦克风可用。');
+   if(e.name==='NotAllowedError'||e.name==='SecurityError')say('请允许麦克风权限，再试一次。');
+   else if(e.name==='NotReadableError'||e.name==='AbortError')say('麦克风暂时无法使用，请检查系统麦克风开关或其他应用是否正在录音。');
+   else if(e.name==='NotFoundError')say('没有找到麦克风，请检查设备。');
+   else say('无法开始录音，请确认麦克风可用。');
   }
  }
+ if(native)window.addEventListener('bowen-native-voice',e=>{
+  const j=job,d=e.detail;
+  if(!j?.nativeId||d?.id!==j.nativeId||!allowed(j))return;
+  if(d.type==='recording'&&j.phase==='starting'){
+   j.phase='recording';say('正在录音，最长 20 秒。点麦克风停止。');update();
+  }else if(d.type==='processing'){
+   j.phase='processing';say(processing);update();
+  }else if(d.type==='error'||d.type==='result'){
+   clear(j);job=null;
+   if(d.type==='result')say(insertDraft(input,d.value||'')?'已写入输入框，可以修改后再发送。':'未能写入输入框，请检查字数。');
+   else say(d.value||'无法录音，请再试一次。');
+   update();
+  }
+ });
  button.addEventListener('click',()=>{if(job?.phase==='recording')stop(job);else void begin();});
  window.addEventListener('pagehide',()=>{cancel();engine?.terminate();engine=null;});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!(androidWebView&&job?.phase==='starting'))cancel();});

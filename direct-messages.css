@@ -60,3 +60,14 @@ html[data-native-chat=true] #dm-conversation{display:flex;flex-direction:column;
 html[data-native-chat=true] #dm-scroll{flex:1;max-height:none;min-height:0}
 html[data-native-peer=true] #dm-conversation .dm-section-head{display:none}
 html[data-native-chat=true] #dm-thread-status{margin:.1rem 0;font-size:.78rem}
+
+/* Native chat already has a toolbar. Stretch the conversation to the bottom
+   of the Android WebView, including when there are only a few messages. */
+html[data-native-chat=true] .dm-main{min-height:0;padding:0}
+html[data-native-chat=true] #dm-workspace[data-open=true]{align-items:stretch;width:100%;overflow:hidden}
+html[data-native-chat=true] #dm-conversation{padding:.45rem .7rem .55rem;overflow:hidden}
+html[data-native-chat=true] #dm-scroll{overscroll-behavior:contain}
+html[data-native-chat=true] #dm-send,html[data-native-chat=true] #dm-thread-controls{flex:none}
+html[data-native-chat=true] .dm-message small{font-size:.69rem}
+html[data-native-chat=true] .dm-message{margin-block:.22rem .35rem}
+html[data-native-chat=true] #dm-workspace:not([data-open=true]){overflow:auto}

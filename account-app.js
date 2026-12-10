@@ -1,5 +1,5 @@
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
-import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=1';
+import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=2';
 const $=id=>document.getElementById(id);
 if(/BowenToolkit(?:Toolbar|NativeASR)/i.test(navigator.userAgent))document.documentElement.dataset.accountShell='toolkit';
 if(/BowenToolkitNativeLogout\/1/.test(navigator.userAgent))document.documentElement.dataset.accountLogout='native';
