@@ -13,6 +13,8 @@ function operation(action,args){
     return [feedback,'POST',{category:args.category,subject:args.subject,body:args.body},'return=minimal'];
   if(action==='feedback_status'&&uuid.test(args.id||'')&&['new','in_review','resolved','closed'].includes(args.status))
     return [feedback+'?id=eq.'+args.id+'&select=id','PATCH',{status:args.status},'return=representation'];
+  if(action==='nickname_save'&&typeof args.nickname==='string'&&Array.from(args.nickname.trim()).length>=1&&Array.from(args.nickname.trim()).length<=40)
+    return [rpc+'bowen_save_nickname','POST',{p_nickname:args.nickname.trim()}];
   if(action==='bowen_account')return [rpc+action,'POST',{}];
   if(action==='bowen_staff_accounts'&&typeof args.p_search==='string'&&args.p_search.length<=40)
     return [rpc+action,'POST',{p_search:args.p_search}];
