@@ -1,0 +1,202 @@
+import {HOST,KEY} from './account-config.js';
+const $=id=>document.getElementById(id);
+const login=$('login'),form=$('feedback');
+const states={new:'待处理',in_review:'处理中',resolved:'已解决',closed:'已关闭'};
+const categories={suggestion:'功能建议',bug:'功能故障',complaint:'投诉'};
+let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,currentPanel='login-card';
+const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
+function note(message){$('notice').textContent=message;}
+if(!HOST||!KEY)note('账号服务暂未开放。免费工具仍可使用。');
+function enabled(next){
+  busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button').forEach(b=>{b.disabled=busy;});
+}
+async function request(path,{method='GET',body,token,headers={}}={}){
+  if(!HOST||!KEY)throw new Error('account service not configured');
+  const response=await fetch(HOST+path,{method,headers:{apikey:KEY,...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'}),...headers},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  if(!response.ok){const e=new Error('request failed');e.http=response.status;throw e;}
+  const raw=await response.text();return raw?JSON.parse(raw):null;
+}
+function showLogin(){
+  refreshSerial++;profile=null;session=null;pending=null;provisional=null;form.reset();login.reset();$('list').replaceChildren();
+  authPanels.forEach(id=>{$(id).hidden=true;$(id).querySelector('form')?.reset();});currentPanel='login-card';
+  $('login-card').hidden=false;$('feedback-card').hidden=true;$('inbox').hidden=true;$('logout').hidden=true;
+  for(const id of ['account-home','staff-home','staff-open']) $(id).hidden=true;
+  $('staff-users').replaceChildren();$('coin-history').replaceChildren();
+  login.elements.password.type='password';$('show').setAttribute('aria-pressed','false');$('show').textContent='显示';
+}
+function showAccount(){
+  $('login-card').hidden=true;authPanels.forEach(id=>{$(id).hidden=true;});$('feedback-card').hidden=false;$('inbox').hidden=false;$('logout').hidden=false;
+  $('greeting').textContent='你好，'+profile.nickname+' · '+(roleNames[profile.role]||'用户');
+  $('inbox-title').textContent=isStaff()?'反馈管理':'我的反馈';
+  $('account-home').hidden=false;$('staff-home').hidden=true;$('staff-open').hidden=!isStaff();
+}
+async function loadFeedback(){
+  const token=session?.access_token;if(!token)return;
+  const ticket=++refreshSerial;
+  const rows=await request('/rest/v1/feedback?select=id,category,subject,body,status,created_at&order=created_at.desc&limit=50',{token});
+  if(ticket!==refreshSerial||token!==session?.access_token)return;
+  const list=$('list');list.replaceChildren();
+  if(!rows.length){const li=document.createElement('li');li.textContent='还没有反馈。';list.append(li);return;}
+  for(const row of rows){
+    const li=document.createElement('li'),title=document.createElement('strong'),line=document.createElement('p'),body=document.createElement('p');
+    title.textContent=row.subject;line.textContent=(categories[row.category]||'反馈')+' · '+(states[row.status]||'未知状态');body.textContent=row.body;li.append(title,line,body);
+    if(isStaff()){
+      const select=document.createElement('select');select.setAttribute('aria-label','状态：'+row.subject);
+      for(const [value,label] of Object.entries(states))select.add(new Option(label,value));
+      select.value=row.status;select.disabled=busy;select.onchange=()=>task(async()=>{
+        const changed=await request('/rest/v1/feedback?id=eq.'+encodeURIComponent(row.id)+'&select=id',{method:'PATCH',token:session.access_token,body:{status:select.value},headers:{Prefer:'return=representation'}});
+        if(changed?.length!==1)throw new Error('not updated');
+        await loadFeedback();note('已更新处理状态。');
+      },'状态未保存，请刷新重试。');li.append(select);
+    }
+    list.append(li);
+  }
+}
+async function task(fn,message){if(busy)return;enabled(false);note('');try{await fn();}catch(e){
+  if(e.http===401&&session){showLogin();note('登录已过期，请重新登录。');}else note(message);
+}finally{enabled(true);}}
+login.onsubmit=e=>{e.preventDefault();task(async()=>{
+  const credential={email:login.elements.email.value.trim(),password:login.elements.password.value};
+  let result;try{result=await request('/auth/v1/token?grant_type=password',{method:'POST',body:credential});}finally{login.elements.password.value='';}
+  if(!result?.access_token)throw new Error('missing session');
+  const who=await request('/rest/v1/profiles?select=username,nickname,role&limit=1',{token:result.access_token});
+  if(who?.length!==1)throw new Error('missing profile');
+  session=result;profile=who[0];if(!profile.username&&profile.nickname==='新用户'){provisional=result.access_token;session=null;profile=null;panel('profile-card');note('请先完成账号资料。');return;}showAccount();await Promise.all([loadAccount(),loadFeedback(),openCloudSession()]);
+},'登录没成功，请检查邮箱及密码，或稍后再试。');};
+$('show').onclick=()=>{const next=login.elements.password.type==='password';login.elements.password.type=next?'text':'password';$('show').setAttribute('aria-pressed',String(next));$('show').textContent=next?'隐藏':'显示';};
+form.onsubmit=e=>{e.preventDefault();task(async()=>{
+  if(!session)return;const vals=new FormData(form);
+  const subject=String(vals.get('subject')).trim(),body=String(vals.get('body')).trim();
+  if(!subject||!body){note('请填写标题和内容。');return;}
+  await request('/rest/v1/feedback',{method:'POST',token:session.access_token,body:{category:vals.get('category'),subject,body},headers:{Prefer:'return=minimal'}});
+  form.reset();note('已提交，这条反馈不会公开。');
+  try{await loadFeedback();}catch{note('已提交，但列表刷新失败。请点刷新，不要重复提交。');}
+},'未确认提交成功。请先刷新列表，确认是否已提交。');};
+$('refresh').onclick=()=>task(loadFeedback,'暂时无法刷新，请稍后再试。');
+$('logout').onclick=()=>task(async()=>{const token=session?.access_token;showLogin();
+  await fetch('/api/cloud-session',{method:'DELETE',cache:'no-store'}).catch(()=>{});
+  if(token)try{await request('/auth/v1/logout?scope=local',{method:'POST',token});}catch{note('页面已退出，服务器端退出未确认。');return;}
+  note('已退出登录。');
+},'退出失败。');
+
+function panel(id){
+  currentPanel=id;
+  for(const x of ['login-card',...authPanels])$(x).hidden=x!==id;
+  $(id).querySelector('h1')?.scrollIntoView({block:'nearest'});
+}
+for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{if(busy)return;note('');if(b.dataset.panel==='login-card')showLogin();else panel(b.dataset.panel);};
+function passwordLengthValid(p){return new TextEncoder().encode(p).length<=64;}
+$('signup').onsubmit=e=>{e.preventDefault();task(async()=>{
+  const form=$('signup'),email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value;
+  const username=form.elements.username.value.trim(),nickname=form.elements.nickname.value.trim();
+  if(!nickname){note('请填写昵称。');return;}
+  if(!passwordLengthValid(password)){note('密码过长，请使用 12 至 64 个英文字母、数字或符号。');return;}
+  try{await request('/auth/v1/signup',{method:'POST',body:{email,password}});}finally{form.elements.password.value='';}
+  pending={email,type:'email',username,nickname,requestedAt:Date.now()};prepareVerify();
+},'未能发送验证码。请确认是有效邮箱，或稍后重试。');};
+$('recover').onsubmit=e=>{e.preventDefault();task(async()=>{
+  const email=$('recover').elements.email.value.trim().toLowerCase();
+  await request('/auth/v1/recover',{method:'POST',body:{email}});
+  pending={email,type:'recovery',requestedAt:Date.now()};prepareVerify();
+},'暂时无法请求重置验证码，请稍后重试。');};
+function prepareVerify(){
+  $('verify').reset();
+  $('verify-email').textContent='如果邮箱符合条件，请到 '+pending.email+' 查收验证码。';
+  panel('verify-card');note('请查收邮箱。也可以看看垃圾邮件。');
+}
+$('resend-code').onclick=()=>task(async()=>{
+  if(!pending||currentPanel!=='verify-card')return;
+  if(Date.now()-pending.requestedAt<60000){note('请等 60 秒再重发。');return;}
+  pending.requestedAt=Date.now();
+  await request(pending.type==='recovery'?'/auth/v1/recover':'/auth/v1/resend',{method:'POST',body:pending.type==='recovery'?{email:pending.email}:{email:pending.email,type:'signup'}});
+  prepareVerify();
+},'暂时不能重发验证码，请稍后重试。');
+$('verify').onsubmit=e=>{e.preventDefault();task(async()=>{
+  if(!pending)return;
+  const code=$('verify').elements.code.value.trim();
+  const verified=await request('/auth/v1/verify',{method:'POST',body:{email:pending.email,token:code,type:pending.type}});
+  if(!verified?.access_token)throw new Error('missing verification session');
+  provisional=verified.access_token;$('verify').reset();
+  if(pending.type==='recovery'){panel('password-card');note('验证通过，可以设置新密码。');return;}
+  $('new-profile').elements.username.value=pending.username;
+  $('new-profile').elements.nickname.value=pending.nickname;
+  panel('profile-card');note('邮箱验证通过。');
+  await saveNewProfile();
+},'验证码不正确、已过期或无法验证，请检查或重发。');};
+async function saveNewProfile(){
+  if(!provisional){showLogin();note('请重新登录后填写资料。');return;}
+  const nickname=$('new-profile').elements.nickname.value.trim(),username=$('new-profile').elements.username.value.trim();
+  if(!nickname||!/^[a-z0-9_]{3,32}$/.test(username)){note('请检查账号名和昵称。');return;}
+  let updated;try{
+    const user=await request('/auth/v1/user',{token:provisional});
+    if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(user?.id||''))throw new Error('missing user id');
+    const query=new URLSearchParams({id:'eq.'+user.id,select:'username,nickname,role'});
+    updated=await request('/rest/v1/profiles?'+query,{method:'PATCH',token:provisional,body:{username,nickname},headers:{Prefer:'return=representation'}});
+  }
+  catch(e){if(e.http===409){note('这个账号名已有人使用，请换一个。');return;}note('邮箱已验证，但资料未保存。请稍后重试。');return;}
+  if(updated?.length!==1){note('资料未保存，请重新登录后再试。');return;}
+  session={access_token:provisional};profile=updated[0];provisional=null;pending=null;showAccount();note('注册完成，已登录网站。');try{await Promise.all([loadAccount(),loadFeedback(),openCloudSession()]);}catch{note('账号已建立，部分资料暂未载入。');}
+}
+$('new-profile').onsubmit=e=>{e.preventDefault();task(saveNewProfile,'资料暂时无法保存。');};
+$('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
+  if(!provisional||pending?.type!=='recovery'){showLogin();return;}
+  const p=$('new-password').elements.password.value;
+  if(!passwordLengthValid(p)){note('密码过长，请使用 12 至 64 个英文字母、数字或符号。');return;}
+  try{await request('/auth/v1/user',{method:'PUT',token:provisional,body:{password:p}});}finally{$('new-password').elements.password.value='';}
+  const token=provisional;showLogin();
+  try{await request('/auth/v1/logout?scope=global',{method:'POST',token});}catch{note('密码已更改，但其他会话是否退出尚未确认。');return;}
+  note('密码已更改，请用新密码重新登录。');
+},'暂时没能重置密码，请检查后重试。');};
+
+
+const roleNames={owner:'站长',admin:'管理员',user:'用户'};
+const isStaff=()=>['admin','owner'].includes(profile?.role);
+const coins=n=>(Number(n)/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
+const labels={welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回'};
+const rpc=(name,body={})=>request('/rest/v1/rpc/'+name,{method:'POST',token:session?.access_token,body});
+function elem(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
+async function openCloudSession(){
+  const r=await fetch('/api/cloud-session',{method:'POST',headers:{Authorization:'Bearer '+session.access_token},cache:'no-store'});
+  if(!r.ok)note('个人主页可用，但云端工具暂时无法连接。');
+}
+async function loadAccount(){
+  const a=await rpc('bowen_account');if(!a)throw new Error('account unavailable');
+  profile.role=a.role;$('staff-open').hidden=!isStaff();
+  $('account-identity').textContent=a.nickname+(a.username?' · @'+a.username:'')+' · '+(roleNames[a.role]||'用户');
+  $('coin-balance').textContent=coins(a.balance_cents);
+  $('membership-state').textContent=a.permanent_member?'永久会员':a.member?'会员':'普通用户';
+  const history=$('coin-history');history.replaceChildren();
+  for(const h of a.history||[])history.append(elem('li',labels[h.kind]+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
+  if(!history.children.length)history.append(elem('li','暂无记录。'));
+}
+function displayStaff(open){$('account-home').hidden=open;$('staff-home').hidden=!open;}
+async function staffList(){
+  const search=$('staff-search').elements.search.value.trim();
+  const data=await rpc('bowen_staff_accounts',{p_search:search});
+  const list=$('staff-users');list.replaceChildren();
+  const owner=profile.role==='owner';
+  $('staff-scope').textContent=owner?'站长可设置管理员和普通用户，并调整所有已验证账号的潼币。':'管理员可查看普通账号，并处理页面下方的意见反馈。';
+  $('staff-title').textContent=owner?'站长后台':'管理后台';
+  for(const u of data){
+    const article=elem('article');article.className='staff-row';
+    article.append(elem('strong',u.nickname+(u.username?' · @'+u.username:'')+' · '+roleNames[u.role]));
+    if(owner&&u.role!=='owner'){
+      const change=elem('button',u.role==='admin'?'降为用户':'设为管理员');change.type='button';
+      change.onclick=()=>{if(!confirm('确定'+change.textContent+'？'))return;task(async()=>{await rpc('bowen_owner_set_role',{p_user:u.id,p_role:u.role==='admin'?'user':'admin'});await staffList();note('角色已更新。');},'未能更新角色。');};
+      article.append(change);
+    }
+    if(owner&&u.balance_cents!==null){
+      article.append(elem('p','当前：'+coins(u.balance_cents)+' 潼币'));
+      const form=elem('form'),bLabel=elem('label','新额度（潼币）'),rLabel=elem('label','调整原因'),balance=elem('input'),reason=elem('input'),submit=elem('button','保存额度');
+      balance.type='number';balance.min='0';balance.max='10000000000';balance.step='0.01';balance.required=true;balance.value=String(u.balance_cents/100);
+      reason.required=true;reason.maxLength=120;submit.type='submit';bLabel.append(balance);rLabel.append(reason);form.append(bLabel,rLabel,submit);
+      form.onsubmit=e=>{e.preventDefault();if(!reason.value.trim()||!confirm('将该账号的潼币改为 '+balance.value+'？'))return;task(async()=>{await rpc('bowen_owner_set_balance',{p_user:u.id,p_balance:Math.round(Number(balance.value)*100),p_reason:reason.value.trim()});await staffList();note('潼币额度已更新。');},'未能保存额度。');};article.append(form);
+    }
+    list.append(article);
+  }
+  if(!list.children.length)list.append(elem('p','没有匹配的账号。'));
+}
+$('account-refresh').onclick=()=>task(loadAccount,'个人主页暂时无法刷新。');
+$('staff-open').onclick=()=>task(async()=>{await staffList();displayStaff(true);},'管理后台暂时无法打开。');
+$('staff-close').onclick=()=>task(async()=>{displayStaff(false);await loadAccount();},'个人主页暂时无法刷新。');
+$('staff-search').onsubmit=e=>{e.preventDefault();task(staffList,'账号列表暂时无法载入。');};

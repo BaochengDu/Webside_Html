@@ -1,3 +1,5 @@
+import {creditGuard} from './_private/credits.mjs';
+import {asrCents} from '../credit-prices.mjs';
 import {createHash, randomUUID} from 'node:crypto';
 
 const ASR_URL='https://aip.baidubce.com/rest/2.0/speech/publiccloudspeech/v1/asr/topspeed';
@@ -75,10 +77,11 @@ export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
   })();
   return await inFlight;
  }
+ const begin=creditGuard({env,net:fetchImpl});
  return async function subtitleBaidu(req,res){
   res.setHeader('Cache-Control','no-store');
   const cfg=config(env);
-  if(req.method==='GET')return json(res,200,{available:!!cfg});
+  if(req.method==='GET')return json(res,200,{available:!!cfg&&env.BOWEN_CREDIT_RELEASE==='1'});
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return json(res,405,{error:'只支持提交音频。'})}
   if(!cfg)return json(res,503,{error:'百度试用暂未开放，请使用本地模型。'});
   if(!allowed(req)||req.headers['content-type']!=='application/octet-stream')return json(res,403,{error:'请从字幕工作台提交。'});
@@ -86,25 +89,26 @@ export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
   let pcm;try{pcm=await body(req)}catch{return json(res,400,{error:'音频数据格式或大小不正确。'})}
   if(pcm.length<2||pcm.length%2)return json(res,400,{error:'音频格式不正确。'});
   const duration=pcm.length/(RATE*2);
+  const finish=await begin(req,res,'cloud_asr',asrCents(pcm.length));if(!finish)return;
+  let cues;
   try{
-   // Reserve before upstream call. Do not retry or refund the reservation on unknown upstream outcomes.
    const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
-   // Sum per-call seconds conservatively rather than rounding down.
-   if(cfg.quota&&!await trialBudget(cfg,ip,Math.max(1,Math.ceil(duration)),fetchImpl))return json(res,429,{error:'百度限量试用额度已用完，请改用本地识别。'});
+   if(cfg.quota&&!await trialBudget(cfg,ip,Math.max(1,Math.ceil(duration)),fetchImpl))throw new Error('provider quota');
    const auth=await authorize(cfg);const headers={'Content-Type':'application/json'};
    if(auth.bearer)headers.Authorization='Bearer '+auth.bearer;
    const reply=await fetchImpl(ASR_URL,{method:'POST',headers,
       body:JSON.stringify({...(auth.access_token?{access_token:auth.access_token}:{}),rate:RATE,cuid:randomUUID(),model:'qianfan-asr-v1',speech:wave(pcm).toString('base64'),enable_detail:1,enable_subtitle:1,subtitle_punc:1}),
       signal:AbortSignal.timeout(52000)});
    const r=await reply.json().catch(()=>({}));
-   if(reply.status===429||[17,18,19].includes(Number(r.error_code))||/免费.{0,8}(用完|耗尽)|insufficient quota/i.test(String(r.error_message||'')))
-     return json(res,429,{error:'百度试用额度或并发暂不可用，请稍后再试或改用本地识别。'});
-   if(!reply.ok||r.error_code!==0)return json(res,502,{error:'百度暂未返回转写结果，请改用本地识别。'});
-   const cues=normalize(r,duration);
-   if(!cues.length&&Array.isArray(r.result)&&r.result.some(x=>typeof x==='string'&&x.trim()))
-      return json(res,502,{error:'百度没有返回字幕时间轴，请改用本地识别。'});
-   return json(res,200,{cues});
-  }catch{return json(res,503,{error:'百度试用暂不可用，请改用本地识别。'})}
+   if(!reply.ok||r.error_code!==0)throw new Error('provider failed');
+   cues=normalize(r,duration);
+   if(!cues.length&&Array.isArray(r.result)&&r.result.some(x=>typeof x==='string'&&x.trim()))throw new Error('no timestamps');
+  }catch{
+   try{await finish(false);}catch{return json(res,503,{error:'识别未完成，额度状态暂无法确认。'});}
+   return json(res,503,{error:'云端识别未完成，本段额度已退回。'});
+  }
+  try{await finish(true);}catch{return json(res,503,{error:'识别额度状态暂无法确认。'});}
+  return json(res,200,{cues});
  };
 }
 export default createBaiduHandler();

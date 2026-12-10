@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=1"><script type="module" src="/account-app.js?v=1"></script></head>
+<body><header><div class="bar"><span class="brand"><i aria-hidden="true">✦</i> Bowen</span><a class="badge" href="/">返回首页</a><button id="logout" type="button" hidden>退出登录</button></div></header>
+<main><section class="card" id="login-card"><span class="eyebrow">BOWEN / ACCOUNT</span><h1>登<span>录</span></h1><p>本地工具无需登录。登录后可提交反馈并使用云端工具。</p><form id="login">
+<label>邮箱<input name="email" type="email" autocomplete="username" maxlength="254" required placeholder="输入邮箱"></label>
+<label>密码<span class="password"><input name="password" type="password" autocomplete="current-password" required maxlength="128"><button id="show" type="button" aria-pressed="false">显示</button></span></label>
+<button class="primary" type="submit">登录</button></form><div class="account-actions"><button type="button" data-panel="signup-card">注册</button><button type="button" data-panel="recover-card">忘记密码</button></div></section>
+<section class="card auth-step" id="signup-card" hidden><span class="eyebrow">BOWEN / SIGN UP</span><h1>创建<span>账号</span></h1><p>验证邮箱后赠送 100 潼币。北京时间 2027 年 6 月 30 日（含）前注册的用户赠永久会员。</p>
+<form id="signup"><label>邮箱<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label>账号名<input name="username" autocomplete="username" pattern="[a-z0-9_]{3,32}" maxlength="32" required><small>3–32 个小写字母、数字或下划线。</small></label><label>昵称<input name="nickname" maxlength="40" required></label><label>新密码<input name="password" type="password" minlength="12" maxlength="64" autocomplete="new-password" required><small>至少 12 个字符，请使用未在其他网站用过的密码。</small></label><button type="submit" class="primary">发送注册验证码</button></form><button type="button" class="back" data-panel="login-card">返回登录</button></section>
+<section class="card auth-step" id="recover-card" hidden><span class="eyebrow">BOWEN / RECOVERY</span><h1>找回<span>密码</span></h1><p>输入账号绑定的邮箱。</p><form id="recover"><label>邮箱<input name="email" type="email" autocomplete="email" maxlength="254" required></label><button type="submit" class="primary">发送重置验证码</button></form><button type="button" class="back" data-panel="login-card">返回登录</button></section>
+<section class="card auth-step" id="verify-card" hidden><span class="eyebrow">BOWEN / VERIFY</span><h1>验证<span>邮箱</span></h1><p id="verify-email"></p><form id="verify"><label>邮箱验证码<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="填入邮件里的数字" required></label><button type="submit" class="primary">确认验证码</button></form><button id="resend-code" type="button" class="back">重发验证码</button> <button type="button" class="back" data-panel="login-card">返回登录</button></section>
+<section class="card auth-step" id="profile-card" hidden><span class="eyebrow">BOWEN / PROFILE</span><h1>完善<span>资料</span></h1><form id="new-profile"><label>账号名<input name="username" autocomplete="username" pattern="[a-z0-9_]{3,32}" maxlength="32" required></label><label>昵称<input name="nickname" maxlength="40" required></label><button type="submit" class="primary">保存并登录</button></form><button type="button" class="back" data-panel="login-card">返回登录</button></section>
+<section class="card auth-step" id="password-card" hidden><span class="eyebrow">BOWEN / PASSWORD</span><h1>重设<span>密码</span></h1><form id="new-password"><label>新密码<input name="password" type="password" minlength="12" maxlength="64" autocomplete="new-password" required></label><button type="submit" class="primary">保存新密码</button></form><button type="button" class="back" data-panel="login-card">返回登录</button></section>
+<section class="card" id="account-home" hidden aria-labelledby="account-title">
+<span class="eyebrow">BOWEN / MY ACCOUNT</span><h1 id="account-title">个人<span>主页</span></h1>
+<p id="account-identity"></p>
+<div class="account-grid"><div><small>剩余使用额度</small><strong id="coin-balance">—</strong><span> 潼币</span></div><div><small>会员资格</small><strong id="membership-state">—</strong></div></div>
+<a href="/video-subtitles.html">打开字幕工具</a><p class="account-hint">潼币仅用来抵扣站内云端工具费用，不用真钱支付，不可提现、兑换现金或转让。免费工具不用登录。</p>
+<div class="heading"><h2>最近的潼币记录</h2><button id="account-refresh" type="button">刷新</button></div>
+<ul id="coin-history"></ul><button id="staff-open" type="button" hidden>打开管理后台</button>
+</section>
+<section class="card" id="staff-home" hidden aria-labelledby="staff-title">
+<span class="eyebrow">BOWEN / STAFF</span><h1 id="staff-title">管理<span>后台</span></h1>
+<p id="staff-scope"></p>
+<form id="staff-search"><label>搜索帐号或昵称<input name="search" maxlength="40" autocomplete="off"></label><button type="submit">搜索</button></form>
+<div id="staff-users"></div><button id="staff-close" type="button">返回个人主页</button></section>
+<section class="card" id="feedback-card" hidden><span class="eyebrow">BOWEN / INBOX</span><h1>意见<span>反馈</span></h1><p id="greeting"></p><p>反馈不会发到公开留言板。请勿填写密码、证件号等隐私信息。</p>
+<form id="feedback"><label>类别<select name="category"><option value="suggestion">功能建议</option><option value="bug">功能故障</option><option value="complaint">投诉</option></select></label>
+<label>标题<input name="subject" required maxlength="100"></label><label>内容<textarea name="body" required maxlength="3000" rows="4"></textarea></label><button class="primary" type="submit">提交反馈</button></form></section>
+<section class="card" id="inbox" hidden><div class="heading"><h2 id="inbox-title">我的反馈</h2><button id="refresh" type="button">刷新</button></div><ul id="list"></ul></section>
+<p id="notice" role="status" aria-live="polite"></p></main></body></html>
