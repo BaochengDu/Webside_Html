@@ -44,19 +44,6 @@
           "value": "default-src 'none'; img-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://eipesbcwqhprcrgffbih.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
         }
       ]
-    },
-    {
-      "source": "/android-release/toolkit.json",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        }
-      ]
     }
   ],
   "buildCommand": "node scripts/stage-toolkit-apk.mjs",
