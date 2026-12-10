@@ -103,7 +103,10 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
 }
 </script>
 <style>
-.app-settings,.app-wordmark{display:none}
+.app-settings,.app-wordmark,.app-header-actions{display:none}
+.app-native-toolbar .app-header-actions{display:flex;align-items:center;gap:10px}
+.app-native-toolbar .app-profile{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--purple);box-shadow:2px 2px 0 var(--ink)}
+.app-profile svg{width:22px;height:22px}
 .app-native-toolbar .topbar{position:sticky;top:0;z-index:20}
 .app-native-toolbar{scroll-padding-top:70px}
 .app-native-toolbar .web-home{display:none}
@@ -111,15 +114,21 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
 .app-native-toolbar .app-settings{display:grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--purple);box-shadow:2px 2px 0 var(--ink)}
 .app-settings svg{width:21px;height:21px}
 </style>
-</head>
+<link rel="stylesheet" href="/account-nav.css?v=1"></head>
 <body>
 <header class="topbar"><div class="wrap top">
   <a class="wordmark web-home" href="index.html" aria-label="Bowen 首页"><span class="mark" aria-hidden="true">✶</span> Bowen</a>
   <span class="wordmark app-wordmark"><span class="mark" aria-hidden="true">✶</span> Bowen</span>
   <a class="back web-home" href="index.html"><span aria-hidden="true">←</span> 返回首页</a>
+  <a class="personal-center web-home" href="/account.html">个人中心</a>
+  <div class="app-header-actions">
+  <a class="app-profile" href="/account.html" aria-label="个人中心" title="个人中心">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg>
+  </a>
   <a class="app-settings" href="/android-app-menu" aria-label="工具箱设置">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.2h4.8l.5 2.4a7 7 0 0 1 1.5.9l2.4-.8 2.4 4.2-1.8 1.6a7 7 0 0 1 0 1.8l1.8 1.6-2.4 4.2-2.4-.8a7 7 0 0 1-1.5.9l-.5 2.4H9.6l-.5-2.4a7 7 0 0 1-1.5-.9l-2.4.8-2.4-4.2 1.8-1.6a7 7 0 0 1 0-1.8L2.8 9.9l2.4-4.2 2.4.8a7 7 0 0 1 1.5-.9z"/><circle cx="12" cy="12.4" r="3"/></svg>
   </a>
+  </div>
 </div></header>
 <main>
   <div class="hero"><div class="wrap hero-row">

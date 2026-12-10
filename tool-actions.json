@@ -1,4 +1,5 @@
 {"version":1,"tools":[
+ {"id":"account","title":"个人中心","path":"/account.html","aliases":["个人中心","账户中心"],"actions":[]},
  {"id":"scan","title":"文档扫描","path":"/document-scan.html","aliases":["文档扫描","纸质","扫描件","扫描","找边","证件扫描"],"actions":[
    {"id":"scan-bw","label":"选择照片做黑白扫描","terms":["黑白","增强","变清晰"],"query":{"filter":"bw","preview":"1"},"hint":"选择照片后自动找边、生成黑白预览；满意后自行保存。"},
    {"id":"scan-photo","label":"拍摄或选择照片扫描","terms":["扫描","找边","裁正"],"query":{},"hint":"选择照片后在本机自动找边和裁正。"}]},
