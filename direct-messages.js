@@ -1,3 +1,4 @@
+import {installLocalChatVoice} from '/chat-local-voice.js?v=1';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
@@ -12,9 +13,13 @@ let threads=[],thread=null,loaded=[],seen=new Set(),scoped=0,inboxMore=false,run
 let sendRetry=null, olderMore=false,inboxSerial=0,readBusy=false;
 let lastPresence=0,renderedInbox='',renderedThread='';
 const note=m=>{status.textContent=m;};
+const voice=installLocalChatVoice({button:$('dm-voice'),input:body,status:$('dm-voice-status'),
+  canRecord:()=>!workspace.hidden&&!conversation.hidden&&!send.hidden&&thread?.can_send===true,
+  target:()=>thread?.id||null});
 function auth(authenticated){
   $('dm-login').hidden=authenticated;workspace.hidden=!authenticated;
   if(!authenticated){
+    voice.cancel();
     inboxSerial++;scoped++;threads=[];loaded=[];thread=null;seen=new Set();sendRetry=null;
     list.replaceChildren();messages.replaceChildren();conversation.hidden=true;renderedInbox='';renderedThread='';lastPresence=0;
     workspace.dataset.open='false';send.hidden=true;body.value='';
@@ -91,7 +96,7 @@ function showThread(){
       action('屏蔽','block');
     }
   }
-  send.hidden=t.can_send!==true;
+  send.hidden=t.can_send!==true;voice.update();
 }
 function paneVisible(){
   if(document.hidden||workspace.hidden)return false;
@@ -158,6 +163,7 @@ async function reloadThread({previous=false,fresh=false,forceBottom=false,quiet=
   }catch(e){if(epoch===scoped&&!quiet)$('dm-thread-status').textContent=e.message;}
 }
 async function openThread(id){
+  if(thread?.id!==id){voice.cancel();$('dm-voice-status').textContent='';}
   if(!uuid(id))return;
   scoped++;thread={id};renderedThread='';loaded=[];olderMore=false;sendRetry=null;body.value='';viewer?.disconnect();
   conversation.hidden=false;workspace.dataset.open='true';buttons.replaceChildren();messages.replaceChildren();
@@ -189,7 +195,7 @@ send.addEventListener('submit',async e=>{
   e.preventDefault();
   const value=body.value.trim();
   if(running||thread?.can_send!==true||!value||Array.from(value).length>1000)return;
-  const id=thread.id,epoch=scoped;
+  voice.cancel();const id=thread.id,epoch=scoped;
   if(!sendRetry||id!==sendRetry.id||value!==sendRetry.body)sendRetry={action:'send',id,body:value,message:crypto.randomUUID()};
   running=true;const button=send.querySelector('button');button.disabled=true;
   try{
@@ -200,7 +206,7 @@ send.addEventListener('submit',async e=>{
   finally{running=false;button.disabled=false;}
 });
 $('dm-back').addEventListener('click',()=>{
-  scoped++;thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
+  voice.cancel();scoped++;thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
 });
 older.addEventListener('click',()=>void reloadThread({previous:true}));
 $('dm-more-threads').addEventListener('click',()=>void inbox(true));

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>真人私信 · Bowen</title>
 <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
 <link rel="apple-touch-icon" href="/image/brand/bowen-180.png">
 <script src="/site-theme.js?v=1"></script>
 <link rel="stylesheet" href="/direct-messages.css?v=1">
-<script type="module" src="/direct-messages.js?v=1"></script>
+<script type="module" src="/direct-messages.js?v=2"></script>
+<link rel="stylesheet" href="/chat-local-voice.css?v=1">
 </head>
 <body>
 <header class="dm-header"><a href="/function.html">返回功能导航</a><a href="/account.html">个人中心</a></header>
@@ -28,7 +29,7 @@
       <div class="dm-section-head"><button id="dm-back" type="button">返回会话</button><h2 id="dm-peer"></h2></div>
       <p id="dm-thread-status" role="status"></p><div id="dm-thread-controls"></div>
       <div id="dm-scroll" tabindex="0" aria-label="消息记录"><button id="dm-older" type="button" hidden>更早的消息</button><ol id="dm-messages" class="dm-list"></ol></div>
-      <form id="dm-send" hidden><label>消息<textarea id="dm-body" name="body" rows="2" maxlength="1000" required></textarea></label><button type="submit">发送</button></form>
+      <form id="dm-send" hidden><label>消息<textarea id="dm-body" name="body" rows="2" maxlength="1000" required></textarea></label><div class="chat-voice-actions"><button type="button" id="dm-voice" aria-pressed="false">语音输入</button><button type="submit">发送</button></div><small id="dm-voice-status" class="chat-voice-status" role="status"></small></form>
     </section>
   </div>
 </main>

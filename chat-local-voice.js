@@ -1,0 +1,142 @@
+const TARGET_RATE=16000;
+const LIMIT_MS=20000;
+const finishTimeout=90000;
+const abortError=()=>new DOMException('录音已取消','AbortError');
+const valid=()=>{
+ const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+ return typeof Audio==='function'&&typeof globalThis.MediaRecorder==='function'&&typeof globalThis.Worker==='function'&&!!navigator.mediaDevices?.getUserMedia;
+};
+
+export function monoPcm(sound){
+ const channels=Array.from({length:Math.min(8,sound.numberOfChannels)},(_,i)=>sound.getChannelData(i));
+ if(!channels.length||!sound.length||!sound.sampleRate)return new Float32Array();
+ const ratio=sound.sampleRate/TARGET_RATE;
+ const length=Math.min(TARGET_RATE*22,Math.floor(sound.length/ratio));
+ const pcm=new Float32Array(length);
+ for(let j=0;j<length;j++){
+  const begin=Math.min(sound.length-1,Math.floor(j*ratio));
+  const end=Math.min(sound.length,Math.max(begin+1,Math.floor((j+1)*ratio)));
+  let value=0;
+  for(const samples of channels)for(let k=begin;k<end;k++) value+=samples[k];
+  pcm[j]=value/((end-begin)*channels.length);
+ }
+ return pcm;
+}
+export function insertDraft(input,text){
+ const max=input.maxLength>0?input.maxLength:Infinity;
+ const existing=input.value;
+ const spacer=existing&&!/\s$/.test(existing)?' ':'';
+ const room=Math.max(0,max-existing.length-spacer.length);
+ if(!room)return false;
+ const take=String(text).trim().slice(0,room).replace(/[\uD800-\uDBFF]$/,'');
+ if(!take)return false;
+ input.value=existing+spacer+take;
+ input.dispatchEvent(new Event('input',{bubbles:true}));
+ return true;
+}
+
+export function installLocalChatVoice({button,input,status,canRecord=()=>true,target=()=>null}){
+ let job=null,engine=null;
+ const say=message=>{status.textContent=message;};
+ const stopTracks=stream=>{for(const a of stream?.getTracks?.()||[])a.stop();};
+ const closeAudio=j=>{if(j.audio&&j.audio.state!=='closed')void j.audio.close().catch(()=>{});};
+ const clear=j=>{clearTimeout(j.end);stopTracks(j.stream);closeAudio(j);};
+ function update(){
+  button.textContent=job?.phase==='recording'?'停止录音':'语音输入';
+  button.setAttribute('aria-pressed',String(job?.phase==='recording'));
+  button.disabled=!canRecord()||!!job&&job.phase!=='recording';
+ }
+ function cancel(){
+  if(!job)return;
+  const expired=job;job=null;
+  expired.controller.abort();
+  if(expired.recorder&&expired.recorder.state!=='inactive'){try{expired.recorder.stop();}catch{}}
+  clear(expired);say('');update();
+ }
+ function allowed(j){return job===j&&!j.controller.signal.aborted&&canRecord()&&target()===j.target;}
+ function recognize(pcm,j){
+  return new Promise((resolve,reject)=>{
+   const signal=j.controller.signal;
+   if(signal.aborted){reject(abortError());return;}
+   try{engine??=new Worker(new URL('/subtitle-asr-worker.js?v=3',location.origin));}catch(e){reject(e);return;}
+   const w=engine;
+   const dispose=()=>{
+    clearTimeout(timer);signal.removeEventListener('abort',onAbort);w.removeEventListener('message',onMessage);w.removeEventListener('error',onFault);
+   };
+   const fail=e=>{dispose();w.terminate();if(engine===w)engine=null;reject(e);};
+   const onFault=()=>fail(Error('本地模型暂时没能启动，请重试。'));
+   const onAbort=()=>fail(abortError());
+   const onMessage=e=>{
+    if(e.data?.type==='result'){
+     dispose();
+     const cues=Array.isArray(e.data.cues)?e.data.cues:[];
+     resolve(cues.map(x=>typeof x?.text==='string'?x.text.trim():'').filter(Boolean).join(''));
+    }else if(e.data?.type==='error'){fail(Error(e.data.message||'本地语音识别失败。'));}
+    else if(e.data?.type==='progress'&&allowed(j)){
+     if(e.data.phase==='download')say('正在加载本地普通话模型，首次可能较慢。录音不会上传。');
+     else say('正在设备上转成文字…');
+    }
+   };
+   const timer=setTimeout(()=>fail(Error('本地模型加载或识别超时，请检查网络再试。录音没有上传。')),finishTimeout);
+   signal.addEventListener('abort',onAbort,{once:true});w.addEventListener('message',onMessage);w.addEventListener('error',onFault);
+   try{w.postMessage({type:'transcribe',pcm},[pcm.buffer]);}catch(e){fail(e);}
+  });
+ }
+ function stop(j){
+  if(!allowed(j))return cancel();
+  clearTimeout(j.end);
+  if(j.recorder?.state==='recording'){
+   j.phase='processing';say('正在设备上转成文字…');update();
+   j.recorder.stop();stopTracks(j.stream);
+  }
+ }
+ async function transcribe(j){
+  if(!allowed(j)){if(job===j)cancel();return;}
+  try{
+   const recording=new Blob(j.chunks,{type:j.recorder?.mimeType||j.chunks[0]?.type});
+   j.chunks.length=0;
+   if(recording.size===0)throw Error('这次没有录到声音，请再试一次。');
+   const wave=await j.audio.decodeAudioData(await recording.arrayBuffer());
+   if(!allowed(j))return;
+   const pcm=monoPcm(wave);
+   if(pcm.length<4000)throw Error('录音太短，请说完后再停止。');
+   const words=await recognize(pcm,j);
+   if(!allowed(j))return;
+   if(!words){say('没有听清，请再试一次。');return;}
+   say(insertDraft(input,words)?'已写入输入框，可以修改后再发送。':'输入框已满，请先删掉部分文字。');
+  }catch(e){if(allowed(j)&&e.name!=='AbortError')say(e.message||'转写失败，仍可用键盘输入。');}
+  finally{clear(j);if(job===j){job=null;update();}}
+ }
+ async function begin(){
+  if(job||!canRecord())return;
+  if(!valid()){say('当前浏览器不支持本地语音输入，请用键盘或换最新版浏览器。');return;}
+  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
+  const j={target:target(),controller:new AbortController(),chunks:[],phase:'starting'};
+  job=j;say('正在请求麦克风权限…');update();
+  try{
+   j.audio=new Audio();
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
+   j.stream=stream;
+   if(!allowed(j)){clear(j);if(job===j){job=null;update();}return;}
+   j.recorder=new MediaRecorder(stream);
+   j.recorder.ondataavailable=e=>{if(allowed(j)&&e.data?.size)j.chunks.push(e.data);};
+   j.recorder.onstop=()=>{stopTracks(j.stream);void transcribe(j);};
+   j.recorder.onerror=()=>{if(allowed(j)){cancel();say('无法录音，请检查麦克风。');}};
+   j.recorder.start();j.phase='recording';say('正在录音，最长 20 秒。点「停止录音」开始转写。');
+   j.end=setTimeout(()=>stop(j),LIMIT_MS);update();
+  }catch(e){
+   clear(j);
+   if(job!==j)return;
+   job=null;update();
+   say(e.name==='NotAllowedError'?'请为这个站点开启麦克风权限。':'无法开始录音，请确认麦克风可用。');
+  }
+ }
+ button.addEventListener('click',()=>{if(job?.phase==='recording')stop(job);else void begin();});
+ window.addEventListener('pagehide',()=>{cancel();engine?.terminate();engine=null;});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
+ window.addEventListener('message',e=>{
+  if(window.parent!==window&&e.source===window.parent&&e.origin===location.origin&&e.data==='bowen-voice-stop')cancel();
+ });
+ update();
+ return {cancel,update:()=>{if(job&&!allowed(job))cancel();else update();}};
+}

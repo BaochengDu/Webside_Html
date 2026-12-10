@@ -1,3 +1,4 @@
+import {installLocalChatVoice} from '/chat-local-voice.js?v=1';
 let localKnowledge;
 void import('./site-help-knowledge.js?v=2').then(x=>{localKnowledge=x}).catch(()=>{});
 const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);
@@ -9,6 +10,7 @@ const app=args.get('app')==='1' && !embedded;
 const page=args.get('page')||location.pathname;
 const log=$('messages'), input=$('question'), send=$('send'), examples=$('examples');
 let busy=false;
+const voice=installLocalChatVoice({button:$('help-voice'),input,status:$('help-voice-status'),canRecord:()=>!busy});
 const history=[];
 const actionRegistry=app?import('./site-help-actions.js').then(async m=>({m,tools:await m.loadActionRegistry()})).catch(()=>null):Promise.resolve(null);
 if(embedded){
@@ -40,11 +42,12 @@ function modelHistory(){return history.slice(-6).map(x=>({role:x.role,content:x.
 async function ask(text){
   const question=text.trim();
   if(busy||!question||question.length>180)return;
+  voice.cancel();
   if(containsPrivateData(question)||localKnowledge?.asksSensitive(question)){append('请不要在客服里填写密码、验证码、证件号码或其他敏感信息。');input.value='';return;}
   const previous=modelHistory();
   append(question,'user');input.value='';
   const local=localKnowledge?.answerLocal(question);
-  busy=true;send.disabled=true;examples.querySelectorAll('button').forEach(b=>{b.disabled=true});
+  busy=true;voice.update();send.disabled=true;examples.querySelectorAll('button').forEach(b=>{b.disabled=true});
   const wait=append('正在想…');
   if(app)void actionRegistry.then(registry=>{
     const action=registry?.m.suggest(registry.tools,question,local?.tool);
@@ -62,7 +65,7 @@ async function ask(text){
   }
   wait.firstElementChild.textContent=answer;
   history.push({role:'user',content:question},{role:'assistant',content:answer});if(history.length>6)history.splice(0,history.length-6);
-  busy=false;send.disabled=false;examples.querySelectorAll('button').forEach(b=>{b.disabled=false});log.scrollTop=log.scrollHeight;
+  busy=false;voice.update();send.disabled=false;examples.querySelectorAll('button').forEach(b=>{b.disabled=false});log.scrollTop=log.scrollHeight;
 }
 $('ask').addEventListener('submit',e=>{e.preventDefault();void ask(input.value)});
 refreshExamples();

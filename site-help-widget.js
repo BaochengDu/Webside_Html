@@ -31,7 +31,7 @@ function init(){
     const view=document.createElement('div');view.className='bowen-help-view';
     const frame=document.createElement('iframe');frame.title=name;frame.referrerPolicy='same-origin';
     frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'+(index===1?' allow-downloads':index===2?' allow-modals':''));
-    if(index===1)frame.allow="microphone 'self'";
+    frame.allow="microphone 'self'";
     const url=new URL(path,location.origin);if(index===0)url.searchParams.set('page',location.pathname);
     const link=document.createElement('a');link.textContent='在新页面打开';link.href=index===1?'/function.html?chat=avatar':url.href;link.target='_blank';link.rel='noopener noreferrer';
     const ux=document.createElement('div');ux.className='bowen-help-portal';
@@ -40,8 +40,9 @@ function init(){
     return {name,option,view,frame,url};
   });
   panel.append(header,menu,...views.map(v=>v.view));box.append(panel,button);document.body.append(box);
+  function pauseAudio(index){views[index]?.frame.contentWindow?.postMessage('bowen-voice-stop',location.origin);}
   function activate(index){
-    active=index;title.textContent=views[active].name+' ▾';
+    if(active!==index)pauseAudio(active);active=index;title.textContent=views[active].name+' ▾';
     title.setAttribute('aria-label','当前聊天：'+views[active].name+'，切换聊天');
     for(let i=0;i<views.length;i++){
       const {option,view,frame,url}=views[i];const selected=active===i;
@@ -57,7 +58,7 @@ function init(){
     panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
     button.setAttribute('aria-label',open?'收起消息中心':'打开消息中心');
     if(open){activate(active);title.focus();}
-    else{showMenu(false);button.focus();}
+    else{pauseAudio(active);showMenu(false);button.focus();}
   }
   button.addEventListener('click',()=>toggle(panel.hidden));close.addEventListener('click',()=>toggle(false));
   title.addEventListener('click',()=>showMenu(menu.hidden));

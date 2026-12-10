@@ -111,7 +111,7 @@
         }
     </style>
 <link rel="stylesheet" href="/site-help-widget.css?v=3">
-<script type="module" src="/site-help-widget.js?v=3"></script>
+<script type="module" src="/site-help-widget.js?v=4"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=2"></script>
@@ -205,6 +205,8 @@
         let recordingTimer;
         let micStream;
         let micStarting = false;
+        let voiceEpoch = 0;
+        let speechRequest;
 
         // 全局变量
         let aiName = '杜岳潼'; // 默认使用中文名字
@@ -241,8 +243,30 @@
         function initVoiceRecognition() {
             // 注册语音按钮事件
             voiceButton.addEventListener('click', toggleVoiceRecording);
+            window.addEventListener('pagehide', cancelAvatarRecording);
+            document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAvatarRecording(); });
+            window.addEventListener('message', e => {
+                if (window.parent!==window && e.source===window.parent && e.origin===location.origin && e.data==='bowen-voice-stop') cancelAvatarRecording();
+            });
         }
         
+        function cancelAvatarRecording() {
+            voiceEpoch++;
+            speechRequest?.abort();
+            clearTimeout(recordingTimer);
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.onstop = null;
+                try { mediaRecorder.stop(); } catch {}
+            }
+            micStream?.getTracks().forEach(track => track.stop());
+            micStream = null; isRecording = false; transcribing = false;
+            voiceButton.classList.remove('text-red-500');
+            voiceButton.querySelector('i').className = 'fa fa-microphone text-xl';
+            voiceButton.setAttribute('aria-label', '开始录音');
+            voiceStatus.classList.add('hidden');
+            voiceButton.disabled = false;
+        }
+
         // 切换语音录制状态
         async function toggleVoiceRecording() {
             if (sending || transcribing || micStarting) return;
@@ -268,7 +292,10 @@
         // 开始录音
         async function startRecording() {
             // 请求麦克风权限
-            const stream = micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const cycle = ++voiceEpoch;
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (cycle !== voiceEpoch) { stream.getTracks().forEach(track => track.stop()); return; }
+            micStream = stream;
             
             if (!window.MediaRecorder || !(window.AudioContext || window.webkitAudioContext)) {
                 throw new Error('当前浏览器不支持录音，请用 Chrome、Edge 或 Safari。');
@@ -281,7 +308,7 @@
                 micStream?.getTracks().forEach(track => track.stop());
                 if (audioContext?.state !== 'closed') audioContext?.close().catch(() => {});
                 // 录音停止后进行语音识别
-                recognizeVoice(audioBlob);
+                recognizeVoice(audioBlob, cycle);
             };
             
             // 开始录制
@@ -325,7 +352,9 @@
         }
         
         // 语音识别
-        async function recognizeVoice(blob) {
+        async function recognizeVoice(blob, cycle) {
+            const controller = new AbortController();
+            speechRequest = controller;
             try {
                 // 转换音频格式为PCM
                 const arrayBuffer = await blob.arrayBuffer();
@@ -336,7 +365,9 @@
                 const resampledBuffer = await resampleAudio(audioBuffer, 16000);
                 const pcmData = convertTo16BitPCM(resampledBuffer);
                 
-                const result = await callBackend('speech', pcmData, 'application/octet-stream');
+                if (cycle !== voiceEpoch || controller.signal.aborted) return;
+                const result = await callBackend('speech', pcmData, 'application/octet-stream', controller.signal);
+                if (cycle !== voiceEpoch || controller.signal.aborted) return;
 
                 if (result.text) {
                     messageInput.value = [messageInput.value.trim(), result.text.trim()].filter(Boolean).join(" ");
@@ -346,10 +377,10 @@
                     addMessage('抱歉，未能识别到语音，请重试。', 'ai');
                 }
             } catch (error) {
-                addMessage(error.message || '语音识别失败，请重试。', 'ai');
+                if (cycle === voiceEpoch && !controller.signal.aborted) addMessage(error.message || '语音识别失败，请重试。', 'ai');
             } finally {
-                transcribing = false;
-                voiceButton.disabled = false;
+                if (speechRequest === controller) speechRequest = null;
+                if (cycle === voiceEpoch) { transcribing = false; voiceButton.disabled = false; }
             }
         }
 
@@ -524,11 +555,11 @@
             }
         }
 
-        async function callBackend(kind, body, contentType = 'application/json') {
+        async function callBackend(kind, body, contentType = 'application/json', signal) {
             const response = await fetch(kind === 'speech' ? '/api/deepseek-avatar-voice' : API_URL, {
                 method: 'POST',
                 headers: {'Content-Type': contentType},
-                body,
+                body, signal,
             });
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) throw new Error(data?.error || '后端暂不可用。');
