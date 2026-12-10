@@ -1,16 +1,17 @@
 import {FORMAT,MAX_IMAGE,safeId,makePhotoDevice,sealPhoto,openPhoto} from './chat-photo-wire.js?v=1';
 
 const DB='tongchat-web-photos-v1', ENDPOINT='/api/direct-messages?photo_relay=1';
+const ACCOUNT_ENDPOINT='/api/direct-messages?photo_relay=2',ACCOUNT_FORMAT='account-private-jpeg-v2';
 const dKey=owner=>'device:'+owner, pKey=owner=>'pending:'+owner;
 const iKey=(owner,thread,id)=>'image:'+owner+':'+thread+':'+id;
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function button(text){const b=node('button',text);b.type='button';return b;}
 const validRow=row=>safeId(row?.id)&&row.body==='[照片]'&&typeof row.mine==='boolean';
 
-async function rpc(action,args,signal){
+async function rpc(action,args,signal,endpoint=ENDPOINT){
  let res;
  try{
-  res=await fetch(ENDPOINT,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',
+  res=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),signal});
  }catch(e){if(signal?.aborted)throw e;throw new Error('网络暂不可用，请稍后再试。');}
  const data=await res.json().catch(()=>null);
@@ -283,12 +284,45 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
    }
   }catch(err){if(current(c))c.snooze.set(attachment,Date.now()+25000);}
  }
+ async function receiveFromAccount(c){
+  const now=Date.now();
+  if(!c.allowed||!visible()||now<c.nextAccountReceive)return;
+  c.nextAccountReceive=now+5500;
+  const accountRpc=(action,args)=>rpc(action,args,c.controller.signal,ACCOUNT_ENDPOINT);
+  if(now>=c.accountCapUntil){
+   c.accountCapUntil=now+25000;
+   try{
+    const d=await accountRpc('capabilities',{});
+    requireCurrent(c);
+    c.accountRelay=d.enabled===true&&d.version===2&&d.protocol===ACCOUNT_FORMAT;
+   }catch(err){if(err.status===401)throw err;c.accountRelay=false;}
+  }
+  if(!c.accountRelay)return;
+  const next=[...c.rows].find(([id])=>!cache.has(id)&&(c.accountAttempted.get(id)||0)<=now);
+  if(!next)return;
+  const [attachment,mine]=next,thread=c.thread;
+  c.accountAttempted.set(attachment,now+35000);
+  try{
+   const d=await accountRpc('get',{thread,attachment});requireCurrent(c);
+   if(d.protocol!==ACCOUNT_FORMAT||d.thread!==thread||d.attachment!==attachment||d.mime!=='image/jpeg'||
+      typeof d.data!=='string'||d.data.length>1398102||!/^[A-Za-z0-9_-]+$/.test(d.data)||d.data.length%4===1||
+      !Number.isFinite(Date.parse(d.expires_at))||Date.parse(d.expires_at)<=Date.now())return;
+   const bytes=Uint8Array.from(atob(d.data.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+   if(bytes.length<4||bytes.length>1048576||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)return;
+   requireCurrent(c);
+   await put(iKey(c.owner,thread,attachment),{mine,blob:new Blob([bytes],{type:'image/jpeg'}),proof:null});
+  }catch(err){
+   if(err.status===401)throw err;
+   if(err.status===404||err.status===403)c.accountAttempted.set(attachment,Infinity);
+  }
+ }
  const badReceipt=()=>new Error('收图确认格式不正确。');
  function sync(t,rows){
   if(!safeId(t?.id)||!visible())return;
-  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,snooze:new Map(),checked:0,nextReceive:0,busy:false};}
+  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,snooze:new Map(),checked:0,nextReceive:0,nextAccountReceive:0,accountCapUntil:0,accountRelay:false,accountAttempted:new Map(),busy:false};}
   const c=ctx;c.allowed=t.can_send===true;
-  c.rows=new Map(rows.filter(validRow).map(m=>[m.id,m.mine]));update();
+  c.rows=new Map(rows.filter(validRow).map(m=>[m.id,m.mine]));
+  for(const id of c.accountAttempted.keys())if(!c.rows.has(id))c.accountAttempted.delete(id);update();
   if(c.busy)return;
   c.busy=true;
   void (async()=>{
@@ -297,7 +331,7 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
     c.device=await get(dKey(c.owner));requireCurrent(c);
     c.pending=await get(pKey(c.owner));requireCurrent(c);
     update();await visiblePhotos(c);
-    if(!flight){await receive(c);requireCurrent(c);await visiblePhotos(c);}
+    if(!flight){await receive(c);requireCurrent(c);await receiveFromAccount(c);requireCurrent(c);await visiblePhotos(c);}
    }catch(err){if(current(c)&&err.status===401){reset();onChange();}}
    finally{c.busy=false;}
   })();

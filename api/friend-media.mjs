@@ -48,6 +48,17 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
      return data?.id?ok({item:postInfo(data),signed_in:!!actor}):bad(404,'动态暂不可见。');
     }
     if(!actor)return bad(401,'请登录后查看。');
+    if(q.mode==='person'){
+     const p={user:q.user,limit:q.limit==='1'?1:12};
+     if(typeof q.user!=='string'||!/^[a-z0-9_]{3,32}$/.test(q.user)||(q.limit!==undefined&&!['1','12'].includes(q.limit)))return bad(400,'请提供有效的账号与条数。');
+     if(q.before!==undefined||q.prior!==undefined){
+      if(typeof q.before!=='string'||q.before.length>45||!Number.isFinite(Date.parse(q.before))||!uuid(q.prior))return bad(400,'翻页位置不正确。');
+      p.before=q.before;p.prior=q.prior;
+     }
+     const data=await svc.person(actor,p);
+     if(data?.status!=='ok'||!Array.isArray(data.items))return respond(data);
+     return ok({items:data.items.map(postInfo),has_more:data.has_more===true});
+    }
     if(q.mode==='mine'||q.mode==='review'){
      const p={};
      if(q.before!==undefined||q.prior!==undefined){

@@ -14,6 +14,11 @@ export function mediaServices(req,env,net=fetch){
    if(!r.ok)throw Error('friends media datastore unavailable');
    return r.json();
   },
+  async person(actor,p){
+   const r=await call('/rest/v1/rpc/bowen_personal_moments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({actor,p})});
+   if(!r.ok)throw Error('personal moments unavailable');
+   return r.json();
+  },
   object:(key,read=false,opt={})=>call('/storage/v1/object/'+(read?'authenticated/':'')+'bowen-album/'+key,opt),
   remove:keys=>call('/storage/v1/object/bowen-album',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:keys})})
  };

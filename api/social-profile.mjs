@@ -1,5 +1,6 @@
 import {beforeWebSession} from './_private/web-session.mjs';
 import chatPhotoRelay from './_private/chat-photo-relay.mjs';
+import chatPhotoAccount from './_private/chat-photo-account.mjs';
 import profileNetwork from './_private/profile-network.mjs';
 import aiHistory from './_private/ai-history.mjs';
 import directMessages from './_private/direct-messages.mjs';
@@ -67,6 +68,7 @@ export default async function social(req,res){
  }
  if(path==='/api/direct-messages'||mode==='dm'){
   if(req.query?.photo_relay==='1')return chatPhotoRelay(req,res);
+  if(req.query?.photo_relay==='2')return chatPhotoAccount(req,res);
   return req.query?.ai_sessions==='1'?aiHistory(req,res):directMessages(req,res);
  }
  if(path==='/api/user-avatar'||mode==='avatar')return userAvatar(req,res);

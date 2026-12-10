@@ -1,3 +1,4 @@
+import {createPreciseSubtitle} from './_private/precise-subtitle.mjs';
 import {creditGuard} from './_private/credits.mjs';
 import {asrCents} from '../credit-prices.mjs';
 import {createHash, randomUUID} from 'node:crypto';
@@ -111,4 +112,14 @@ export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
   return json(res,200,{cues});
  };
 }
-export default createBaiduHandler();
+const precise=createPreciseSubtitle('baidu');
+const legacy=createBaiduHandler();
+export default function route(req,res){
+ if(req.query?.billing==='precise')return precise(req,res);
+ if(process.env.BOWEN_PRECISE_CUTOVER==='1'){
+  res.setHeader('Cache-Control','private, no-store');
+  if(req.method==='GET')return res.status(200).json({available:false,requires_quote:true});
+  return res.status(409).json({error:'此云端功能需要先确认精确报价，请用支持报价的新版本。'});
+ }
+ return legacy(req,res);
+}
