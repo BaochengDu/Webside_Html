@@ -21,7 +21,15 @@
   const accountHome=byId('account-home'),logout=byId('logout'),list=byId('reminders-items'),status=byId('reminders-status'),readAll=byId('reminders-read-all');
   const historyList=byId('my-moments-items'),historyStatus=byId('my-moments-status'),historyMore=byId('my-moments-more');
   let historyCursor=null;
-  let version=0,historyVersion=0,mutating=false;
+  let version=0,historyVersion=0,mutating=false,siteSignedIn=false,lastBeat=0;
+  async function heartbeat(){
+    if(!siteSignedIn||document.hidden||Date.now()-lastBeat<30000)return;
+    lastBeat=Date.now();
+    try{
+      const r=await fetch('/api/direct-messages',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'presence'})});
+      if(r.status===401)clearAccount();
+    }catch{}
+  }
   const accountVisible=()=>!!accountHome&&!accountHome.hidden;
   async function get(url,options){
     const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
@@ -39,7 +47,7 @@
     return '';
   }
   function clearAccount(){
-    ++version;++historyVersion;badge(0);
+    ++version;++historyVersion;siteSignedIn=false;lastBeat=0;badge(0);
     if(list){list.replaceChildren();status.textContent='';readAll.hidden=true;}
     if(historyList){historyList.replaceChildren();historyStatus.textContent='';historyCursor=null;if(historyMore)historyMore.hidden=true;}
   }
@@ -74,7 +82,7 @@
       const data=await get(endpoint+(own?'':'?summary=1'));
       if(seq!==version)return;
       if(!data){clearAccount();return;}
-      badge(data.unread);
+      siteSignedIn=true;void heartbeat();badge(data.unread);
       if(own)fillNotices(data);
     }catch{if(own&&seq===version&&!list.children.length)status.textContent='提醒暂时加载失败，稍后会重试。';}
   }
@@ -148,5 +156,6 @@
   window.addEventListener('focus',()=>void refresh());
   window.addEventListener('bowen:notices-refresh',()=>void refresh());
   if(badges.length||list)window.setInterval(()=>{if(!document.hidden)void refresh();},45000);
+  if(badges.length||list)window.setInterval(()=>void heartbeat(),30000);
   void refresh();void refreshHistory();
 })();

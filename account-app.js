@@ -11,7 +11,7 @@ async function sessionCall(action,args={}){
 }
 const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
 function note(message){$('notice').textContent=message;}
-function returnAfterLogin(){const target=new URLSearchParams(location.search).get('return');if(target==='friends'||target==='album')location.assign('/'+target+'.html');}
+function returnAfterLogin(){const target=new URLSearchParams(location.search).get('return');if(target==='friends'||target==='album'||target==='direct-messages')location.assign('/'+target+'.html');}
 if(!HOST||!KEY)note('账号服务暂未开放。免费工具仍可使用。');
 function enabled(next){
   busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button,[data-login-mode]').forEach(b=>{b.disabled=busy;});

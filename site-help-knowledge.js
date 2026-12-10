@@ -3,7 +3,7 @@ export const tools = Object.freeze({
   pdf:{name:'PDF 小工具',path:'pdf-tools.html'},
   image:{name:'图片小工具',path:'image-tools.html'},
   subtitles:{name:'视频字幕',path:'video-subtitles.html'},
-  avatar:{name:'AI 分身',path:'ai-avatar.html'},
+  avatar:{name:'AI 分身',path:'function.html?chat=avatar'},
   album:{name:'相册一览',path:'album.html'},
   game:{name:'小游戏试玩',path:'games.html'}
 });

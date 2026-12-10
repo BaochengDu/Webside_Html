@@ -1,3 +1,4 @@
+import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=1';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const user=query.get('user');
@@ -7,6 +8,7 @@ let profile=null,busy=false,revision=0;
 const status=$('profile-status'),like=$('profile-like'),content=$('profile-content');
 function clear(){
  profile=null;
+ clearProfileAvatar();
  content.hidden=true;
  $('profile-title').textContent='用户主页';
  $('profile-signin').hidden=true;
@@ -14,6 +16,7 @@ function clear(){
 }
 function display(data){
  profile=data;
+ showProfileAvatar(data);
  $('profile-title').textContent=data.nickname;
  $('profile-handle').textContent='@'+data.username;
  $('profile-member').hidden=!data.is_member;

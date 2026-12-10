@@ -3,9 +3,17 @@
 #bowen-help-widget[aria-hidden=true],#bowen-help-panel[hidden]{display:none!important}
 #bowen-help-launch,#bowen-help-panel .bowen-help-title button{font:800 22px/1 system-ui;display:grid;place-items:center;width:46px;height:46px;padding:0;border:1.5px solid var(--bowen-ink);border-radius:50%;background:#ffdf80;color:var(--bowen-ink);box-shadow:3px 3px 0 var(--bowen-ink);cursor:pointer}
 #bowen-help-launch svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
-#bowen-help-panel{display:flex;flex-direction:column;width:min(382px,calc(100vw - 28px));height:min(565px,calc(var(--bowen-viewport) - max(96px,calc(var(--bowen-bottom) + 67px))));background:#fffcff;border:1.5px solid var(--bowen-ink);border-radius:18px;box-shadow:4px 5px 0 var(--bowen-ink);overflow:hidden}
+#bowen-help-panel{display:flex;flex-direction:column;width:min(448px,calc(100vw - 28px));height:min(655px,calc(var(--bowen-viewport) - max(96px,calc(var(--bowen-bottom) + 67px))));background:#fffcff;border:1.5px solid var(--bowen-ink);border-radius:18px;box-shadow:4px 5px 0 var(--bowen-ink);overflow:hidden}
 #bowen-help-panel .bowen-help-title{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:5px 9px 5px 15px;background:#e8dcff;border-bottom:1px solid #cdbbe8;color:var(--bowen-ink);font-size:.98rem}
 #bowen-help-panel .bowen-help-title button{background:#fff9;border-radius:10px;box-shadow:none;width:40px;height:40px;font-size:24px}
 #bowen-help-panel iframe{min-height:0;flex:1;width:100%;border:0;background:#fffcff}
 @media(max-width:540px){#bowen-help-widget{right:max(12px,env(safe-area-inset-right));--bowen-bottom:12px}#bowen-help-widget[data-page="/ai-avatar.html"]{--bowen-bottom:78px}}
 @media(max-height:450px){#bowen-help-panel{height:min(375px,calc(var(--bowen-viewport) - 83px))}}
+#bowen-help-panel .bowen-help-title .bowen-help-select{display:inline-flex;align-items:center;justify-content:flex-start;width:auto;min-height:40px;height:auto;padding:5px 8px;text-align:left;font:750 .9rem/1.25 system-ui;color:var(--bowen-ink)}
+#bowen-help-panel .bowen-help-options{position:absolute;top:54px;left:9px;z-index:2;display:grid;gap:4px;padding:6px;max-width:calc(100% - 18px);background:#f0e7ff;border:1px solid #a48acb;border-radius:10px;box-shadow:2px 2px 0 var(--bowen-ink)}
+#bowen-help-panel .bowen-help-options button{font:750 .82rem/1.2 system-ui;min-height:37px;padding:3px 9px;border:1px solid #ab93d3;border-radius:8px;background:#fff;color:#392568;cursor:pointer;text-align:left}
+#bowen-help-panel .bowen-help-options button[aria-pressed=true]{background:#ffdf80;color:#21162e;border-color:currentColor}
+#bowen-help-panel .bowen-help-view{display:flex;min-height:0;flex:1;flex-direction:column}
+#bowen-help-panel .bowen-help-view[hidden],#bowen-help-panel .bowen-help-options[hidden]{display:none!important}
+#bowen-help-panel .bowen-help-portal{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 10px;font-size:.71rem;background:#fffcff;color:#56436c}
+#bowen-help-panel .bowen-help-portal a{color:#4b258c;font-weight:750;text-underline-offset:2px}

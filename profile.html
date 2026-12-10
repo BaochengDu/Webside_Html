@@ -11,9 +11,12 @@
 <link rel="manifest" href="/bowen.webmanifest">
 <script src="/site-theme.js?v=1"></script>
 <link rel="stylesheet" href="/profile.css?v=1">
+<link rel="stylesheet" href="/profile-avatar.css?v=1">
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
-<script type="module" src="/profile.js?v=1"></script>
+<script type="module" src="/profile.js?v=2"></script>
+<link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=2"></script>
+<link rel="stylesheet" href="/site-help-widget.css?v=3"><script type="module" src="/site-help-widget.js?v=3"></script>
 </head>
 <body data-bowen-page="profile">
 <header class="profile-top"><div class="profile-wrap profile-bar"><a class="profile-brand" href="/function.html"><span aria-hidden="true">✦</span> Bowen</a><a class="personal-center" href="/account.html">个人中心</a></div></header>
@@ -24,6 +27,16 @@
 <p id="profile-status" role="status">正在加载…</p>
 <p id="profile-signin" hidden><a href="/account.html" class="profile-action">去登录</a></p>
 <div id="profile-content" hidden>
+<div class="profile-avatar-group">
+<span id="profile-avatar-placeholder" class="profile-avatar" aria-hidden="true">✦</span>
+<img id="profile-avatar-picture" class="profile-avatar" width="104" height="104" alt="用户头像" decoding="async" hidden>
+<form id="profile-avatar-form" hidden>
+<label for="profile-avatar-file">更换我的头像</label>
+<input type="file" id="profile-avatar-file" accept="image/jpeg,image/png,image/webp" required>
+<button class="profile-action" type="submit">上传头像</button>
+<p id="profile-avatar-status" role="status"></p>
+</form>
+</div>
 <p class="profile-handle" id="profile-handle"></p>
 <span id="profile-member" class="profile-member" hidden>会员</span>
 <dl class="profile-statistics"><div><dt>公开朋友圈</dt><dd id="profile-posts">0</dd></div><div><dt>主页获赞</dt><dd id="profile-likes">0</dd></div></dl>

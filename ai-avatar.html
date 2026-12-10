@@ -5,6 +5,17 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest">
     <meta charset="UTF-8">
+<script>
+(() => {
+  const q=new URLSearchParams(location.search);
+  if(q.get('widget')==='1'&&window.self!==window.top){
+    document.documentElement.dataset.avatarEmbed='true';
+    return;
+  }
+  if(q.get('app')==='1'||/BowenToolkitNative|BowenAvatar/i.test(navigator.userAgent))return;
+  location.replace('/function.html?chat=avatar');
+})();
+</script>
 <script src="/site-theme.js?v=1"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="avatar-release" content="baidu-voice-custom-domain">
@@ -99,11 +110,11 @@
             }
         }
     </style>
-<link rel="stylesheet" href="/site-help-widget.css?v=2">
-<script type="module" src="/site-help-widget.js?v=2"></script>
+<link rel="stylesheet" href="/site-help-widget.css?v=3">
+<script type="module" src="/site-help-widget.js?v=3"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
-<link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=1"></script>
+<link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=2"></script>
 </head>
 <body data-bowen-page="ai-avatar" class="bg-gray-100 font-sans text-textDark min-h-screen">
     <!-- 设置窗口 -->
@@ -157,7 +168,7 @@
                 </div>
                 <div>
                     <h3 id="chatName" class="font-medium">杜岳潼</h3>
-                    <p class="text-xs text-gray-500">在线</p>
+                    <p class="text-xs text-gray-500">可用</p>
                 </div>
             </div>
             <a class="personal-center" href="/account.html" title="在新标签页打开个人中心" target="_blank" rel="noopener">个人中心</a>

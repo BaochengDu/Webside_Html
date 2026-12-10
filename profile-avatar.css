@@ -1,0 +1,6 @@
+.profile-avatar-group{display:flex;align-items:flex-start;gap:.85rem;flex-wrap:wrap;margin:.85rem 0}
+.profile-avatar{width:6.5rem;height:6.5rem;border-radius:50%;object-fit:cover;border:1px solid var(--line);display:grid;place-items:center;background:var(--brand);color:#241b35;font-size:1.8rem;font-weight:800;flex:none;overflow:hidden}
+#profile-avatar-form{display:grid;gap:.35rem;justify-items:start;max-width:100%}
+#profile-avatar-form label{font-size:.85rem;font-weight:700}
+#profile-avatar-form input{max-width:100%;font:inherit;font-size:.85rem}
+#profile-avatar-status{margin:0;color:var(--muted);font-size:.84rem}
