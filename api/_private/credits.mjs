@@ -8,7 +8,13 @@ export function settings(env,{requireServer=true}={}) {
 }
 export function siteAllowed(req,env){
   const origins=(env.BOWEN_WEB_ORIGIN||'https://dubaocheng.com,https://duyuetong.com').split(',').map(x=>x.trim());
-  return typeof req.headers.origin==='string'&&origins.includes(req.headers.origin);
+  const origin=req.headers.origin;
+  if(typeof origin!=='string')return false;
+  if(origins.includes(origin))return true;
+  // Accept only this deployment's exact Vercel address for protected release checks.
+  const deployment=env.VERCEL_URL;
+  return env.BOWEN_STAGED_CHECK==='1'&&/^[a-z0-9-]+\.vercel\.app$/.test(deployment||'')
+    &&req.headers.host===deployment&&origin==='https://'+deployment;
 }
 export async function identify(config,token,net=fetch){
   if(!token||token.length>3800||!/^[-.\w]+$/.test(token))return null;
