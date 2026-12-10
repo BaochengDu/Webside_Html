@@ -21,3 +21,14 @@ html:not([data-arcade=play]):not([data-arcade=thunder]) .arc-back{display:none}
 @media(max-width:650px){.arc-grid{grid-template-columns:1fr}}
 @media(max-width:400px){.arc-sticker{right:4%;top:14%;font-size:1.25rem;padding:6px 8px}.arc-sticker small{font-size:.48rem}.arc-hero p{max-width:77%}.arc-machine{padding:9px}}
 @media (min-width:651px){.arc-thunder{grid-column:span 2}}
+
+.arc-ranking{width:min(960px,calc(100% - 32px));margin:18px auto 36px;padding:14px 16px;background:#f0e8ff;border:1.5px solid #211b35;border-radius:16px;box-shadow:3px 3px #211b35;scroll-margin-top:12px}
+.arc-ranking summary{cursor:pointer;font-weight:850;font-size:1.12rem;min-height:36px}
+.rank-toolbar,.rank-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.rank-toolbar label{font-weight:700}.rank-toolbar select{min-height:40px;padding:4px 8px;border:1px solid #9d8bb7;border-radius:8px;background:#fff}
+.arc-ranking table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden}
+.arc-ranking th,.arc-ranking td{text-align:left;padding:8px 10px;border-bottom:1px solid #e5dcef;overflow-wrap:anywhere}
+.arc-ranking th:first-child,.arc-ranking td:first-child{width:3.8rem}.arc-ranking th:last-child,.arc-ranking td:last-child{text-align:right;white-space:nowrap}
+.arc-ranking p{margin:5px 0;color:#564b68}.rank-actions a{font-weight:750}.rank-shortcut{margin:6px 0}
+.arc-keyboard{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:4px 0 9px;font-size:.83rem}
+.arc-keyboard select{width:auto;min-height:34px;padding:3px 7px}

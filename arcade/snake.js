@@ -4,8 +4,13 @@ const X = Math.floor((360 - SIZE * CELL) / 2);
 const Y = Math.floor((420 - SIZE * CELL) / 2);
 const DIRECTIONS = {up: [0,-1], down: [0,1], left: [-1,0], right:[1,0]};
 
+export function fruitPoints(seconds) {
+  if(seconds>=10)return 0;
+  return 10-Math.max(0,Math.floor(seconds)-5);
+}
+
 export default function snake(api) {
-  let body, food, vector, turns, score, elapsed, dead;
+  let body, food, vector, turns, score, eaten, age, elapsed, dead;
   const has = (x, y, cells = body) => cells.some(([a,b]) => a === x && b === y);
   function placeFood() {
     const empty = [];
@@ -19,7 +24,7 @@ export default function snake(api) {
     vector = DIRECTIONS.right;
     turns = [];
     food = [12,8];
-    score = 0;
+    score = eaten = age = 0;
     elapsed = 0;
     dead = false;
     api.score(score);
@@ -37,9 +42,10 @@ export default function snake(api) {
   function tick(dt) {
     if (dead || !body) return;
     elapsed += dt;
-    const step = Math.max(.072, .18 - .005 * score);
+    const step = Math.max(.072, .18 - .005 * eaten);
     while (elapsed >= step && !dead) {
       elapsed -= step;
+      age += step;
       vector = turns.shift() || vector;
       const x = body[0][0] + vector[0], y = body[0][1] + vector[1];
       const ate = food && x === food[0] && y === food[1];
@@ -49,7 +55,9 @@ export default function snake(api) {
       }
       body.unshift([x,y]);
       if (ate) {
-        api.score(++score);
+        const earned=fruitPoints(age+1e-7);
+        score+=earned;eaten++;age=0;
+        api.score(score);api.note?.(earned ? `这颗球 +${earned} 分` : '这颗球超时，本次 0 分');
         placeFood();
         if (!food) finish('填满整个棋盘，通关！');
       } else {
@@ -86,7 +94,7 @@ export default function snake(api) {
     });
     c.fillStyle = '#c8f0d0';
     c.font = '13px sans-serif';
-    c.fillText('滑动或方向键转向 · 吃掉小果子', 180, 399);
+    c.fillText(food&&!dead?`本颗球：${fruitPoints(age+1e-7)} 分 · ${Math.min(age,99).toFixed(1)} 秒`:'滑动或用选定的按键转向',180,399);
   }
   return {start, input, tick, draw};
 }

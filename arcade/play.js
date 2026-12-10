@@ -1,8 +1,8 @@
 const games={
-  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用方向键转向。吃果子，别撞边或自己。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=1')},
-  blocks:{title:'俄罗斯方块',code:'03 / BLOCKS',hint:'左右滑动挪方块，上滑旋转，下滑加速。键盘 ↑ 旋转、空格直落。',controls:['left','right','rotate','down','drop'],load:()=>import('./blocks.js?v=1')},
-  bricks:{title:'打砖块',code:'04 / BRICKS',hint:'在游戏区横向拖动挡板，或用 ← → 接球。',controls:['left','right','drop'],load:()=>import('./bricks.js?v=1')},
-  merge:{title:'2048',code:'05 / MERGE',hint:'上下左右滑动，或用方向键，让相同数字合并。',controls:['left','up','down','right'],load:()=>import('./merge.js?v=1')},
+  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用选定的电脑键转向。每颗球 5 秒内吃到得 10 分，之后每满 1 秒少 1 分，10 秒起不得分。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=2')},
+  blocks:{title:'俄罗斯方块',code:'03 / BLOCKS',hint:'左右滑动挪方块，上滑旋转，下滑加速。方向键 ↑ 或 W 旋转，空格直落。',controls:['left','right','rotate','down','drop'],load:()=>import('./blocks.js?v=1')},
+  bricks:{title:'打砖块',code:'04 / BRICKS',hint:'在游戏区横向拖动挡板，或用 ← → / A D 接球。',controls:['left','right','drop'],load:()=>import('./bricks.js?v=1')},
+  merge:{title:'2048',code:'05 / MERGE',hint:'上下左右滑动，或用选定的电脑键，让相同数字合并。',controls:['left','up','down','right'],load:()=>import('./merge.js?v=1')},
 };
 if(document.documentElement.dataset.arcade==='play'){
   init(new URLSearchParams(location.search).get('game'));
@@ -12,10 +12,14 @@ async function init(id){
   document.title=item.title+' · Bowen 小游戏';
   $('title').textContent=item.title;$('code').textContent=item.code;$('hint').textContent=item.hint;
   const canvas=$('canvas'),ctx=canvas.getContext('2d'),stage=canvas.parentElement;
-  const start=$('start'), pause=$('pause'), reset=$('reset'), status=$('status');
+  const start=$('start'), pause=$('pause'), reset=$('reset'), status=$('status'), finish=$('finish'), rank=$('rank-shortcut');
+  finish.hidden=id!=='merge';
   const score=$('score'),best=$('best'),overlay=$('overlay'),overlayText=$('overlay-text');
-  let state='ready', game, raf=0,last=0, finger=null, high=0;
-  const bestKey='bowen-arcade.best.'+id;
+  let state='ready', game, raf=0,last=0, finger=null, high=0,roundScore=0;
+  const bestKey='bowen-arcade.best.'+id+(id==='snake'?'.timed':'');
+  const keyboard=$('keyboard'),keyPref='bowen-arcade.keys.'+id;
+  try{keyboard.value=localStorage.getItem(keyPref)==='wasd'?'wasd':'arrowKeys';}catch{}
+  keyboard.onchange=()=>{try{localStorage.setItem(keyPref,keyboard.value);}catch{}};
   try{high=Math.max(0,Number(localStorage.getItem(bestKey))||0);}catch{}
   best.textContent=high; start.disabled=true;
   const announce=message=>{status.textContent=message;};
@@ -28,13 +32,19 @@ async function init(id){
     start.textContent=label;
     pause.disabled=mode!=='running';
     reset.disabled=mode==='ready';
+    finish.disabled=!['running','paused'].includes(mode)||roundScore<=0;rank.hidden=mode!=='ended';
     for(const button of buttons)button.disabled=mode!=='running';
     if(mode!=='running'){cancelAnimationFrame(raf);raf=0;finger=null;}
   };
+  const end=message=>{
+    show('ended',message,'再来一局');announce(message);
+    document.dispatchEvent(new CustomEvent('bowen-game-end',{detail:{game:id,score:roundScore}}));
+  };
+  finish.onclick=()=>{if(['running','paused'].includes(state)&&roundScore>0)end('本局已结算。');};
   try{
     game=(await item.load()).default({
-      score(n){score.textContent=n;if(n>high){high=n;best.textContent=n;try{localStorage.setItem(bestKey,String(n));}catch{}}},
-      end(message){show('ended',message,'再来一局');announce(message);},
+      score(n){roundScore=n;score.textContent=n;finish.disabled=!['running','paused'].includes(state)||n<=0;if(n>high){high=n;best.textContent=n;try{localStorage.setItem(bestKey,String(n));}catch{}}},
+      end,
       note:announce,
     });
   }catch{
@@ -54,7 +64,9 @@ async function init(id){
     canvas.focus({preventScroll:true});
   }
   function begin(){
-    if(raf)cancelAnimationFrame(raf);raf=0;announce('');start.disabled=false;game.start();resume();
+    if(raf)cancelAnimationFrame(raf);raf=0;announce('');start.disabled=false;
+    document.dispatchEvent(new CustomEvent('bowen-game-start',{detail:{game:id}}));
+    game.start();resume();
   }
   start.onclick=()=>state==='paused'?resume():begin();
   reset.onclick=begin;
@@ -70,12 +82,13 @@ async function init(id){
     b.onclick=()=>input(action);$('controls').append(b);buttons.push(b);
   }
   document.addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||state!=='running')return;
-    const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',' ':'drop'};
+    if(e.altKey||e.ctrlKey||e.metaKey||state!=='running'||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName||''))return;
+    const layout=keyboard.value==='wasd'?{a:'left',d:'right',w:'up',s:'down'}:{ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+    const keys={...layout,' ':'drop'},key=e.key.length===1?e.key.toLowerCase():e.key;
     if(e.key==='Escape'){e.preventDefault();doPause();start.focus();return;}
     if(e.key===' ' && e.target instanceof HTMLButtonElement)return;
-    if(keys[e.key] && (e.key!==' ' || id==='blocks'||id==='bricks')){
-      e.preventDefault();if(!e.repeat||!['merge','snake'].includes(id))input(keys[e.key]);
+    if(keys[key] && (e.key!==' ' || id==='blocks'||id==='bricks')){
+      e.preventDefault();if(!e.repeat||!['merge','snake'].includes(id))input(keys[key]);
     }
   });
   function setPaddle(e){

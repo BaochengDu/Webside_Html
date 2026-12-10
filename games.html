@@ -12,7 +12,7 @@
     ['snake','blocks','bricks','merge'].includes(id) ? 'play' : 'lobby';
 })();
 </script>
-<link rel="stylesheet" href="/arcade/arcade.css?v=1">
+<link rel="stylesheet" href="/arcade/arcade.css?v=2">
 <style>
 :root{color-scheme:light;--paper:#f8f6ff;--ink:#211b35;--muted:#645875;--purple:#5733c6;--yellow:#ffed96;--line:#ddd3ee;--mono:ui-monospace,monospace}
 *{box-sizing:border-box}
@@ -100,16 +100,17 @@ dialog::backdrop{background:#211b35a0}
   <section class="arc-machine" aria-labelledby="arc-title">
     <div class="arc-machine-head"><div><span class="eyebrow" id="arc-code">MINI ARCADE</span><h1 id="arc-title">小游戏</h1></div><div class="arc-scores"><div class="stat"><small>得分</small><strong id="arc-score">0</strong></div><div class="stat"><small>纪录</small><strong id="arc-best">0</strong></div></div></div>
     <p class="arc-instructions" id="arc-hint"></p>
+    <label class="field arc-keyboard">电脑按键<select id="arc-keyboard"><option value="arrowKeys">方向键</option><option value="wasd">WASD</option></select></label>
     <div class="arc-stage">
       <canvas id="arc-canvas" width="360" height="420" tabindex="0" aria-label="游戏区" aria-describedby="arc-hint"></canvas>
-      <div class="arc-overlay" id="arc-overlay"><div><strong id="arc-overlay-text">准备好了吗？</strong><button class="btn primary" id="arc-start">开始游戏</button></div></div>
+      <div class="arc-overlay" id="arc-overlay"><div><strong id="arc-overlay-text">准备好了吗？</strong><button class="btn primary" id="arc-start">开始游戏</button><button type="button" class="btn rank-shortcut" id="arc-rank-shortcut" data-open-ranking hidden>看榜单／提交成绩</button></div></div>
     </div>
     <div class="arc-controls" id="arc-controls" aria-label="游戏操作"></div>
-    <div class="arc-footer"><p id="arc-status" role="status"></p><button class="btn" id="arc-pause" disabled>暂停</button><button class="btn" id="arc-reset" disabled>重开</button></div>
+    <div class="arc-footer"><p id="arc-status" role="status"></p><button class="btn" id="arc-pause" disabled>暂停</button><button class="btn" id="arc-reset" disabled>重开</button><button type="button" class="btn" id="arc-finish" hidden disabled>结算本局</button></div>
   </section>
 </main>
 <noscript>请启用 JavaScript 后再玩小游戏。</noscript>
-<script type="module" src="/arcade/play.js?v=1"></script>
+<script type="module" src="/arcade/play.js?v=2"></script>
 <main id="arc-thunder">
 <section class="cabinet" aria-label="雷霆战机街机">
   <div class="hud"><div class="stats">
@@ -125,7 +126,7 @@ dialog::backdrop{background:#211b35a0}
       <h1>雷霆战机</h1><p>穿过星空，守住最后一道防线。</p><button class="btn primary" id="startBtn">开始游戏</button>
     </div></div>
     <div id="pauseScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">FLIGHT PAUSED</span><h2>飞行暂停</h2><button class="btn primary" id="resumeBtn">继续游戏</button></div></div>
-    <div id="gameOverScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">MISSION END</span><h2>任务结束</h2><p>最终得分 <strong id="finalScore">0</strong></p><button class="btn primary" id="restartBtn">再来一局</button></div></div>
+    <div id="gameOverScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">MISSION END</span><h2>任务结束</h2><p>最终得分 <strong id="finalScore">0</strong></p><button class="btn primary" id="restartBtn">再来一局</button><button type="button" class="btn rank-shortcut" data-open-ranking>看榜单／提交成绩</button></div></div>
     <div id="powerUpIndicator" class="badge hidden">✦ 火力强化</div>
     <div id="enemyWaveIndicator" class="badge hidden">第 <span id="waveNumber">1</span> 波</div>
   </div>
@@ -133,9 +134,21 @@ dialog::backdrop{background:#211b35a0}
 </section>
 <aside aria-label="游戏说明">
   <div class="note"><span class="eyebrow">PILOT GUIDE</span><h2>飞行手册</h2><p>手机：一根手指拖动，避开敌机和子弹。</p><p>电脑：<kbd>WASD</kbd> 移动，可在设置改按键。战机会自动开火。</p></div>
-  <div class="note"><span class="eyebrow">SUPPLY DROP</span><h2>别漏掉补给</h2><p>红色十字补护盾，金色补给短暂强化火力。最高分只存在当前浏览器。</p></div>
+  <div class="note"><span class="eyebrow">SUPPLY DROP</span><h2>别漏掉补给</h2><p>红色十字补护盾，金色补给短暂强化火力。本机纪录照常保存。站内榜只收中地图、正常速度的成绩。</p></div>
 </aside>
 </main>
+<details class="arc-ranking" id="arc-ranking" open>
+<summary>站内排行榜</summary>
+<div class="rank-toolbar"><label for="rank-game">选择榜单</label><select id="rank-game">
+<option value="thunder">雷霆战机</option><option value="snake">贪吃蛇</option><option value="blocks">俄罗斯方块</option><option value="bricks">打砖块</option><option value="merge">2048</option>
+</select><button type="button" class="btn" id="rank-refresh">刷新</button></div>
+<p>每款游戏展示前 20 名，每人只保留最高分。同分先达到的排前面。</p>
+<div class="rank-actions"><button type="button" class="btn primary" id="rank-submit" hidden>提交本局成绩</button><a href="/account.html" target="_blank" rel="noopener" id="rank-login" hidden>去个人中心登录</a><p id="rank-result" role="status"></p></div>
+<p id="rank-status" role="status"></p>
+<table aria-label="站内排名"><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">得分</th></tr></thead><tbody id="rank-rows"></tbody></table>
+</details>
+<script>if(document.documentElement.dataset.arcade!=='lobby')document.getElementById('arc-ranking').removeAttribute('open');</script>
+<script type="module" src="/arcade/rankings.js?v=1"></script>
 <dialog id="settingsModal" aria-labelledby="settingsTitle">
   <div class="dialog-head"><h2 id="settingsTitle">飞行设置</h2><button id="closeSettingsBtn" class="btn" aria-label="关闭设置">关闭</button></div>
   <label class="field">地图大小<select id="mapSize"><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label>
@@ -857,6 +870,7 @@ if(document.documentElement.dataset.arcade==='thunder'){
                 bestLabel.textContent = best;
                 try { localStorage.setItem('thunder-arcade.best', String(best)); } catch (_) {}
             }
+            document.dispatchEvent(new CustomEvent('bowen-game-end',{detail:{game:'thunder',score:gameState.score,eligible:rankedThunder}}));
             elements.finalScoreDisplay.textContent = gameState.score;
             elements.gameOverScreen.classList.remove('hidden');
             elements.restartBtn.focus({preventScroll:true});
@@ -1021,7 +1035,14 @@ if(document.documentElement.dataset.arcade==='thunder'){
         const touch = {id:null,x:0,y:0};
         let running = false, resumeAfterSetting = false, previousFrame = 0, carry = 0, nowGame = 0;
         let best = 0, spacePaint, waveTimeout, audio, musicTimer, draftKeys;
-        try { best = Math.max(0,parseInt(localStorage.getItem('thunder-arcade.best'),10) || 0); } catch (_) {}
+        try {
+            best = Math.max(0,parseInt(localStorage.getItem('thunder-arcade.best'),10) || 0);
+            const saved=localStorage.getItem('bowen-arcade.keys.thunder');
+            if(['arrowKeys','wasd','custom'].includes(saved))gameSettings.currentKeyboard=saved;
+            const savedCustom=JSON.parse(localStorage.getItem('bowen-arcade.custom.thunder')||'null');
+            if(savedCustom&&Object.keys(defaultKeys).every(k=>typeof savedCustom[k]==='string' && /^[A-Za-z0-9]{2,30}$/.test(savedCustom[k])))
+                gameSettings.keyboardLayouts.custom=Object.fromEntries(Object.keys(defaultKeys).map(k=>[k,savedCustom[k]]));
+        } catch (_) {}
 
         function clampPlayer() {
             const {player:p,canvas:c} = gameState;
@@ -1055,6 +1076,8 @@ if(document.documentElement.dataset.arcade==='thunder'){
             updateControls();
             if (focus) (pause ? resumeBtn : canvas).focus({preventScroll:true});
         }
+        let rankedThunder=false;
+        const standardThunder=()=>gameSettings.currentMapSize==='medium'&&gameSettings.currentSpeed==='normal';
         function begin() {
             if (running) return;
             unlockAudio();
@@ -1062,6 +1085,8 @@ if(document.documentElement.dataset.arcade==='thunder'){
             clearInputs();
             resetGame();
             updateGameSpeed();
+            rankedThunder=standardThunder();
+            document.dispatchEvent(new CustomEvent('bowen-game-start',{detail:{game:'thunder',eligible:rankedThunder}}));
             running = true;
             elements.startScreen.classList.add('hidden');
             elements.gameOverScreen.classList.add('hidden');
@@ -1103,10 +1128,15 @@ if(document.documentElement.dataset.arcade==='thunder'){
             const oldWidth = canvas.width, oldHeight = canvas.height;
             gameSettings.currentMapSize = elements.mapSizeSelect.value;
             gameSettings.currentSpeed = elements.gameSpeedSelect.value;
+            if(running&&!standardThunder())rankedThunder=false;
             gameSettings.currentKeyboard = elements.keyboardLayoutSelect.value;
             gameSettings.soundEnabled = elements.soundEnabledCheckbox.checked;
             gameSettings.musicEnabled = elements.musicEnabledCheckbox.checked;
             gameSettings.keyboardLayouts.custom = {...draftKeys};
+            try{
+                localStorage.setItem('bowen-arcade.keys.thunder',gameSettings.currentKeyboard);
+                localStorage.setItem('bowen-arcade.custom.thunder',JSON.stringify(gameSettings.keyboardLayouts.custom));
+            }catch(_){}
             if (gameSettings.musicEnabled || gameSettings.soundEnabled) unlockAudio();
             const map = gameSettings.mapSize[gameSettings.currentMapSize];
             if (map.width !== oldWidth || map.height !== oldHeight) {
@@ -1123,6 +1153,7 @@ if(document.documentElement.dataset.arcade==='thunder'){
             drawScene();
             dialog.close();
         }
+        document.getElementById('keyHint').textContent=hints[gameSettings.currentKeyboard];
         function addEventListeners() {
             window.addEventListener('keydown', e => {
                 if (!running || dialog.open || /^(BUTTON|INPUT|SELECT|A)$/.test(e.target.tagName || '') || e.metaKey || e.ctrlKey || e.altKey) return;
