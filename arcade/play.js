@@ -1,5 +1,5 @@
 const games={
-  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用选定的电脑键转向。每颗球前 2 秒得 10 分，此后每满 0.2 秒少 1 分，4 秒起得 0 分。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=3')},
+  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用选定的电脑键转向。每颗球前 2 秒得 10 分，此后每满 0.5 秒少 1 分，7 秒起得 0 分。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=4')},
   blocks:{title:'俄罗斯方块',code:'03 / BLOCKS',hint:'左右滑动挪方块，上滑旋转，下滑加速。方向键 ↑ 或 W 旋转，空格直落。',controls:['left','right','rotate','down','drop'],load:()=>import('./blocks.js?v=1')},
   bricks:{title:'打砖块',code:'04 / BRICKS',hint:'在游戏区横向拖动挡板，或用 ← → / A D 接球。',controls:['left','right','drop'],load:()=>import('./bricks.js?v=1')},
   merge:{title:'2048',code:'05 / MERGE',hint:'上下左右滑动，或用选定的电脑键，让相同数字合并。',controls:['left','up','down','right'],load:()=>import('./merge.js?v=2')},
@@ -12,7 +12,7 @@ async function init(id){
   document.title=item.title+' · Bowen 小游戏';
   $('title').textContent=item.title;$('code').textContent=item.code;$('hint').textContent=item.hint;
   const canvas=$('canvas'),ctx=canvas.getContext('2d'),stage=canvas.parentElement;
-  const start=$('start'), pause=$('pause'), reset=$('reset'), status=$('status'), finish=$('finish'), rank=$('rank-shortcut');
+  const start=$('start'), pause=$('pause'), reset=$('reset'), status=$('status'), finish=$('finish');
   finish.hidden=id!=='merge';
   const score=$('score'),best=$('best'),overlay=$('overlay'),overlayText=$('overlay-text');
   let state='ready', game, raf=0,last=0, finger=null, high=0,roundScore=0;
@@ -32,7 +32,7 @@ async function init(id){
     start.textContent=label;
     pause.disabled=mode!=='running';
     reset.disabled=mode==='ready';
-    finish.disabled=!['running','paused'].includes(mode)||roundScore<=0;rank.hidden=mode!=='ended';
+    finish.disabled=!['running','paused'].includes(mode)||roundScore<=0;
     for(const button of buttons)button.disabled=mode!=='running';
     if(mode!=='running'){cancelAnimationFrame(raf);raf=0;finger=null;}
   };

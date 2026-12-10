@@ -5,11 +5,10 @@ const endpoint='/api/game-rank';
 const mode=document.documentElement.dataset.arcade;
 const current=mode==='thunder'?'thunder':mode==='play'?new URLSearchParams(location.search).get('game'):null;
 let active=null, view=0, queue=Promise.resolve();
-const roundBests=new Map();
 const digits=new Intl.NumberFormat('zh-CN');
 if(current) select.value=current;
 async function call(action,game,more={}){
- const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,game,...more}),cache:'no-store',signal:AbortSignal.timeout(11000)});
+ const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,game,...more}),cache:'no-store',keepalive:action==='submit',signal:AbortSignal.timeout(11000)});
  const data=await r.json();
  if(!r.ok){const e=new Error(data.error||'排行榜暂不可用。');e.http=r.status;throw e;}
  return data;
@@ -32,9 +31,6 @@ async function showBoard(){
   boardStatus.textContent=rows.children.length?'':'还没有上榜成绩，来拿第一个名次。';
  }catch{if(view===thisView)boardStatus.textContent='暂时加载不了排行榜，可以点刷新再试。';}
 }
-function reveal(){
- panel.open=true;panel.scrollIntoView({block:'start',behavior:'instant'});
-}
 function tell(round,message,needsLogin=false){
  if(active!==round)return;
  result.textContent=message;login.hidden=!needsLogin;
@@ -44,7 +40,7 @@ document.addEventListener('bowen-game-start',e=>{
  if(game!==current)return;
  const round={game,eligible};
  active=round;login.hidden=true;result.textContent='';
- if(eligible)round.ready=call('start',game).then(v=>{round.ticket=v.ticket;round.best=v.best;round.player=v.player;},err=>{round.error=err;});
+ if(eligible)round.ready=call('start',game).then(v=>{round.ticket=v.ticket;},err=>{round.error=err;});
 });
 document.addEventListener('bowen-game-end',e=>{
  const {game,score,eligible=true}=e.detail||{};
@@ -56,12 +52,11 @@ document.addEventListener('bowen-game-end',e=>{
  queue=queue.then(async()=>{
   await round.ready;
   if(!round.ticket){tell(round,round.error?.http===401?'本局只记在这台设备。登录后开一局才能上榜。':round.error?.message||'本局暂未取得排名资格。',round.error?.http===401);return;}
-  const key=game+':'+round.player;
-  const previous=Math.max(round.best||0,roundBests.get(key)||0);
-  if(score<=previous){tell(round,'本局 '+digits.format(score)+' 分，站内最高 '+digits.format(previous)+' 分。');return;}
   try{
-   const data=await call('submit',game,{score,ticket:round.ticket});
-   if(Number.isSafeInteger(data.best))roundBests.set(key,Math.max(previous,data.best));
+   let data;
+   const submit=()=>call('submit',game,{score,ticket:round.ticket});
+   try{data=await submit();}
+   catch(err){if(err.http!==409)throw err;await new Promise(resolve=>setTimeout(resolve,2200));data=await submit();}
    tell(round,data.status==='recorded'?'新纪录！已自动更新：'+digits.format(data.best)+' 分。':'站内最高仍是 '+digits.format(data.best)+' 分。');
    if(select.value===game)void showBoard();
   }catch(err){
@@ -69,7 +64,6 @@ document.addEventListener('bowen-game-end',e=>{
   }
  }).catch(()=>tell(round,'暂时未能更新站内纪录。'));
 });
-document.querySelectorAll('[data-open-ranking]').forEach(b=>b.addEventListener('click',()=>reveal()));
 byId('rank-refresh').addEventListener('click',showBoard);
 select.addEventListener('change',showBoard);
 panel.addEventListener('toggle',()=>{if(panel.open)void showBoard();});

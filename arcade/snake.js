@@ -5,8 +5,8 @@ const Y = Math.floor((420 - SIZE * CELL) / 2);
 const DIRECTIONS = {up: [0,-1], down: [0,1], left: [-1,0], right:[1,0]};
 
 export function fruitPoints(seconds) {
-  // The first penalty is at 2.2 s; allow tiny floating-point clock error.
-  const penalties = Math.floor(Math.max(0, seconds - 2) * 5 + 1e-9);
+  // The first penalty is at 2.5 s; allow tiny floating-point clock error.
+  const penalties = Math.floor(Math.max(0, seconds - 2) * 2 + 1e-9);
   return Math.max(0, 10 - penalties);
 }
 

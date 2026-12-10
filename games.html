@@ -110,14 +110,14 @@ dialog::backdrop{background:#211b35a0}
     <label class="field arc-keyboard">电脑按键<select id="arc-keyboard"><option value="arrowKeys">方向键</option><option value="wasd">WASD</option></select></label>
     <div class="arc-stage">
       <canvas id="arc-canvas" width="360" height="420" tabindex="0" aria-label="游戏区" aria-describedby="arc-hint"></canvas>
-      <div class="arc-overlay" id="arc-overlay"><div><strong id="arc-overlay-text">准备好了吗？</strong><button class="btn primary" id="arc-start">开始游戏</button><button type="button" class="btn rank-shortcut" id="arc-rank-shortcut" data-open-ranking hidden>看榜单／提交成绩</button></div></div>
+      <div class="arc-overlay" id="arc-overlay"><div><strong id="arc-overlay-text">准备好了吗？</strong><button class="btn primary" id="arc-start">开始游戏</button></div></div>
     </div>
     <div class="arc-controls" id="arc-controls" aria-label="游戏操作"></div>
     <div class="arc-footer"><p id="arc-status" role="status"></p><button class="btn" id="arc-pause" disabled>暂停</button><button class="btn" id="arc-reset" disabled>重开</button><button type="button" class="btn" id="arc-finish" hidden disabled>结束本局</button></div>
   </section>
 </main>
 <noscript>请启用 JavaScript 后再玩小游戏。</noscript>
-<script type="module" src="/arcade/play.js?v=3"></script>
+<script type="module" src="/arcade/play.js?v=4"></script>
 <main id="arc-thunder">
 <section class="cabinet" aria-label="雷霆战机街机">
   <div class="hud"><div class="stats">
@@ -133,7 +133,7 @@ dialog::backdrop{background:#211b35a0}
       <h1>雷霆战机</h1><p>穿过星空，守住最后一道防线。</p><button class="btn primary" id="startBtn">开始游戏</button>
     </div></div>
     <div id="pauseScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">FLIGHT PAUSED</span><h2>飞行暂停</h2><button class="btn primary" id="resumeBtn">继续游戏</button></div></div>
-    <div id="gameOverScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">MISSION END</span><h2>任务结束</h2><p>最终得分 <strong id="finalScore">0</strong></p><button class="btn primary" id="restartBtn">再来一局</button><button type="button" class="btn rank-shortcut" data-open-ranking>看榜单／提交成绩</button></div></div>
+    <div id="gameOverScreen" class="screen hidden"><div class="screen-inner"><span class="eyebrow">MISSION END</span><h2>任务结束</h2><p>最终得分 <strong id="finalScore">0</strong></p><button class="btn primary" id="restartBtn">再来一局</button></div></div>
     <div id="powerUpIndicator" class="badge hidden">✦ 火力强化</div>
     <div id="enemyWaveIndicator" class="badge hidden">第 <span id="waveNumber">1</span> 波</div>
   </div>
@@ -149,13 +149,13 @@ dialog::backdrop{background:#211b35a0}
 <div class="rank-toolbar"><label for="rank-game">选择榜单</label><select id="rank-game">
 <option value="thunder">雷霆战机</option><option value="snake">贪吃蛇</option><option value="blocks">俄罗斯方块</option><option value="bricks">打砖块</option><option value="merge">2048</option>
 </select><button type="button" class="btn" id="rank-refresh">刷新</button></div>
-<p>每款游戏展示前 20 名。登录后开局，打破个人站内纪录时会自动更新；同分先达到的排前面。</p>
+<p>每款游戏展示前 20 名。登录后的有效对局结束会自动提交，只保留个人最高分；同分先达到的排前面。</p>
 <div class="rank-actions"><a href="/account.html" target="_blank" rel="noopener" id="rank-login" hidden>去个人中心登录</a><p id="rank-result" role="status"></p></div>
 <p id="rank-status" role="status"></p>
 <table aria-label="站内排名"><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">得分</th></tr></thead><tbody id="rank-rows"></tbody></table>
 </details>
 <script>if(document.documentElement.dataset.arcade!=='lobby')document.getElementById('arc-ranking').removeAttribute('open');</script>
-<script type="module" src="/arcade/rankings.js?v=2"></script>
+<script type="module" src="/arcade/rankings.js?v=3"></script>
 <dialog id="settingsModal" aria-labelledby="settingsTitle">
   <div class="dialog-head"><h2 id="settingsTitle">飞行设置</h2><button id="closeSettingsBtn" class="btn" aria-label="关闭设置">关闭</button></div>
   <label class="field">地图大小<select id="mapSize"><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label>
