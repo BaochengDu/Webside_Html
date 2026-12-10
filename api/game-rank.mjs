@@ -60,7 +60,12 @@ export function createRankHandler({env=process.env,net=fetch,now=Date.now}={}){
    const user=await identify(cfg,token,net);
    if(!user)return problem(401,'登录已过期，请重新登录后再开一局。');
    const {game}=input;
-   if(input.action==='start')return out(200,{ticket:make(user,game,ts,cfg.serviceKey)});
+   if(input.action==='start'){
+    const best=await rpc('bowen_rank_personal_best',{p_user:user,p_game:game},true);
+    if(!Number.isSafeInteger(best)||best<0)throw Error('invalid personal best');
+    const player=createHmac('sha256',cfg.serviceKey).update('bowen-player/v1\0'+user).digest('base64url');
+    return out(200,{ticket:make(user,game,ts,cfg.serviceKey),best,player});
+   }
    const issued=read(input.ticket,user,game,ts,cfg.serviceKey),score=input.score;
    if(issued===null)return problem(422,'本局资格已失效，请重新开一局。');
    const [max,rate,step]=GAMES[game], secs=(ts-issued)/1000;

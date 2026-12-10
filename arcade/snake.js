@@ -5,8 +5,9 @@ const Y = Math.floor((420 - SIZE * CELL) / 2);
 const DIRECTIONS = {up: [0,-1], down: [0,1], left: [-1,0], right:[1,0]};
 
 export function fruitPoints(seconds) {
-  if(seconds>=10)return 0;
-  return 10-Math.max(0,Math.floor(seconds)-5);
+  // The first penalty is at 2.2 s; allow tiny floating-point clock error.
+  const penalties = Math.floor(Math.max(0, seconds - 2) * 5 + 1e-9);
+  return Math.max(0, 10 - penalties);
 }
 
 export default function snake(api) {
@@ -55,7 +56,7 @@ export default function snake(api) {
       }
       body.unshift([x,y]);
       if (ate) {
-        const earned=fruitPoints(age+1e-7);
+        const earned=fruitPoints(age);
         score+=earned;eaten++;age=0;
         api.score(score);api.note?.(earned ? `这颗球 +${earned} 分` : '这颗球超时，本次 0 分');
         placeFood();
@@ -94,7 +95,11 @@ export default function snake(api) {
     });
     c.fillStyle = '#c8f0d0';
     c.font = '13px sans-serif';
-    c.fillText(food&&!dead?`本颗球：${fruitPoints(age+1e-7)} 分 · ${Math.min(age,99).toFixed(1)} 秒`:'滑动或用选定的按键转向',180,399);
+    // The residual time is rendered between movement steps but carried over on
+    // a bite, exactly as it is for the simulation's next movement step.
+    const fruitAge = food && !dead ? age + elapsed : 0;
+    const secondsShown = Math.floor(Math.min(fruitAge,99)*10 + 1e-9)/10;
+    c.fillText(food&&!dead?`本颗球：${fruitPoints(fruitAge)} 分 · ${secondsShown.toFixed(1)} 秒`:'滑动或用选定的按键转向',180,399);
   }
   return {start, input, tick, draw};
 }

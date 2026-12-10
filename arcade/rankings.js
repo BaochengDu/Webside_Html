@@ -1,10 +1,11 @@
 const byId=id=>document.getElementById(id);
 const panel=byId('arc-ranking'), select=byId('rank-game'), rows=byId('rank-rows');
-const boardStatus=byId('rank-status'), submit=byId('rank-submit'), result=byId('rank-result'), login=byId('rank-login');
+const boardStatus=byId('rank-status'), result=byId('rank-result'), login=byId('rank-login');
 const endpoint='/api/game-rank';
 const mode=document.documentElement.dataset.arcade;
 const current=mode==='thunder'?'thunder':mode==='play'?new URLSearchParams(location.search).get('game'):null;
-let active=null, view=0;
+let active=null, view=0, queue=Promise.resolve();
+const roundBests=new Map();
 const digits=new Intl.NumberFormat('zh-CN');
 if(current) select.value=current;
 async function call(action,game,more={}){
@@ -34,43 +35,41 @@ async function showBoard(){
 function reveal(){
  panel.open=true;panel.scrollIntoView({block:'start',behavior:'instant'});
 }
+function tell(round,message,needsLogin=false){
+ if(active!==round)return;
+ result.textContent=message;login.hidden=!needsLogin;
+}
 document.addEventListener('bowen-game-start',e=>{
  const {game,eligible=true}=e.detail||{};
  if(game!==current)return;
- const round={game,eligible,score:0};
- active=round;submit.hidden=true;login.hidden=true;result.textContent='';
- if(eligible)round.ready=call('start',game).then(v=>{round.ticket=v.ticket;},err=>{round.error=err;});
+ const round={game,eligible};
+ active=round;login.hidden=true;result.textContent='';
+ if(eligible)round.ready=call('start',game).then(v=>{round.ticket=v.ticket;round.best=v.best;round.player=v.player;},err=>{round.error=err;});
 });
 document.addEventListener('bowen-game-end',e=>{
  const {game,score,eligible=true}=e.detail||{};
  if(!active||game!==active.game||active.ended)return;
- const round=active;round.ended=true;round.score=score;
- if(!Number.isInteger(score)||score<=0){result.textContent='本局没有可提交的得分。';return;}
- select.value=game;
- if(!round.eligible||!eligible){result.textContent='本局只计本机纪录。雷霆战机的中地图、正常速度可参加站内排名。';return;}
- result.textContent='本局 '+digits.format(score)+' 分。';
- round.ready.then(()=>{
-  if(active!==round)return;
-  if(round.ticket){submit.hidden=false;submit.disabled=false;}
-  else {result.textContent=round.error?.message||'本局暂未取得提交资格。';login.hidden=round.error?.http!==401;}
- });
+ const round=active;round.ended=true;
+ if(!Number.isInteger(score)||score<=0){tell(round,'本局没有可计入榜单的得分。');return;}
+ if(!round.eligible||!eligible){tell(round,'本局只计本机纪录。雷霆战机的中地图、正常速度可参加站内排名。');return;}
+ tell(round,'正在核对站内纪录…');
+ queue=queue.then(async()=>{
+  await round.ready;
+  if(!round.ticket){tell(round,round.error?.http===401?'本局只记在这台设备。登录后开一局才能上榜。':round.error?.message||'本局暂未取得排名资格。',round.error?.http===401);return;}
+  const key=game+':'+round.player;
+  const previous=Math.max(round.best||0,roundBests.get(key)||0);
+  if(score<=previous){tell(round,'本局 '+digits.format(score)+' 分，站内最高 '+digits.format(previous)+' 分。');return;}
+  try{
+   const data=await call('submit',game,{score,ticket:round.ticket});
+   if(Number.isSafeInteger(data.best))roundBests.set(key,Math.max(previous,data.best));
+   tell(round,data.status==='recorded'?'新纪录！已自动更新：'+digits.format(data.best)+' 分。':'站内最高仍是 '+digits.format(data.best)+' 分。');
+   if(select.value===game)void showBoard();
+  }catch(err){
+   tell(round,'本局 '+digits.format(score)+' 分，站内没有确认更新。'+err.message,err.http===401);
+  }
+ }).catch(()=>tell(round,'暂时未能更新站内纪录。'));
 });
 document.querySelectorAll('[data-open-ranking]').forEach(b=>b.addEventListener('click',()=>reveal()));
-submit.addEventListener('click',async()=>{
- const round=active;
- if(!round?.ticket||!round.ended||submit.disabled)return;
- submit.disabled=true;
- try{
-  const data=await call('submit',round.game,{score:round.score,ticket:round.ticket});
-  if(active!==round)return;
-  submit.hidden=true;result.textContent=data.status==='recorded'?'已记录，个人最高 '+digits.format(data.best)+' 分。':'已提交，保留已有最高 '+digits.format(data.best)+' 分。';
-  select.value=round.game;await showBoard();
- }catch(e){
-  if(active!==round)return;
-  result.textContent=e.message;login.hidden=e.http!==401;
-  submit.disabled=false;if(e.http===401||e.http===422)submit.hidden=true;
- }
-});
 byId('rank-refresh').addEventListener('click',showBoard);
 select.addEventListener('change',showBoard);
 panel.addEventListener('toggle',()=>{if(panel.open)void showBoard();});

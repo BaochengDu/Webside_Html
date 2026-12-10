@@ -1,8 +1,8 @@
 const games={
-  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用选定的电脑键转向。每颗球 5 秒内吃到得 10 分，之后每满 1 秒少 1 分，10 秒起不得分。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=2')},
+  snake:{title:'贪吃蛇',code:'02 / SNAKE',hint:'滑动或用选定的电脑键转向。每颗球前 2 秒得 10 分，此后每满 0.2 秒少 1 分，4 秒起得 0 分。',controls:['left','up','down','right'],load:()=>import('./snake.js?v=3')},
   blocks:{title:'俄罗斯方块',code:'03 / BLOCKS',hint:'左右滑动挪方块，上滑旋转，下滑加速。方向键 ↑ 或 W 旋转，空格直落。',controls:['left','right','rotate','down','drop'],load:()=>import('./blocks.js?v=1')},
   bricks:{title:'打砖块',code:'04 / BRICKS',hint:'在游戏区横向拖动挡板，或用 ← → / A D 接球。',controls:['left','right','drop'],load:()=>import('./bricks.js?v=1')},
-  merge:{title:'2048',code:'05 / MERGE',hint:'上下左右滑动，或用选定的电脑键，让相同数字合并。',controls:['left','up','down','right'],load:()=>import('./merge.js?v=1')},
+  merge:{title:'2048',code:'05 / MERGE',hint:'上下左右滑动，或用选定的电脑键，让相同数字合并。',controls:['left','up','down','right'],load:()=>import('./merge.js?v=2')},
 };
 if(document.documentElement.dataset.arcade==='play'){
   init(new URLSearchParams(location.search).get('game'));
@@ -37,6 +37,7 @@ async function init(id){
     if(mode!=='running'){cancelAnimationFrame(raf);raf=0;finger=null;}
   };
   const end=message=>{
+    if(state==='ended')return;
     show('ended',message,'再来一局');announce(message);
     document.dispatchEvent(new CustomEvent('bowen-game-end',{detail:{game:id,score:roundScore}}));
   };
