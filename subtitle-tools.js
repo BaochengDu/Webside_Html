@@ -37,7 +37,7 @@ function refresh(){
  for(const id of ['srt','en-srt','add','translate','export-srt','export-ass','export-video'])$(id).disabled=busy||(['translate','export-srt','export-ass','export-video'].includes(id)&&!valid)||(id==='export-video'&&!enabled());
  $('cues').inert=busy; $('mode').disabled=busy;
  $('quote').hidden=mode()!=='baidu';
- $('quote-price').textContent=enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))+' · 不收现金'):'选择视频后显示潼币估算。';
+ $('quote-price').textContent=enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))):'选择视频后显示潼币估算。';
  $('cloud-state').textContent=state.cloud?'': '云端试用暂不可用，请先用免费模型。';
 }
 function renderOverlay(){
@@ -156,7 +156,7 @@ async function sendBaidu(pcm, signal){
 }
 function confirmCloud(sampleCount){
  return new Promise(resolve=>{
-  const dlg=$('cloud-confirm');$('dialog-quote').textContent='全部完成消耗 '+quoteAudio(sampleCount)+'。成功一段扣一段，不收现金。';
+  const dlg=$('cloud-confirm');$('dialog-quote').textContent='预计消耗 '+quoteAudio(sampleCount)+'。仅扣除成功识别的部分。';
   dlg.returnValue='cancel';dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});dlg.showModal();
  });
 }
@@ -185,7 +185,7 @@ async function transcribe(localOnly=false){
 function askTranslation(pending,target){
  return new Promise(resolve=>{
   const dlg=$('translation-confirm');
-  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。全部完成消耗 '+displayCoins(quoteTranslation(pending.map(x=>x.text)))+'。成功一批扣一批，不收现金。';
+  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。预计消耗 '+displayCoins(quoteTranslation(pending.map(x=>x.text)))+'。仅扣除翻译成功的部分。';
   dlg.returnValue='cancel';
   dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
   dlg.showModal();
