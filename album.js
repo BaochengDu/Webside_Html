@@ -1,3 +1,4 @@
+import {profileName} from '/chat-identity.js?v=1';
 let images=[];
 const $=id=>document.getElementById(id);
 const names={};
@@ -42,7 +43,8 @@ function drawViewer(){
  $('image-title').textContent=p.title;$('image-caption').textContent=p.caption;
  $('image-position').textContent=`${index+1} / ${visible.length}`;
  $('image-error').hidden=true;large.hidden=false;large.alt=p.title;large.src=asset(p.id);
- $('image-caption').textContent=[p.caption,p.uploader&&(`上传：${p.uploader}${p.uploader_account?' (@'+p.uploader_account+')':''}`)].filter(Boolean).join(' · ');
+ const caption=$('image-caption');caption.textContent=p.caption||'';
+ if(p.uploader){caption.append(document.createTextNode((p.caption?' · ':'')+'上传：'),profileName(p.uploader_account,p.uploader,{avatar:!!p.uploader_account}));}
  const description=$('image-caption').parentElement;
  description.querySelector('.moderate')?.remove();
  if(current.staff&&!p.source_post_id){const control=node('div','album-actions moderate'),dest=albumSelect(false,p.category);control.append(dest);

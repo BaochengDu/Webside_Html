@@ -1,3 +1,4 @@
+import {isChatId,isHandle,portrait,profileName} from '/chat-identity.js?v=1';
 const query=new URLSearchParams(location.search);
 if(!(query.get('widget')==='1'&&window.parent!==window))try{
   if(location.pathname==='/function.html'&&query.get('app')==='1')sessionStorage.setItem('bowen-native-tools','1');
@@ -19,15 +20,25 @@ function init(){
   const panel=document.createElement('section');panel.id='bowen-help-panel';panel.hidden=true;panel.setAttribute('aria-label','消息中心');
   const header=document.createElement('div');header.className='bowen-help-title';
   const menu=document.createElement('div');menu.className='bowen-help-options';menu.id='bowen-chat-options';menu.hidden=true;
-  menu.setAttribute('aria-label','选择聊天类型');
+  menu.setAttribute('aria-label','切换聊天对象');
   const title=document.createElement('button');title.type='button';title.className='bowen-help-select';
   title.setAttribute('aria-controls',menu.id);title.setAttribute('aria-expanded','false');
-  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,close);
-  const defs=[['网站客服 · AI','/site-help.html'],['Bowen 分身 · AI','/ai-avatar.html'],['真人私信','/direct-messages.html']];
-  let active=query.get('chat')==='avatar'?1:0;
-  const views=defs.map(([name,path],index)=>{
-    const option=document.createElement('button');option.type='button';option.textContent=name;
-    option.addEventListener('click',()=>{activate(index);showMenu(false);title.focus();});menu.append(option);
+  const peerHeader=document.createElement('span');peerHeader.className='bowen-help-peer';peerHeader.hidden=true;
+  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,close);
+  const defs=[['网站客服 · AI','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
+  let active=query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
+  window.addEventListener('pageshow',event=>{if(event.persisted){peers=[];lastList=0;void refreshPeers();}});
+  const peerList=document.createElement('div');peerList.className='bowen-help-real';
+  const prompt=document.createElement('p');prompt.className='bowen-help-chat-note';prompt.setAttribute('role','status');
+  const more=document.createElement('button');more.type='button';more.textContent='更多会话';more.hidden=true;
+  const personName=row=>row.nickname||row.username;
+  const needSelect=()=>!panel.hidden;
+  const views=defs.map(([name,path,asset],index)=>{
+    const option=document.createElement('button');option.type='button';
+    if(asset)option.append(portrait(name,null,asset));
+    option.append(document.createTextNode(index===2?'+ 发起聊天':name));
+    option.addEventListener('click',()=>{if(index===2)selected=null;activate(index);showMenu(false);title.focus();});
+    if(index!==2)menu.append(option);
     const view=document.createElement('div');view.className='bowen-help-view';
     const frame=document.createElement('iframe');frame.title=name;frame.referrerPolicy='same-origin';
     frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'+(index===1?' allow-downloads':index===2?' allow-modals':''));
@@ -37,27 +48,80 @@ function init(){
     const ux=document.createElement('div');ux.className='bowen-help-portal';
     const context=document.createElement('span');context.textContent=index===2?'站内账号之间的私信':'当前是 AI 对话';
     ux.append(context,link);view.append(ux,frame);url.searchParams.set('widget','1');
-    return {name,option,view,frame,url};
+    if(index===2)url.searchParams.set('picker','1');
+    return {name,option,view,frame,url,asset};
   });
+  menu.append(peerList,prompt,more,views[2].option);
   panel.append(header,menu,...views.map(v=>v.view));box.append(panel,button);document.body.append(box);
+  function command(data){views[2].frame.contentWindow?.postMessage(data,location.origin);}
   function pauseAudio(index){views[index]?.frame.contentWindow?.postMessage('bowen-voice-stop',location.origin);}
+  function heading(){
+    const name=active===2&&selected?personName(selected):views[active].name;
+    const switchIcon=document.createElement('span');switchIcon.textContent='▾';
+    title.replaceChildren(...(active===2&&selected?[]:[portrait(name,null,views[active].asset)]),document.createTextNode(active===2&&selected?'切换':name),switchIcon);
+    title.setAttribute('aria-label','当前聊天：'+name+'，切换聊天');
+    peerHeader.hidden=!(active===2&&selected);
+    peerHeader.replaceChildren(...(peerHeader.hidden?[]:[profileName(selected.username,name,{avatar:true,newTab:true})]));
+  }
   function activate(index){
-    if(active!==index)pauseAudio(active);active=index;title.textContent=views[active].name+' ▾';
-    title.setAttribute('aria-label','当前聊天：'+views[active].name+'，切换聊天');
+    if(active!==index)pauseAudio(active);active=index;heading();
     for(let i=0;i<views.length;i++){
-      const {option,view,frame,url}=views[i];const selected=active===i;
-      option.setAttribute('aria-pressed',String(selected));view.hidden=!selected;
-      if(selected&&!panel.hidden&&!frame.hasAttribute('src'))frame.src=url.href;
+      const {option,view,frame,url}=views[i];const on=active===i;
+      option.setAttribute('aria-pressed',String(on&&(i!==2||!selected)));view.hidden=!on;
+      if(on&&needSelect()&&!frame.hasAttribute('src')){
+        const to=new URL(url);if(i===2&&selected)to.searchParams.set('thread',selected.id);
+        frame.src=to.href;
+      }else if(on&&i===2&&needSelect()){
+        command(selected?{type:'bowen-dm-select',id:selected.id}:{type:'bowen-dm-inbox'});
+        command('bowen-dm-wake');
+      }
     }
   }
+  function renderPeers(){
+    const focus=document.activeElement?.dataset?.peerRow;
+    const nodes=peers.map(row=>{
+      const line=document.createElement('div');line.className='bowen-help-chat-row';
+      const chat=document.createElement('button');chat.type='button';chat.dataset.peerRow=row.id;
+      chat.textContent=personName(row);chat.setAttribute('aria-pressed',String(active===2&&selected?.id===row.id));
+      chat.addEventListener('click',()=>{selected=row;activate(2);showMenu(false);title.focus();});
+      const link=profileName(row.username,'',{avatar:true,newTab:true});
+      link.setAttribute('aria-label','查看 '+personName(row)+' 的主页');
+      if(Number(row.unread)>0){const n=document.createElement('b');n.className='bowen-help-unread';n.textContent=row.unread;chat.append(n);}
+      line.append(link,chat);return line;
+    });
+    peerList.replaceChildren(...nodes);
+    if(isChatId(focus))peerList.querySelector('[data-peer-row="'+focus+'"]')?.focus({preventScroll:true});
+  }
+  async function refreshPeers(append=false){
+    if(listBusy)return;
+    if(!append&&Date.now()-lastList<1800)return;
+    listBusy=true;lastList=Date.now();const serial=++menuSerial;
+    const last=append&&peers.at(-1),q=last?'?'+new URLSearchParams({before:last.updated_at,prior:last.id}):'';
+    try{
+      const res=await fetch('/api/direct-messages'+q,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(10000)});
+      if(serial!==menuSerial)return;
+      if(res.status===401){
+        peers=[];selected=null;renderPeers();heading();more.hidden=true;prompt.textContent='登录后显示你的真人会话。';return;
+      }
+      if(!res.ok)throw Error();
+      const data=await res.json();if(!Array.isArray(data.items))throw Error();
+      const items=data.items.filter(row=>isChatId(row?.id)&&isHandle(row.username));
+      const next=[...new Map([...(append?peers:[]),...items].map(row=>[row.id,row])).values()];
+      if(JSON.stringify(next)!==JSON.stringify(peers)){peers=next;renderPeers();}
+      if(selected){selected=peers.find(row=>row.id===selected.id)||selected;heading();}
+      more.hidden=data.has_more!==true;prompt.textContent=peers.length?'':'还没有真人会话。';
+    }catch{if(serial===menuSerial)prompt.textContent='会话暂时没加载出来，重新打开列表可重试。';}
+    finally{listBusy=false;}
+  }
+  more.addEventListener('click',()=>void refreshPeers(true));
   function showMenu(open){
     menu.hidden=!open;title.setAttribute('aria-expanded',String(open));
-    if(open)views[active].option.focus();
+    if(open){renderPeers();void refreshPeers();(active===2&&selected?peerList.querySelector('[data-peer-row="'+selected.id+'"]'):views[active].option)?.focus();}
   }
   function toggle(open){
     panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
     button.setAttribute('aria-label',open?'收起消息中心':'打开消息中心');
-    if(open){activate(active);title.focus();}
+    if(open){if(active===2&&views[2].frame.hasAttribute('src'))command('bowen-dm-wake');else activate(active);title.focus();}
     else{pauseAudio(active);showMenu(false);button.focus();}
   }
   button.addEventListener('click',()=>toggle(panel.hidden));close.addEventListener('click',()=>toggle(false));
@@ -65,8 +129,21 @@ function init(){
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){
     e.preventDefault();if(!menu.hidden){showMenu(false);title.focus();}else toggle(false);
   }});
-  // These are independent frames. The only child message acted on closes the help window.
-  window.addEventListener('message',e=>{if(e.source===views[0].frame.contentWindow&&e.origin===location.origin&&e.data==='bowen-help-close'&&!panel.hidden&&active===0)toggle(false);});
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||panel.hidden)return;
+    if(e.source===views[0].frame.contentWindow&&e.data==='bowen-help-close'&&active===0)toggle(false);
+    if(active!==2||e.source!==views[2].frame.contentWindow)return;
+    if(e.data?.type==='bowen-dm-menu')showMenu(true);
+    if(e.data?.type==='bowen-dm-logout'){peers=[];selected=null;renderPeers();heading();}
+    if(e.data?.type==='bowen-dm-active'&&isChatId(e.data.id)){
+      selected=peers.find(row=>row.id===e.data.id)||null;
+      if(selected)heading();else void refreshPeers();
+    }
+    if(e.data?.type==='bowen-dm-peer'&&isChatId(e.data.id)&&isHandle(e.data.username)){
+      selected=peers.find(row=>row.id===e.data.id)||{id:e.data.id,username:e.data.username,nickname:typeof e.data.nickname==='string'?e.data.nickname.slice(0,80):e.data.username};heading();
+    }
+  });
+  window.setInterval(()=>{if(!document.hidden&&!panel.hidden&&!menu.hidden&&more.hidden)void refreshPeers();},8000);
   activate(active);
   if(query.get('chat')==='avatar')toggle(true);
   function resize(){

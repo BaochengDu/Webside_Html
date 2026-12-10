@@ -41,7 +41,7 @@ export function createFriends({env=process.env,net=fetch}={}){
        const list=attachments.get(post_id)||[];list.push({id});attachments.set(post_id,list);}
      }catch{ /* Text and existing replies stay available if photo lookup is down. */ }
     }
-    return reply(200,{signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,body,created_at,likes,liked,replies})=>({id,nickname,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
+    return reply(200,{signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,username,body,created_at,likes,liked,replies})=>({id,nickname,username,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
    }
    if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return error(405,'请从朋友圈页面操作。');}
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))

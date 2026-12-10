@@ -26,3 +26,15 @@ input,textarea{background:var(--dm-bg);color:var(--dm-ink);border:1px solid var(
 .dm-thread strong{display:flex;min-width:0;align-items:center;gap:.4rem}
 .dm-avatar{position:relative;display:inline-grid;place-items:center;flex:none;width:1.6rem;height:1.6rem;overflow:hidden;border-radius:50%;background:var(--dm-mine);font-size:.73rem}
 .dm-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+html[data-managed=true],html[data-managed=true] body{height:100%;overflow:hidden}
+html[data-managed=true] .dm-main{height:100%;display:flex;flex-direction:column}
+html[data-managed=true] #dm-workspace[data-open=true]{min-height:0;flex:1;display:flex}
+html[data-managed=true] #dm-workspace[data-open=true] #dm-inbox,html[data-managed=true] #dm-workspace[data-open=true]~.dm-intro{display:none}
+html[data-managed=true] .dm-main:has(#dm-workspace[data-open=true]) .dm-intro{display:none}
+html[data-managed=true] #dm-conversation{width:100%;min-height:0;display:flex;flex-direction:column}
+html[data-managed=true] #dm-conversation .dm-section-head{margin:.05rem 0;justify-content:flex-start}
+html[data-managed=true] #dm-scroll{flex:1;max-height:none}
+html[data-managed=true] #dm-thread-status{margin:.15rem 0 .35rem}
+html[data-managed=true] #dm-back{display:none}
+html[data-managed=true] #dm-inbox{max-height:calc(100dvh - 6rem);overflow:auto}

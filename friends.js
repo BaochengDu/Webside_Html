@@ -1,3 +1,4 @@
+import {profileName} from '/chat-identity.js?v=1';
 const $=id=>document.getElementById(id),feed=$('feed'),more=$('more');
 const login=$('needs-login'),writer=$('writer'),form=$('write-form'),textarea=$('post-body');
 const selected=new URLSearchParams(location.search),highlight=selected.get('post'),replyTarget=selected.get('reply');
@@ -64,7 +65,7 @@ async function loadReview(open=true){
  try{
   const {items}=await mediaRead('?mode=review');box.replaceChildren();
   for(const p of items){
-   const x=newNode('article','post'),h=newNode('strong','',p.nickname),commands=newNode('div','post-actions');
+   const x=newNode('article','post'),h=profileName(p.username,p.nickname,{avatar:true}),commands=newNode('div','post-actions');
    x.append(h,newNode('p','review-state',stateLabel[p.status]||''),newNode('p','post-body',p.body),photos(p.photos),commands);
    const action=(label,status)=>button(label,async()=>{
     for(const b of commands.querySelectorAll('button'))b.disabled=true;
@@ -113,7 +114,7 @@ function card(post,isReply=false){
  const item=newNode('article',isReply?'reply':'post');item.id='post-'+post.id;if(replyTarget===post.id||highlight===post.id)item.classList.add('post-target');
  const meta=newNode('div','post-meta');
  const when=newNode('time','',dt.format(new Date(post.created_at)));when.dateTime=post.created_at;
- meta.append(newNode('strong','',post.nickname),when);
+ meta.append(profileName(post.username,post.nickname,{avatar:true}),when);
  const actions=newNode('div','post-actions');
  const cap=()=>post.liked?'♥ 已赞 '+post.likes:'♡ 点赞 '+post.likes;
  const like=button(cap(),async()=>{

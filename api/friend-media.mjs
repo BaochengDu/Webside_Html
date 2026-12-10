@@ -3,7 +3,7 @@ import {mediaServices,uuid} from './_private/friend-media-service.mjs';
 import {prepareFriendImages} from './_private/friend-images.mjs';
 const clean=(v,n)=>typeof v==='string'&&Array.from(v.trim()).length<=n?v.trim():null;
 const photoInfo=a=>Array.isArray(a)?a.filter(x=>uuid(x?.id)).map(({id})=>({id})):[];
-const postInfo=x=>({id:x.id,body:x.body,status:x.status,created_at:x.created_at,nickname:x.nickname,photos:photoInfo(x.photos),likes:x.likes,replies:x.replies,liked:x.liked===true});
+const postInfo=x=>({id:x.id,body:x.body,status:x.status,created_at:x.created_at,nickname:x.nickname,username:x.username,photos:photoInfo(x.photos),likes:x.likes,replies:x.replies,liked:x.liked===true});
 const mime=/^application\/json(?:\s*;|$)/i;
 export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFriendImages}={}){
  return async(req,res)=>{

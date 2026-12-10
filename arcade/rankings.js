@@ -1,3 +1,4 @@
+import {profileName} from '/chat-identity.js?v=1';
 const byId=id=>document.getElementById(id);
 const panel=byId('arc-ranking'), select=byId('rank-game'), rows=byId('rank-rows');
 const boardStatus=byId('rank-status'), result=byId('rank-result'), login=byId('rank-login');
@@ -23,9 +24,9 @@ async function showBoard(){
   if(view!==thisView)return;
   for(const item of data.rows){
    const tr=document.createElement('tr');
-   for(const value of [item.rank,item.nickname,digits.format(item.score)]){
-    const td=document.createElement('td');td.textContent=value;tr.append(td);
-   }
+   const rank=document.createElement('td'),name=document.createElement('td'),score=document.createElement('td');
+   rank.textContent=item.rank;name.append(profileName(item.username,item.nickname,{avatar:!!item.username}));score.textContent=digits.format(item.score);
+   tr.append(rank,name,score);
    rows.append(tr);
   }
   boardStatus.textContent=rows.children.length?'':'还没有上榜成绩，来拿第一个名次。';

@@ -62,6 +62,10 @@
       const li=make('li');li.className='friend-account-item';
       if(!item.read)li.dataset.unread='true';
       const title=make('strong',item.kind==='mention'?((item.nickname||'一位用户')+'提到了你'):label[item.kind]);
+      if(item.kind==='mention'&&typeof item.username==='string'&&/^[a-z0-9_]{3,32}$/i.test(item.username)){
+        const who=make('a',item.nickname||'一位用户');who.href='/profile.html?user='+encodeURIComponent(item.username);
+        title.replaceChildren(who,document.createTextNode('提到了你'));
+      }
       const info=make('small',date(item.created_at));info.className='friend-account-time';
       li.append(title,info);
       if(typeof item.excerpt==='string'&&item.excerpt)li.append(make('p',item.excerpt));

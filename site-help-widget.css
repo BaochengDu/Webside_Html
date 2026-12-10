@@ -17,3 +17,17 @@
 #bowen-help-panel .bowen-help-view[hidden],#bowen-help-panel .bowen-help-options[hidden]{display:none!important}
 #bowen-help-panel .bowen-help-portal{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 10px;font-size:.71rem;background:#fffcff;color:#56436c}
 #bowen-help-panel .bowen-help-portal a{color:#4b258c;font-weight:750;text-underline-offset:2px}
+#bowen-help-panel .bowen-help-options{overflow:auto;max-height:calc(100% - 65px);min-width:min(14rem,calc(100% - 18px))}
+#bowen-help-panel .bowen-help-options button,#bowen-help-panel .bowen-help-select{display:flex;gap:.4rem;align-items:center}
+#bowen-help-panel .bowen-help-peer{flex:1;overflow:hidden}
+#bowen-help-panel .bowen-help-peer a{max-width:100%;color:inherit}
+#bowen-help-panel .bowen-help-peer a span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bowen-help-panel .bowen-help-peer[hidden]{display:none}
+.bowen-help-real{display:grid;gap:.35rem}
+.bowen-help-chat-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.3rem}
+.bowen-help-chat-row button{width:100%;min-width:0;overflow-wrap:anywhere}
+.bowen-help-unread{margin-inline-start:auto;background:#ae2145;color:white;border-radius:1rem;padding:.1rem .35rem;font-size:.7rem}
+.bowen-help-chat-note{margin:0;font-size:.73rem;padding:0 .2rem}
+.bowen-help-chat-note:empty{display:none}
+:root[data-theme=dark] #bowen-help-panel .bowen-help-title,:root[data-theme=dark] #bowen-help-panel .bowen-help-options,:root[data-theme=dark] #bowen-help-panel .bowen-help-portal{background:#2a2037;color:#fbf4ff}
+:root[data-theme=dark] #bowen-help-panel .bowen-help-portal a{color:#e3caff}

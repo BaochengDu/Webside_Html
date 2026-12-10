@@ -30,9 +30,9 @@ export function createRankHandler({env=process.env,net=fetch,now=Date.now}={}){
   if(!isGet&&req.method!=='POST'){res.setHeader('Allow','GET, POST');return problem(405,'此请求方式不受支持。');}
   const cfg=settings(env,{requireServer:!isGet});
   if(!cfg)return problem(503,'排行榜暂不可用，请稍后再试。');
-  const rpc=async(name,body,server=false)=>{
+  const rpc=async(name,body,server=false,viewer)=>{
    const key=server?cfg.serviceKey:cfg.publicKey;
-   const reply=await net(cfg.host+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,...(key.startsWith('eyJ')?{Authorization:'Bearer '+key}:{}),'Content-Type':'application/json'},
+   const reply=await net(cfg.host+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:key,...(viewer||key.startsWith('eyJ')?{Authorization:'Bearer '+(viewer||key)}:{}),'Content-Type':'application/json'},
     body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(8000)});
    if(!reply.ok)throw Error('database unavailable');
    return reply.json();
@@ -41,9 +41,12 @@ export function createRankHandler({env=process.env,net=fetch,now=Date.now}={}){
    if(isGet){
     const game=req.query?.game;
     if(!known(game))return problem(400,'请选择榜单。');
-    const data=await rpc('bowen_leaderboard',{p_game:game,p_limit:20});
+    const args={p_game:game,p_limit:20},viewer=cookieToken(req);
+    const data=await rpc('bowen_leaderboard_with_profiles',args,false,viewer)
+       .catch(()=>rpc('bowen_leaderboard_with_profiles',args))
+       .catch(()=>rpc('bowen_leaderboard',args));
     if(!Array.isArray(data))throw Error('invalid ranking');
-    return out(200,{rows:data.slice(0,20).map(({rank,nickname,score})=>({rank,nickname,score}))});
+    return out(200,{rows:data.slice(0,20).map(({rank,nickname,score,username})=>({rank,nickname,score,username}))});
    }
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!JSON_TYPE.test(req.headers['content-type']||''))return problem(403,'请在小游戏页面操作。');
    if(Number(req.headers['content-length'])>2000)return problem(413,'提交内容过长。');

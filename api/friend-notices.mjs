@@ -47,7 +47,7 @@ export function createFriendNotices({env=process.env,net=fetch}={}){
    if(p_action!=='list')return out(200,{unread:data.unread});
    if(!Array.isArray(data.items))throw Error();
    return out(200,{unread:data.unread,items:data.items.slice(0,30).map(
-    ({kind,id,target_id,post_id,root_id,nickname,excerpt,created_at,read})=>({kind,id,target_id,post_id,root_id,nickname,excerpt,created_at,read})
+    ({kind,id,target_id,post_id,root_id,nickname,username,excerpt,created_at,read})=>({kind,id,target_id,post_id,root_id,nickname,username,excerpt,created_at,read})
    )});
   }catch{return fail(503,'提醒暂时无法连接，请稍后重试。');}
  };

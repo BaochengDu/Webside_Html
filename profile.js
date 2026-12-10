@@ -26,6 +26,7 @@ function display(data){
  like.textContent=data.liked?'♥ 已点赞，点一下取消':'♡ 点赞主页';
  like.setAttribute('aria-pressed',String(data.liked));
  $('own-profile').hidden=!data.self;
+ const message=$('profile-message');message.hidden=data.self;message.href='/direct-messages.html?peer='+encodeURIComponent(data.username);
  $('profile-signin').hidden=true;
  $('profile-search-section').hidden=false;
  content.hidden=false;
