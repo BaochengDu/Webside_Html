@@ -10,11 +10,11 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
 <link rel="manifest" href="/bowen.webmanifest">
 <script src="/site-theme.js?v=1"></script>
-<link rel="stylesheet" href="/profile.css?v=1">
+<link rel="stylesheet" href="/profile.css?v=2">
 <link rel="stylesheet" href="/profile-avatar.css?v=2">
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
-<script type="module" src="/profile.js?v=5"></script>
+<script type="module" src="/profile.js?v=6"></script>
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=5"><script type="module" src="/site-help-widget.js?v=6"></script>
 <link rel="stylesheet" href="/chat-skin.css?v=2">
@@ -39,9 +39,19 @@
 </div>
 <p class="profile-handle" id="profile-handle"></p>
 <span id="profile-member" class="profile-member" hidden>会员</span>
-<dl class="profile-statistics"><div><dt>公开朋友圈</dt><dd id="profile-posts">0</dd></div><div><dt>主页获赞</dt><dd id="profile-likes">0</dd></div></dl>
+<dl class="profile-statistics">
+<div><dt>关注</dt><dd id="profile-following-count">—</dd></div>
+<div><dt>粉丝</dt><dd id="profile-follower-count">—</dd></div>
+<div><dt>公开朋友圈</dt><dd id="profile-posts">—</dd></div>
+<div><dt>主页获赞</dt><dd id="profile-likes">—</dd></div>
+</dl>
+<div class="profile-actions">
+<button class="profile-action" type="button" id="profile-follow" aria-pressed="false" hidden>关注</button>
 <button class="profile-action" type="button" id="profile-like" aria-pressed="false" hidden>♡ 点赞主页</button>
 <a class="profile-action" id="profile-message" href="/direct-messages.html" hidden>发消息</a>
+</div>
+<p id="profile-network-status" class="profile-network-status" role="status"></p>
+<button id="profile-network-retry" class="profile-action profile-action-secondary" type="button" hidden>重试关注信息</button>
 <p id="own-profile" hidden>这是别人访问你主页时能看到的内容。</p>
 </div>
 </section>

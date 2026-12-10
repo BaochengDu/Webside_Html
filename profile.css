@@ -27,3 +27,11 @@ h2{font-size:1.15rem;margin-bottom:.7rem}
 #profile-lookup{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45rem}
 #profile-lookup label{grid-column:1/-1;font-size:.86rem}
 #profile-lookup input{min-width:0;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.7rem;padding:.45rem .65rem}
+
+.profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.profile-actions:empty{display:none}
+#profile-follow[aria-pressed=true],.profile-action-secondary{color:var(--ink);background:var(--paper);border-color:var(--line)}
+.profile-network-status{margin:.6rem 0 0;color:var(--muted);font-size:.9rem;min-height:1.3em}
+.profile-network-status:empty{display:none}
+#profile-network-retry{margin-top:.45rem}
+@media (min-width:38rem){.profile-statistics{grid-template-columns:repeat(4,minmax(0,1fr))}}

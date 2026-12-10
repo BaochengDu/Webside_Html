@@ -3,7 +3,7 @@ import {cookieName,settings,siteAllowed} from './credits.mjs';
 const id=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
 const handle=v=>typeof v==='string'&&/^@?[a-z0-9_]{3,32}$/i.test(v);
-const actions=new Set(['request','accept','decline','read','block','unblock','send','presence']);
+const actions=new Set(['request','friend_open','accept','decline','read','block','unblock','send','presence']);
 const thread=({id,username,nickname,status,direction,updated_at,unread,can_send,blocked_by_me,online})=>({id,username,nickname,status,direction,updated_at,unread,can_send,blocked_by_me,online:online===true});
 
 export function createDirectMessages({env=process.env,net=fetch}={}){
@@ -35,7 +35,7 @@ export function createDirectMessages({env=process.env,net=fetch}={}){
    try{b=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return fail(400,'私信请求不正确。');}
    if(!b||!actions.has(b.action))return fail(400,'私信请求不正确。');
    op=b.action;
-   if(op==='request'){
+   if(op==='request'||op==='friend_open'){
     if(!handle(b.handle))return fail(400,'请填正确的账号 ID。');
     p.handle=b.handle;
    }else if(op!=='presence'){
