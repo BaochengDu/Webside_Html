@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="same-origin">
+<title>用户主页 · Bowen</title>
+<link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
+<link rel="manifest" href="/bowen.webmanifest">
+<script src="/site-theme.js?v=1"></script>
+<link rel="stylesheet" href="/profile.css?v=1">
+<link rel="stylesheet" href="/account-nav.css?v=1">
+<link rel="stylesheet" href="/site-theme.css?v=1">
+<script type="module" src="/profile.js?v=1"></script>
+</head>
+<body data-bowen-page="profile">
+<header class="profile-top"><div class="profile-wrap profile-bar"><a class="profile-brand" href="/function.html"><span aria-hidden="true">✦</span> Bowen</a><a class="personal-center" href="/account.html">个人中心</a></div></header>
+<main class="profile-wrap">
+<section class="profile-card" aria-labelledby="profile-title">
+<p class="profile-meta">BOWEN / PROFILE</p>
+<h1 id="profile-title">用户主页</h1>
+<p id="profile-status" role="status">正在加载…</p>
+<p id="profile-signin" hidden><a href="/account.html" class="profile-action">去登录</a></p>
+<div id="profile-content" hidden>
+<p class="profile-handle" id="profile-handle"></p>
+<span id="profile-member" class="profile-member" hidden>会员</span>
+<dl class="profile-statistics"><div><dt>公开朋友圈</dt><dd id="profile-posts">0</dd></div><div><dt>主页获赞</dt><dd id="profile-likes">0</dd></div></dl>
+<button class="profile-action" type="button" id="profile-like" aria-pressed="false" hidden>♡ 点赞主页</button>
+<p id="own-profile" hidden>这是别人访问你主页时能看到的内容。</p>
+</div>
+</section>
+<section class="profile-card" id="profile-search-section" hidden aria-labelledby="profile-search-title">
+<h2 id="profile-search-title">找朋友</h2>
+<form action="/profile.html" method="get" id="profile-lookup">
+<label for="profile-search">账号 ID</label>
+<input name="user" id="profile-search" placeholder="如 @bowen" required maxlength="33" pattern="@?[a-zA-Z0-9_]{3,32}" spellcheck="false" autocomplete="off" autocapitalize="none">
+<button class="profile-action" type="submit">访问主页</button>
+</form>
+</section>
+</main>
+</body>
+</html>

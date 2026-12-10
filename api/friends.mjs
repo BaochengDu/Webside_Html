@@ -1,3 +1,4 @@
+import {mediaServices} from './_private/friend-media-service.mjs';
 import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -32,7 +33,15 @@ export function createFriends({env=process.env,net=fetch}={}){
     let r=await rpc('bowen_friends_feed',q,token);
     if(token&&r.code===401)r=await rpc('bowen_friends_feed',q,null);
     if(r.code!==200||!Array.isArray(r.data?.items))throw Error();
-    return reply(200,{signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,body,created_at,likes,liked,replies})=>({id,nickname,body,created_at,likes,liked,replies}))});
+    const attachments=new Map();
+    if(parent===undefined&&r.data.items.length){
+     try{
+      const media=await mediaServices(req,env,net).op('media',null,{ids:r.data.items.map(v=>v.id)});
+      for(const {post_id,id} of media){if(!validUUID(post_id)||!validUUID(id))continue;
+       const list=attachments.get(post_id)||[];list.push({id});attachments.set(post_id,list);}
+     }catch{ /* Text and existing replies stay available if photo lookup is down. */ }
+    }
+    return reply(200,{signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,body,created_at,likes,liked,replies})=>({id,nickname,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
    }
    if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return error(405,'请从朋友圈页面操作。');}
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))

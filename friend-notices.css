@@ -1,0 +1,14 @@
+a.personal-center,a.app-profile{position:relative}
+.friend-red-dot{position:absolute;top:-4px;right:-4px;z-index:1;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#cb2249;pointer-events:none}
+.friend-red-dot[hidden]{display:none!important}
+.friend-account-section{margin-block:1.4rem 0;padding-block-start:1.15rem;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);min-width:0}
+.friend-account-section .heading{flex-wrap:wrap;gap:.5rem}
+.friend-account-section .heading h2{margin:0}
+.friend-account-status{margin:.4rem 0 .65rem}
+.friend-account-list{display:grid;gap:.65rem;margin:0;padding:0;list-style:none}
+.friend-account-item{padding:.65rem .75rem;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:.65rem;min-width:0;overflow-wrap:anywhere}
+.friend-account-item[data-unread]{border-inline-start:4px solid #cb2249}
+.friend-account-item p{margin:.35rem 0;white-space:pre-wrap}
+.friend-account-time{display:block;opacity:.8}
+.friend-account-actions,.friend-account-photos{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin:.35rem 0}
+.friend-account-photos img{display:block;width:72px;height:72px;object-fit:cover;border-radius:.4rem}

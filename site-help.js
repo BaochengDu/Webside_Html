@@ -1,5 +1,5 @@
 let localKnowledge;
-void import('./site-help-knowledge.js').then(x=>{localKnowledge=x}).catch(()=>{});
+void import('./site-help-knowledge.js?v=2').then(x=>{localKnowledge=x}).catch(()=>{});
 const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);
 
 const $=id=>document.getElementById(id);

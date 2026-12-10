@@ -4,6 +4,7 @@
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
 <script src="/site-theme.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=2"><script type="module" src="/account-app.js?v=5"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
+<link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=1"></script>
 </head>
 <body data-bowen-page="account"><header class="account-header"><div class="bar"><span class="brand"><i aria-hidden="true">✦</i> Bowen</span><a class="badge" href="/">返回首页</a><a class="personal-center" aria-current="page" href="/account.html">个人中心</a><button id="logout" type="button" hidden>退出登录</button></div></header>
 <main><section class="site-theme-preferences" aria-label="外观设置"><label class="site-theme-setting">外观 <select data-bowen-theme aria-label="网站配色"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></section><section class="card" id="login-card"><span class="eyebrow">BOWEN / ACCOUNT</span><h1>登<span>录</span></h1><p>本地工具无需登录。登录后可提交反馈并使用云端工具。</p><div class="login-options" role="group" aria-label="登录方式"><button type="button" data-login-mode="email" aria-pressed="true">邮箱登录</button><button type="button" data-login-mode="username" aria-pressed="false">账号 ID 登录</button></div><form id="login">
@@ -23,7 +24,19 @@
 <form id="nickname-form" class="nickname-edit"><label>昵称<input name="nickname" maxlength="40" required autocomplete="nickname"></label><button type="submit">保存昵称</button><small>昵称可随时更改，账号 ID 不变。</small></form><div class="account-grid"><div><small>潼币余额</small><strong id="coin-balance">—</strong><span> 潼币</span></div><div><small>会员资格</small><strong id="membership-state">—</strong></div></div>
 <a href="/video-subtitles.html">打开字幕工具</a><p class="account-hint"><a href="/site-help.html?page=%2Faccount.html" target="_blank" rel="noopener">问 AI 客服 ↗</a></p>
 <div class="heading"><h2>最近的潼币记录</h2><button id="account-refresh" type="button">刷新</button></div>
-<ul id="coin-history"></ul><button id="staff-open" type="button" hidden>打开管理后台</button>
+<ul id="coin-history"></ul>
+<section class="friend-account-section" id="account-reminders" aria-labelledby="reminder-title">
+  <div class="heading"><h2 id="reminder-title">消息提醒</h2><button id="reminders-read-all" type="button" hidden>全部已读</button></div>
+  <p id="reminders-status" class="friend-account-status" role="status"></p>
+  <ul id="reminders-items" class="friend-account-list"></ul>
+</section>
+<div class="account-actions"><a class="badge" href="/profile.html">我的主页 / 找人</a></div>
+<section class="friend-account-section" id="my-moments" aria-labelledby="my-moments-title">
+  <div class="heading"><h2 id="my-moments-title">我的朋友圈记录</h2><a href="/friends.html">去朋友圈</a></div>
+  <p id="my-moments-status" class="friend-account-status" role="status"></p>
+  <ul id="my-moments-items" class="friend-account-list"></ul><button type="button" id="my-moments-more" hidden>加载更早的动态</button>
+</section>
+<button id="staff-open" type="button" hidden>打开管理后台</button>
 </section>
 <section class="card" id="staff-home" hidden aria-labelledby="staff-title">
 <span class="eyebrow">BOWEN / STAFF</span><h1 id="staff-title">管理<span>后台</span></h1>

@@ -45,7 +45,7 @@ function drawViewer(){
  $('image-caption').textContent=[p.caption,p.uploader&&(`上传：${p.uploader}${p.uploader_account?' (@'+p.uploader_account+')':''}`)].filter(Boolean).join(' · ');
  const description=$('image-caption').parentElement;
  description.querySelector('.moderate')?.remove();
- if(current.staff){const control=node('div','album-actions moderate'),dest=albumSelect(false,p.category);control.append(dest);
+ if(current.staff&&!p.source_post_id){const control=node('div','album-actions moderate'),dest=albumSelect(false,p.category);control.append(dest);
   if(p.status!=='published'||p.category)control.append(button(p.status==='published'?'保存分类':'通过审核',()=>moderate(p,'published',dest.value)));
   if(p.status!=='hidden')control.append(button('隐藏照片',()=>moderate(p,'hidden')));
   description.append(control);}
@@ -64,29 +64,31 @@ large.onpointerup=e=>{if(down){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(
 large.onpointercancel=()=>{down=null;};
 large.onclick=()=>{if(!swiped)viewer.close();};
 
-const dialog=$('album-dialog'), form=$('album-form'), formBody=$('album-form-body'), formNote=$('album-form-note'), save=$('submit-album-dialog');
-let current={albums:[],photos:[]},mode='',busy=false;
-async function call(data){
- const response=await fetch('/api/album',{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+const dialog=$('album-dialog'), form=$('album-form'), formBody=$('album-form-body'), formNote=$('album-form-note'), save=$('submit-album-dialog'), editAlbum=$('edit-friend-album');
+let current={albums:[],photos:[]},mode='',busy=false,reviewLink=new URLSearchParams(location.search).get('review')==='1';
+async function call(data,path='/api/album'){
+ const response=await fetch(path,{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
  const doc=await response.json();
  if(!response.ok){const error=new Error(doc.error||'照片操作失败。');error.code=response.status;throw error;}
  return doc;
 }
-function pick(category){selection=category;page=1;for(const b of filterBar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.category===selection));render();}
+function pick(category){selection=category;editAlbum.hidden=!current.albums.find(a=>a.id===selection)?.can_rename;page=1;for(const b of filterBar.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.category===selection));render();}
 function albumSelect(onlySub,initial){
  const s=node('select');s.name='album';s.required=true;s.setAttribute('aria-label','选择相册');
- for(const a of current.albums.filter(a=>!onlySub||a.is_submission)){const o=node('option','',a.title+(a.visibility==='private'?'（私密）':''));o.value=a.id;s.append(o);}
+ for(const a of current.albums.filter(a=>!a.is_friends&&(!onlySub||a.is_submission))){const o=node('option','',a.title+(a.visibility==='private'?'（私密）':''));o.value=a.id;s.append(o);}
  if([...s.options].some(x=>x.value===initial))s.value=initial;
  return s;
 }
 async function load(){
  try{
  current=await call();
+ if(reviewLink&&current.staff){selection='review';reviewLink=false;}
  for(const a of current.albums)names[a.id]=a.title;
  images=current.photos.map(p=>({...p,category:p.album_id}));
  filterBar.replaceChildren(...[{id:'all',title:'全部'},...current.albums].map(a=>button(a.title,()=>pick(a.id),{'data-category':a.id,'aria-pressed':String(selection===a.id)})));
  $('add-album').hidden=!current.canCreate;$('review').hidden=!current.staff;$('add-photo').disabled=false;
  if(selection!=='review'&&selection!=='all'&&!current.albums.some(a=>a.id===selection))selection='all';
+ editAlbum.hidden=!current.albums.find(a=>a.id===selection)?.can_rename;
  $('album-note').textContent='';render();
  }catch{
  $('album-note').textContent='相册暂时无法连接。请刷新后重试。';$('add-photo').disabled=true;
@@ -101,7 +103,19 @@ function show(which){
  if(which==='upload'){
   $('album-dialog-title').textContent='上传照片';const file=node('input');file.type='file';file.name='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;
   formBody.replaceChildren(field('投稿相册',albumSelect(true,selection)),field('选择照片（JPG、PNG、WebP）',file),field('标题',input('title',80)),field('说明（选填）',input('caption',250,false)),node('p','','照片会压缩并去除定位等元数据。审核通过后才公开。'));
-  save.textContent='提交审核';
+  save.textContent=current.staff?'直接发布':'提交审核';
+ }else if(which==='edit-friends'){
+  const album=current.albums.find(a=>a.id===selection&&a.is_friends&&a.can_rename);if(!album)return;
+  $('album-dialog-title').textContent='朋友圈相册设置';
+  const title=input('title',80);title.value=album.title;
+  formBody.replaceChildren(field('相册名称',title));
+  if(album.can_publish){
+   const visibility=node('select');visibility.name='visibility';
+   for(const [v,t] of [['private','不在相册列表公开'],['public','公开到相册列表']]){const o=node('option','',t);o.value=v;visibility.append(o);}
+   visibility.value=album.visibility;
+   formBody.append(field('相册可见范围',visibility),node('p','','单条已公开的动态和照片仍可以在朋友圈看到。'));
+  }
+  save.textContent='保存';
  }else{
   $('album-dialog-title').textContent='新建相册';const visibility=node('select');visibility.name='visibility';
   for(const [v,t] of [['private','私密'],['public','公开']]){const option=node('option','',t);option.value=v;visibility.append(option);}
@@ -125,22 +139,25 @@ form.onsubmit=async e=>{
  if(mode==='login'){location.assign('/account.html?return=album');return;}
  busy=true;save.disabled=true;formNote.textContent='处理中…';
  try{
- const d=new FormData(form);
+ const d=new FormData(form);const activeMode=mode;
  if(mode==='upload')await call({action:'upload',album:d.get('album'),title:d.get('title'),caption:d.get('caption'),image:await photoData(d.get('file'))});
- else await call({action:'create',title:d.get('title'),visibility:d.get('visibility')});
- dialog.close();await load();$('album-note').textContent=mode==='upload'?'已提交，正在等审核。':'相册已创建。';
+ else if(activeMode==='edit-friends'){
+  await call({action:'album_edit',id:selection,title:d.get('title'),...(d.has('visibility')?{visibility:d.get('visibility')}:{})},'/api/friend-media');
+ }else await call({action:'create',title:d.get('title'),visibility:d.get('visibility')});
+ dialog.close();await load();$('album-note').textContent=activeMode==='upload'?(current.staff?'照片已发布。':'已提交，正在等审核。'):activeMode==='edit-friends'?'相册设置已保存。':'相册已创建。';
  }catch(error){formNote.textContent=error.code===401?'登录已过期，请重新登录。':error.message||'操作没有完成。';}
  finally{busy=false;save.disabled=false;}
 };
 async function moderate(p,status,album){
  if(busy)return;busy=true;
- try{await call({action:'moderate',id:p.id,status,album});viewer.close();await load();$('album-note').textContent='已保存审核结果。';}
+ try{await call({action:'moderate',id:p.id,status,album});viewer.close();await load();$('album-note').textContent='已保存审核结果。';window.dispatchEvent(new Event('bowen:notices-refresh'));}
  catch(error){$('image-caption').textContent=error.message||'审核暂未保存。';}
  finally{busy=false;}
 }
 $('close-album-dialog').onclick=()=>{if(!busy)dialog.close();};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
 $('add-photo').disabled=true;$('add-photo').onclick=()=>show('upload');$('add-album').onclick=()=>show('create');
+editAlbum.onclick=()=>show('edit-friends');
 $('review').onclick=()=>pick(selection==='review'?'all':'review');
 search.oninput=()=>{page=1;render();};
 window.addEventListener('pageshow',e=>{if(e.persisted)load();});
