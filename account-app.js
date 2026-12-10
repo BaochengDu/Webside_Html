@@ -1,5 +1,7 @@
 import {HOST,KEY} from './account-config.js';
 const $=id=>document.getElementById(id);
+if(/BowenToolkit(?:Toolbar|NativeASR)/i.test(navigator.userAgent))document.documentElement.dataset.accountShell='toolkit';
+if(/BowenToolkitNativeLogout\/1/.test(navigator.userAgent))document.documentElement.dataset.accountLogout='native';
 const login=$('login'),form=$('feedback');
 const states={new:'待处理',in_review:'处理中',resolved:'已解决',closed:'已关闭'};
 const categories={suggestion:'功能建议',bug:'功能故障',complaint:'投诉'};

@@ -17,3 +17,10 @@
 .login-options button[aria-pressed=true]{background:#ffeb93;border-color:#241b35;box-shadow:2px 2px #241b35}
 .nickname-edit{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px 8px;margin-bottom:12px}
 .nickname-edit small{grid-column:1/-1}.nickname-edit button{white-space:nowrap}
+
+.site-theme-preferences{gap:.7rem;align-items:center;flex-wrap:wrap}
+.account-logout{white-space:nowrap;color:var(--purple);min-height:42px;font-size:.92rem;padding:6px 14px;border:1px solid currentColor;border-radius:9px;background:var(--paper);font-weight:750}
+:root[data-theme=dark] .account-logout{color:var(--b-link,#d7c6ff);background:var(--b-surface,#31243e)}
+html[data-account-shell=toolkit] .account-header{display:none}
+
+html[data-account-logout=native] .account-logout{display:none!important}

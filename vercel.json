@@ -7,6 +7,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/direct-messages",
+      "destination": "/api/social-profile?__social_route=dm"
+    },
+    {
+      "source": "/api/user-avatar",
+      "destination": "/api/social-profile?__social_route=avatar"
+    },
+    {
       "source": "/api/deepseek-avatar",
       "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=chat"
     },

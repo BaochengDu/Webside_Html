@@ -1,3 +1,5 @@
+import directMessages from './_private/direct-messages.mjs';
+import userAvatar from './_private/user-avatar.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
 const handle=value=>{
  if(typeof value!=='string'||value.length>65)return null;
@@ -47,4 +49,11 @@ export function createSocialProfile({env=process.env,net=fetch}={}){
   }catch{return bad(503,'个人主页暂时无法连接，请稍后再试。');}
  };
 }
-export default createSocialProfile();
+const profile=createSocialProfile();
+export default function social(req,res){
+ const path=String(req.url||'').split('?')[0];
+ const mode=req.query?.__social_route;
+ if(path==='/api/direct-messages'||mode==='dm')return directMessages(req,res);
+ if(path==='/api/user-avatar'||mode==='avatar')return userAvatar(req,res);
+ return profile(req,res);
+}

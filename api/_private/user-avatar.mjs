@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
+import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 
 const bucket='bowen-user-avatars';
 const objectKey=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/;
