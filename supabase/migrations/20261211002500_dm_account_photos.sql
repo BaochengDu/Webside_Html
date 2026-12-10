@@ -40,11 +40,10 @@ revoke all on function public.bowen_dm_photo_v2_cleanup() from public,anon,authe
 grant execute on function public.bowen_dm_photo_v2_cleanup() to service_role;
 
 create function public.bowen_dm_photo_v2(p_actor uuid,op text,p jsonb)
-returns jsonb language plpgsql security definer set search_path=''
- set request.jwt.claim.sub = '' set request.jwt.claims = '{}' as $$
+returns jsonb language plpgsql security definer set search_path='' as $$
 declare a uuid:=p_actor; b uuid; th uuid; mid uuid; t bowen_private.dm_threads;
  m bowen_private.dm_messages; pic bowen_private.dm_photo_v2;
- jpg bytea; proof bytea; n bigint; used bigint; budget bigint; stamp timestamptz; reply jsonb;
+ jpg bytea; proof bytea; n bigint; used bigint; budget bigint; stamp timestamptz;
  local_day date:=(statement_timestamp() at time zone 'Asia/Shanghai')::date;
 begin
  if not bowen_private.photo_verified(a) then return jsonb_build_object('status','login'); end if;
@@ -64,7 +63,7 @@ begin
  -- Serialize with existing text, block and relay actions.
  if op='send' then perform pg_advisory_xact_lock(hashtextextended(a::text,4072)); end if;
  perform pg_advisory_xact_lock(hashtextextended(t.first_user::text||t.second_user::text,4071));
- select * into t from bowen_private.dm_threads q where q.id=th and a in (q.first_user,q.second_user);
+ select * into t from bowen_private.dm_threads q where q.id=th and a in (q.first_user,q.second_user) for update;
  if not found then return jsonb_build_object('status','missing'); end if;
  b=case when a=t.first_user then t.second_user else t.first_user end;
  if not bowen_private.photo_thread_allowed(t,a,b) then return jsonb_build_object('status','denied'); end if;
@@ -133,15 +132,21 @@ begin
  update bowen_private.chat_photo_relay_daily d set uploaded=d.uploaded+budget
   where d.day=local_day and d.uploaded+budget<=33554432;
  if not found then return jsonb_build_object('status','capacity'); end if;
- -- The gateway verified this actor via Supabase Auth. Scope the actor claim to this routine only.
- perform set_config('request.jwt.claim.sub',a::text,true);
- perform set_config('request.jwt.claims',jsonb_build_object('sub',a)::text,true);
- reply=public.bowen_direct_message_op('send',jsonb_build_object('id',th,'message',mid,'body','[照片]'));
- if reply->>'status' is distinct from 'ok' then
-  update bowen_private.chat_photo_relay_daily d set uploaded=d.uploaded-budget where d.day=local_day;
-  return reply;
- end if;
+ -- Match the current text-message limits and update under the same sender/thread locks.
+ -- The gateway authenticated a and only service_role can invoke this function.
  stamp=clock_timestamp();
+ if (select count(*) from bowen_private.dm_messages d where d.sender_id=a and d.created_at>stamp-interval '10 seconds')>=5
+  or (select count(*) from bowen_private.dm_messages d where d.sender_id=a and d.created_at>stamp-interval '1 day')>=150 then
+  update bowen_private.chat_photo_relay_daily d set uploaded=d.uploaded-budget where d.day=local_day;
+  return jsonb_build_object('status','limited');
+ end if;
+ insert into bowen_private.dm_messages(id,thread_id,sender_id,body,created_at)
+  values(mid,th,a,'[照片]',stamp) on conflict do nothing;
+ if not found then
+  update bowen_private.chat_photo_relay_daily d set uploaded=d.uploaded-budget where d.day=local_day;
+  return jsonb_build_object('status','conflict');
+ end if;
+ update bowen_private.dm_threads set updated_at=stamp where id=th;
  insert into bowen_private.dm_photo_v2(attachment,thread_id,sender_id,recipient_id,jpg,input_hash,created_at,expires_at)
   values(mid,th,a,b,jpg,proof,stamp,stamp+interval '24 hours');
  return jsonb_build_object('status','ok','attachment',mid,'relay_status','stored','expires_at',stamp+interval '24 hours');
