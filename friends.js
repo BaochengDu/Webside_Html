@@ -116,3 +116,9 @@ form.onsubmit=async e=>{
  }finally{submitting=false;send.disabled=false;$('dismiss-write').disabled=false;}
 };
 void load();
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ // Returning via Back can restore the old DOM after a logout on another page.
+ signedIn=false;
+ void load();
+});
