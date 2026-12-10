@@ -329,13 +329,17 @@ $('staff-search').onsubmit=e=>{e.preventDefault();task(staffList,'账号列表�
 
 const check=$('account-check'),checkText=$('account-check-text'),retry=$('account-check-retry');
 let checking=false;
+let openSignupOnFirstCheck=new URLSearchParams(location.search).get('view')==='signup';
 async function checkSession(){
  if(checking)return;
  checking=true;retry.hidden=true;check.hidden=false;
  checkText.textContent='正在打开个人中心…';
  try{await restoreAccount();}
  catch(e){
-  if(e.http===401)showLogin();
+  if(e.http===401){
+   showLogin();
+   if(openSignupOnFirstCheck){openSignupOnFirstCheck=false;panel('signup-card');}
+  }
   else{checkText.textContent='暂时无法确认登录状态。';retry.hidden=false;}
  }finally{checking=false;}
 }
