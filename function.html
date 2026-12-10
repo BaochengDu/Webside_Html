@@ -44,6 +44,7 @@ h1 span{color:var(--purple)}
 .featured{grid-column:1/-1;grid-template-columns:minmax(0,1.2fr) minmax(150px,.65fr);min-height:265px;--surface:#e3d7ff}
 .featured::after{width:460px;height:460px;right:-124px;bottom:-220px}
 .album{--surface:#ffe4ee}
+.friends{--surface:#e3f4e9}
 .games{--surface:#fff1b5}
 .pdf-tool{--surface:#e4f4e9}
 .image-tool{--surface:#e1edff}
@@ -140,28 +141,32 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
       <div class="copy"><span class="label">01 / AI AVATAR</span><h2>杜岳潼的 AI 分身</h2><p>平时找不到我？那就跟 AI 的我聊两句吧。</p><span class="tag">召唤分身 <span aria-hidden="true">↗</span></span></div>
       <span class="art avatar-art" aria-hidden="true"><img src="image/touxiang.png" width="178" height="178" alt=""></span>
     </a>
+    <a class="card friends" href="/friends.html">
+      <div class="copy"><span class="label">02 / FRIENDS</span><h2>我的朋友圈</h2><p>看动态、回两句，给喜欢的文字点个赞。</p><span class="tag">打开朋友圈 <span aria-hidden="true">↗</span></span></div>
+      <svg class="art" viewBox="0 0 108 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 45h51a8 8 0 0 1 8 8v19a8 8 0 0 1-8 8H46L33 88v-8H22a8 8 0 0 1-8-8V53a8 8 0 0 1 8-8Z" fill="#acdfc1"/><path d="M39 19h51a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H67L54 70v-9H39a8 8 0 0 1-8-8V27a8 8 0 0 1 8-8Z" fill="#fffbf6"/><path d="M65 49s-12-7-12-13c0-6 8-9 12-3 4-6 12-3 12 3 0 6-12 13-12 13Z" fill="#f4a9cc"/><path d="M13 16v14M6 23h14m72 56v12m-6-6h12"/></svg>
+    </a>
     <a class="card album" href="album.html" target="_blank" rel="noopener">
-      <div class="copy"><span class="label">02 / ALBUM</span><h2>相册一览</h2><p>翻翻小站里存下的图片。</p><span class="tag">打开相册 <span aria-hidden="true">↗</span></span></div>
+      <div class="copy"><span class="label">03 / ALBUM</span><h2>相册一览</h2><p>翻翻小站里存下的图片。</p><span class="tag">打开相册 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="28" width="63" height="57" rx="8" fill="#dd93b1"/><rect x="22" y="17" width="63" height="59" rx="8" fill="#fff9fb"/><path d="m27 67 19-22 13 11 9-13 12 24Z" fill="#eda7c3"/><circle cx="65" cy="34" r="6" fill="#ffed96"/><path d="M10 15h11m-5-5v11M86 84h10m-5-5v10"/></svg>
     </a>
     <a class="card games" href="games.html">
-      <div class="copy"><span class="label">03 / ARCADE</span><h2>小游戏试玩</h2><p>雷霆战机、贪吃蛇等 5 款小游戏。</p><span class="tag">选个游戏 <span aria-hidden="true">↗</span></span></div>
+      <div class="copy"><span class="label">04 / ARCADE</span><h2>小游戏试玩</h2><p>雷霆战机、贪吃蛇等 5 款小游戏。</p><span class="tag">选个游戏 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 27h36c11 0 17 7 21 22l5 18c2 10-6 16-14 10L67 64H33L20 77C12 83 4 77 6 67l5-18c4-15 10-22 21-22Z" fill="#bca7fa"/><path d="M32 39v18m-9-9h18"/><circle cx="70" cy="43" r="3.7" fill="#ffef97"/><circle cx="79" cy="53" r="3.7" fill="#ffef97"/><path d="M47 52h6m-8-31 6-7 6 7M8 18h13m-6-6v13"/></svg>
     </a>
     <a class="card pdf-tool" href="pdf-tools.html">
-      <div><h2>PDF 小工具</h2><p>合并、提取页面、图片转 PDF。</p><span class="tag">导入的数据不会被记录</span></div>
+      <div><span class="eyebrow">05 / PDF TOOLS</span><h2>PDF 小工具</h2><p>合并、提取页面、图片转 PDF。</p><span class="tag">导入的数据不会被记录</span></div>
       <svg class="art" viewBox="0 0 108 100" aria-hidden="true"><path d="M20 18h56l14 14v53H20z" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M76 18v14h14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="44" width="85" height="26" rx="6" fill="#ffed96" stroke="currentColor" stroke-width="2"/><text x="53" y="62" text-anchor="middle" font-size="18" font-family="monospace" font-weight="700">PDF</text></svg>
     </a>
     <a class="card image-tool" href="image-tools.html">
-      <div><span class="eyebrow">05 / IMAGE TOOLS</span><h2>图片小工具</h2><p>压缩、改尺寸，给人像换底色。证件照还能排版打印。</p><span class="tag">打开工具 ↗</span></div>
+      <div><span class="eyebrow">06 / IMAGE TOOLS</span><h2>图片小工具</h2><p>压缩、改尺寸，给人像换底色。证件照还能排版打印。</p><span class="tag">打开工具 ↗</span></div>
       <svg class="art" viewBox="0 0 110 100" aria-hidden="true"><rect x="16" y="17" width="75" height="66" rx="9" fill="#a990e6" stroke="currentColor" stroke-width="2"/><rect x="23" y="10" width="75" height="66" rx="9" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="77" cy="29" r="8" fill="#ffed96" stroke="currentColor" stroke-width="2"/><path d="m30 67 21-24 14 12 9-7 17 19z" fill="#cbb7ff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
     </a>
     <a class="card video-tool" href="video-subtitles.html">
-<div><span class="eyebrow">06 / VIDEO SUBTITLES</span><h2>视频字幕</h2><p>普通话自动转写，预览样式，添加中英双语字幕。</p><span class="tag">打开字幕工作台 ↗</span></div>
+<div><span class="eyebrow">07 / VIDEO SUBTITLES</span><h2>视频字幕</h2><p>普通话自动转写，预览样式，添加中英双语字幕。</p><span class="tag">打开字幕工作台 ↗</span></div>
 <svg class="art" viewBox="0 0 128 112" fill="none" aria-hidden="true"><rect x="17" y="23" width="93" height="66" rx="14" fill="#d3b9fa" stroke="#241c36" stroke-width="4"/><path d="M56 42v22l18-11-18-11Z" fill="#fff1a5" stroke="#241c36" stroke-width="3" stroke-linejoin="round"/><path d="M35 74h24m8 0h24M16 13v14m-7-7h14m89 65v15m-7-7h14" stroke="#241c36" stroke-width="3.5" stroke-linecap="round"/></svg>
 </a>
 <a class="card scan-tool" href="document-scan.html">
-<div><span class="eyebrow">07 / DOCUMENT SCAN</span><h2>文档扫描</h2><p>拍照找边、裁正，加滤镜后导出 JPG 或多页 PDF。</p><span class="tag">开始扫描 ↗</span></div>
+<div><span class="eyebrow">08 / DOCUMENT SCAN</span><h2>文档扫描</h2><p>拍照找边、裁正，加滤镜后导出 JPG 或多页 PDF。</p><span class="tag">开始扫描 ↗</span></div>
 <svg class="art" viewBox="0 0 110 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="31" y="12" width="48" height="73" rx="6" fill="#fffdf7"/><path d="M41 32h27m-27 8h20m-20 23h26m-26 8h18M15 31V17h12m56 0h12v14m0 35v15H83m-56 0H15V66"/><rect x="15" y="48" width="80" height="9" rx="4" fill="#ffdb75"/></svg>
 </a>
 <aside class="soon" aria-labelledby="soon-title">

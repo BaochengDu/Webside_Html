@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>我的朋友圈 · Bowen</title>
+<link rel="stylesheet" href="/friends.css?v=1">
+<link rel="stylesheet" href="/account-nav.css?v=1">
+<link rel="stylesheet" href="/site-help-widget.css?v=2">
+<script type="module" src="/site-help-widget.js?v=2"></script>
+<script type="module" src="/friends.js?v=1"></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-row"><a class="back" href="/function.html"><span aria-hidden="true">←</span> 功能导航</a><a class="personal-center" href="/account.html">个人中心</a></div></header>
+<main>
+<section class="hero"><div class="wrap hero-row"><div><p class="eyebrow">BOWEN / FRIENDS</p><h1>我的<span>朋友圈</span></h1><p>路过就看看，也可以留句话。</p></div><div class="sticker" aria-hidden="true">✦<small>SAY HI</small></div></div></section>
+<section class="wrap wall" aria-label="朋友圈动态">
+  <div class="wall-tools"><span id="who" role="status">正在加载动态…</span><button id="publish" type="button" class="primary">发条动态</button></div>
+  <p id="feed-status" role="status"></p>
+  <div id="feed"></div>
+  <button id="more" type="button" hidden>加载更多动态</button>
+  <noscript><p>请启用 JavaScript 后浏览朋友圈。</p></noscript>
+</section>
+</main>
+<dialog id="needs-login" aria-labelledby="login-title">
+  <h2 id="login-title">请先登录</h2><p>你还没有登录，请登录后再进行操作。</p>
+  <div class="dialog-actions"><button id="dismiss-login" type="button">确定</button><a class="primary" href="/account.html?return=friends">去登录</a></div>
+</dialog>
+<dialog id="writer" aria-labelledby="writer-title">
+  <h2 id="writer-title">发条动态</h2>
+  <form id="write-form">
+    <label for="post-body">内容</label><textarea id="post-body" maxlength="1000" rows="5" required placeholder="想说点什么？"></textarea>
+    <small>文字和昵称会公开，请不要填写隐私信息。</small>
+    <p id="write-status" role="status"></p>
+    <div class="dialog-actions"><button id="dismiss-write" type="button">取消</button><button class="primary" type="submit">发表</button></div>
+  </form>
+</dialog>
+<footer><div class="wrap footer-row"><a href="/function.html">返回功能导航 ↗</a><span>BOWEN.EXE ✶</span></div></footer>
+</body>
+</html>

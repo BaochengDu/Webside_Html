@@ -11,6 +11,7 @@ async function sessionCall(action,args={}){
 }
 const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
 function note(message){$('notice').textContent=message;}
+function returnAfterLogin(){if(new URLSearchParams(location.search).get('return')==='friends')location.assign('/friends.html');}
 if(!HOST||!KEY)note('账号服务暂未开放。免费工具仍可使用。');
 function enabled(next){
   busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button,[data-login-mode]').forEach(b=>{b.disabled=busy;});
@@ -82,7 +83,7 @@ login.onsubmit=e=>{e.preventDefault();task(async()=>{
     finally{login.elements.password.value='';}
     if(response.status===429){note('尝试次数过多，请稍后再试。');return;}
     if(response.status!==204)throw new Error('username sign-in failed');
-    await restoreAccount();return;
+    await restoreAccount();returnAfterLogin();return;
   }
   const credential={email:login.elements.email.value.trim(),password:login.elements.password.value};
   let result;try{result=await request('/auth/v1/token?grant_type=password',{method:'POST',body:credential});}finally{login.elements.password.value='';}
@@ -92,7 +93,7 @@ login.onsubmit=e=>{e.preventDefault();task(async()=>{
   const who=await request('/rest/v1/profiles?id=eq.'+id+'&select=username,nickname,role&limit=1',{token:result.access_token});
   if(who?.length!==1)throw new Error('missing profile');
   if(!who[0].username&&who[0].nickname==='新用户'){provisional=result.access_token;panel('profile-card');note('请先完成账号资料。');return;}
-  await openCloudSession(result.access_token);await restoreAccount();
+  await openCloudSession(result.access_token);await restoreAccount();returnAfterLogin();
 },loginMode==='username'?'登录没成功，请检查账号 ID 和密码，或切换邮箱登录。':'登录没成功，请检查邮箱及密码，或稍后再试。');};
 $('show').onclick=()=>{const next=login.elements.password.type==='password';login.elements.password.type=next?'text':'password';$('show').setAttribute('aria-pressed',String(next));$('show').textContent=next?'隐藏':'显示';};
 form.onsubmit=e=>{e.preventDefault();task(async()=>{
@@ -166,7 +167,7 @@ async function saveNewProfile(){
   }
   catch(e){if(e.http===409){note('这个账号名已有人使用，请换一个。');return;}note('邮箱已验证，但资料未保存。请稍后重试。');return;}
   if(updated?.length!==1){note('资料未保存，请重新登录后再试。');return;}
-  try{await openCloudSession(provisional);await restoreAccount();provisional=null;pending=null;note('注册完成，已登录网站。');}catch{showLogin();note('账号已建立，请重新登录。');}
+  try{await openCloudSession(provisional);await restoreAccount();provisional=null;pending=null;note('注册完成，已登录网站。');returnAfterLogin();}catch{showLogin();note('账号已建立，请重新登录。');}
 }
 $('new-profile').onsubmit=e=>{e.preventDefault();task(saveNewProfile,'资料暂时无法保存。');};
 $('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
