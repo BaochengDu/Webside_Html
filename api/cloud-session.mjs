@@ -4,9 +4,69 @@ const tokenValid=s=>typeof s==='string'&&s.length>0&&s.length<=3800&&/^[-.\w]+$/
 const cookie=(token,age)=>cookieName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
 const plain=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const v4=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const handle=/^[a-z0-9_]{3,32}$/;
+const date=s=>typeof s==='string'&&s.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(s)&&Number.isFinite(Date.parse(s));
+const transferAction=a=>['credit_transfer','credit_transfer_status','credit_transfer_cards','credit_transfer_capabilities'].includes(a);
+const keyset=(obj,expected)=>Object.keys(obj).length===expected.length&&expected.every(k=>Object.hasOwn(obj,k));
+function positiveAmount(s){
+  if(typeof s!=='string'||!/^(0|[1-9][0-9]{0,4})(\.[0-9]{1,2})?$/.test(s))return false;
+  const [w,f='']=s.split('.');
+  const value=BigInt(w)*100n+BigInt(f.padEnd(2,'0'));
+  return value>=1n&&value<=1000000n;
+}
+const errors={
+ invalid:[400,'invalid','请填写有效的好友账号及转账金额。'],
+ self:[400,'self','不能给自己转潼币。'],
+ login:[401,'login','请先登录。'],
+ conflict:[409,'conflict','这个转账编号已用于另一笔操作。请先核对原转账。'],
+ missing:[404,'missing','找不到这个会话。'],
+ limited:[429,'limited','今天的转账尝试次数已用完，请稍后再试。'],
+ disabled:[503,'disabled','好友转账暂未开放。']
+};
+const rejected={
+ denied:'只能向互相关注且没有屏蔽关系的好友转潼币。',
+ insufficient:'潼币余额不足。',
+ capacity:'对方钱包暂时无法接收这笔潼币。'
+};
+const cents=x=>Number.isSafeInteger(x)&&x>=1&&x<=1000000;
+function transferOutput(res,body,action){
+  if(!plain(body)||typeof body.status!=='string')throw Error();
+  const fail=Object.hasOwn(errors,body.status)&&!(body.status==='disabled'&&action==='credit_transfer_capabilities')?errors[body.status]:null;
+  if(fail)return res.status(fail[0]).json({code:fail[1],error:fail[2]});
+  if(action==='credit_transfer_capabilities'){
+    return res.status(200).json(body.status==='ready'&&body.version===1?{enabled:true,version:1}:{enabled:false});
+  }
+  if(action==='credit_transfer_cards'){
+    if(body.status!=='ok'||!Array.isArray(body.items)||body.items.length>30||typeof body.has_more!=='boolean')throw Error();
+    const items=body.items.map(x=>{
+      if(!plain(x)||typeof x.id!=='string'||!uuid.test(x.id)||!cents(x.amount_cents)||typeof x.mine!=='boolean'||!date(x.created_at))throw Error();
+      return {id:x.id,amount_cents:x.amount_cents,mine:x.mine,created_at:x.created_at};
+    });
+    return res.status(200).json({status:'ok',items,has_more:body.has_more});
+  }
+  if(action==='credit_transfer_status'&&body.status==='not_found')return res.status(200).json({status:'not_found'});
+  if(typeof body.request_id!=='string'||!v4.test(body.request_id)||typeof body.recipient!=='string'||!handle.test(body.recipient)||!cents(body.amount_cents))throw Error();
+  const identity={request_id:body.request_id,recipient:body.recipient,amount_cents:body.amount_cents};
+  if(body.status==='rejected'&&Object.hasOwn(rejected,body.code))
+    return res.status(200).json({status:'rejected',...identity,code:body.code,error:rejected[body.code]});
+  if(body.status!=='sent'||!Number.isSafeInteger(body.balance_cents)||body.balance_cents<0||body.balance_cents>1e12||typeof body.replayed!=='boolean'
+    ||(body.thread_id!==null&&(typeof body.thread_id!=='string'||!uuid.test(body.thread_id))))throw Error();
+  return res.status(200).json({status:'sent',...identity,balance_cents:body.balance_cents,thread_id:body.thread_id,replayed:body.replayed});
+}
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
 function operation(action,args){
+  if(action==='credit_transfer_capabilities'&&keyset(args,[]))
+    return [rpc+'bowen_credit_transfer_capabilities','POST',{}];
+  if(action==='credit_transfer'&&keyset(args,['recipient','amount','request_id'])&&typeof args.recipient==='string'&&handle.test(args.recipient)
+    &&positiveAmount(args.amount)&&typeof args.request_id==='string'&&v4.test(args.request_id))
+    return [rpc+'bowen_credit_transfer','POST',{p_recipient:args.recipient,p_amount:args.amount,p_request:args.request_id}];
+  if(action==='credit_transfer_status'&&keyset(args,['request_id'])&&typeof args.request_id==='string'&&v4.test(args.request_id))
+    return [rpc+'bowen_credit_transfer_status','POST',{p_request:args.request_id}];
+  if(action==='credit_transfer_cards'&&typeof args.thread==='string'&&uuid.test(args.thread)
+    &&(keyset(args,['thread'])||(keyset(args,['thread','before','prior'])&&date(args.before)&&typeof args.prior==='string'&&uuid.test(args.prior))))
+    return [rpc+'bowen_credit_transfer_cards','POST',{p_thread:args.thread,p_before:args.before??null,p_before_id:args.prior??null}];
   if(action==='feedback_list'&&['auto','mine'].includes(args.scope??'auto'))
     return [rpc+'bowen_feedback_list','POST',{p_scope:args.scope??'auto'}];
   if(action==='feedback_create'&&typeof args.category==='string'&&typeof args.subject==='string'&&typeof args.body==='string')
@@ -65,12 +125,32 @@ export function createCloudSession({env=process.env,net=fetch}={}){
       const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
       if(!plain(body)||!plain(body.args??{})||typeof body.action!=='string')return res.status(400).end();
       const op=operation(body.action,body.args??{});
-      if(!op)return res.status(400).end();
+      if(!op)return transferAction(body.action)?res.status(400).json({code:'invalid',error:errors.invalid[2]}):res.status(400).end();
+      const transferEnabled=env.BOWEN_TRANSFER_ENABLED==='1';
+      const availability=body.action==='credit_transfer_capabilities';
+      if(availability&&!transferEnabled){
+        if(!await identify(cfg,prior,net)){
+          res.setHeader('Set-Cookie',cookie('',0));
+          return res.status(401).json({code:'login',error:errors.login[2]});
+        }
+        return res.status(200).json({enabled:false});
+      }
+      if(body.action==='credit_transfer'&&!transferEnabled)
+        return res.status(503).json({code:'disabled',error:'好友转账暂未开放。'});
       const [path,method,payload,prefer]=op;
-      const upstream=await net(cfg.host+path,{method,headers:{...headers(prior),...(payload===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},body:payload===undefined?undefined:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const upstream=await net(cfg.host+path,{method,headers:{...headers(prior),...(payload===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},body:payload===undefined?undefined:JSON.stringify(payload),...(transferAction(body.action)?{redirect:'error'}:{}),cache:'no-store',signal:AbortSignal.timeout(12000)});
       if(upstream.status===401)res.setHeader('Set-Cookie',cookie('',0));
-      if(!upstream.ok)return res.status(upstream.status>=500?503:upstream.status).end();
+      if(!upstream.ok){
+        if(availability&&upstream.status!==401&&upstream.status!==403)
+          return res.status(200).json({enabled:false});
+        return res.status(upstream.status>=500?503:upstream.status).end();
+      }
       const raw=await upstream.text();
+      if(transferAction(body.action)){
+        const data=raw?JSON.parse(raw):null;
+        if(data?.status==='login')res.setHeader('Set-Cookie',cookie('',0));
+        return transferOutput(res,data,body.action);
+      }
       return raw?res.status(upstream.status).json(JSON.parse(raw)):res.status(upstream.status).end();
     }catch{return res.status(503).end();}
   };
