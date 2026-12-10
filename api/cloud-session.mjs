@@ -6,13 +6,18 @@ const plain=o=>o!==null&&typeof o==='object'&&!Array.isArray(o);
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
-const selectFeedback='?select=id,category,subject,body,status,created_at&order=created_at.desc&limit=50';
 function operation(action,args){
-  if(action==='feedback_list')return [feedback+selectFeedback,'GET'];
+  if(action==='feedback_list'&&['auto','mine'].includes(args.scope??'auto'))
+    return [rpc+'bowen_feedback_list','POST',{p_scope:args.scope??'auto'}];
   if(action==='feedback_create'&&typeof args.category==='string'&&typeof args.subject==='string'&&typeof args.body==='string')
     return [feedback,'POST',{category:args.category,subject:args.subject,body:args.body},'return=minimal'];
-  if(action==='feedback_status'&&uuid.test(args.id||'')&&['new','in_review','resolved','closed'].includes(args.status))
-    return [feedback+'?id=eq.'+args.id+'&select=id','PATCH',{status:args.status},'return=representation'];
+  if(action==='feedback_status'&&typeof args.id==='string'&&uuid.test(args.id)&&['new','in_review','resolved','closed'].includes(args.status)){
+    const reply=typeof args.reply==='string'?args.reply.trim():null;
+    if(args.status==='resolved'){
+      if(!reply||Array.from(reply).length>3000)return null;
+    }else if(args.reply!=null)return null;
+    return [rpc+'bowen_feedback_status','POST',{p_id:args.id,p_status:args.status,p_reply:reply}];
+  }
   if(action==='nickname_save'&&typeof args.nickname==='string'&&Array.from(args.nickname.trim()).length>=1&&Array.from(args.nickname.trim()).length<=40)
     return [rpc+'bowen_save_nickname','POST',{p_nickname:args.nickname.trim()}];
   if(action==='bowen_account')return [rpc+action,'POST',{}];

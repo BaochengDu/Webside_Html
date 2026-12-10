@@ -5,6 +5,10 @@ if(/BowenToolkitNativeLogout\/1/.test(navigator.userAgent))document.documentElem
 const login=$('login'),form=$('feedback');
 const states={new:'待处理',in_review:'处理中',resolved:'已解决',closed:'已关闭'};
 const categories={suggestion:'功能建议',bug:'功能故障',complaint:'投诉'};
+const feedbackTime=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const when=value=>value&&Number.isFinite(Date.parse(value))?feedbackTime.format(new Date(value)):'时间未知';
+const resolutionDialog=$('feedback-resolution-dialog'),resolutionForm=$('feedback-resolve'),replyField=$('feedback-reply');
+let resolution=null;
 let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,currentPanel='login-card',loginMode='email';
 async function sessionCall(action,args={}){
   const response=await fetch('/api/cloud-session',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -16,7 +20,7 @@ function note(message){$('notice').textContent=message;}
 function returnAfterLogin(){const target=new URLSearchParams(location.search).get('return');if(target==='friends'||target==='album'||target==='direct-messages')location.assign('/'+target+'.html');}
 if(!HOST||!KEY)note('账号服务暂未开放。免费工具仍可使用。');
 function enabled(next){
-  busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button,[data-login-mode]').forEach(b=>{b.disabled=busy;});
+  busy=!next;document.querySelectorAll('form button[type=submit],#logout,#refresh,#list select,#staff-feedback-list select,#staff-feedback-refresh,[data-panel],#resend-code,#staff-open,#staff-close,#account-refresh,#staff-users button,[data-login-mode]').forEach(b=>{b.disabled=busy;});
 }
 async function request(path,{method='GET',body,token,headers={}}={}){
   if(!HOST||!KEY)throw new Error('account service not configured');
@@ -25,7 +29,7 @@ async function request(path,{method='GET',body,token,headers={}}={}){
   const raw=await response.text();return raw?JSON.parse(raw):null;
 }
 function showLogin(){
-  refreshSerial++;profile=null;session=null;pending=null;provisional=null;form.reset();login.reset();$('list').replaceChildren();
+  refreshSerial++;profile=null;session=null;pending=null;provisional=null;form.reset();login.reset();$('list').replaceChildren();$('staff-feedback-list').replaceChildren();$('staff-feedback').hidden=true;$('feedback-card').open=false;if(resolutionDialog.open)resolutionDialog.close();
   authPanels.forEach(id=>{$(id).hidden=true;$(id).querySelector('form')?.reset();});currentPanel='login-card';
   $('login-card').hidden=false;$('feedback-card').hidden=true;$('inbox').hidden=true;$('logout').hidden=true;
   for(const id of ['account-home','staff-home','staff-open']) $(id).hidden=true;
@@ -35,29 +39,78 @@ function showLogin(){
 function showAccount(){
   $('login-card').hidden=true;authPanels.forEach(id=>{$(id).hidden=true;});$('feedback-card').hidden=false;$('inbox').hidden=false;$('logout').hidden=false;
   $('greeting').textContent='你好，'+profile.nickname+' · '+(roleNames[profile.role]||'用户');
-  $('inbox-title').textContent=isStaff()?'反馈管理':'我的反馈';
+  $('staff-feedback').hidden=!isStaff();
   $('account-home').hidden=false;$('staff-home').hidden=true;$('staff-open').hidden=!isStaff();
 }
+function feedbackRow(row,staff,opened){
+  const li=elem('li'),details=elem('details'),summary=elem('summary'),meta=elem('small');
+  li.className='feedback-entry';li.dataset.feedbackId=row.id;details.open=opened.has(row.id);
+  const label=elem('div');label.className='feedback-summary-label';label.append(elem('strong',row.subject),meta);
+  summary.append(label,elem('span',(categories[row.category]||'反馈')+' · '+(states[row.status]||'未知状态')));
+  meta.className='feedback-meta';
+  meta.textContent=(row.reporter_username?'@'+row.reporter_username:'未设置账号 ID')+' · '+when(row.created_at);
+  const body=elem('p',row.body);body.className='feedback-body';
+  details.append(summary,body);
+  if(row.resolution_reply){
+    const reply=elem('div');reply.className='feedback-reply';
+    const h=elem('strong','处理回复'),at=elem('small',when(row.resolved_at)),content=elem('p',row.resolution_reply);
+    at.className='feedback-meta';content.className='feedback-body';reply.append(h,at,content);details.append(reply);
+  }
+  if(staff){
+    const toolbar=elem('div'),select=elem('select');toolbar.className='account-actions';
+    select.setAttribute('aria-label','状态：'+row.subject);
+    for(const [value,label] of Object.entries(states))select.add(new Option(label,value));
+    select.value=row.status;select.disabled=busy;
+    select.onchange=()=>{
+      const status=select.value;select.value=row.status;
+      if(status==='resolved'){openResolution(row);return;}
+      void task(async()=>{
+        const changed=await sessionCall('feedback_status',{id:row.id,status});
+        if(changed?.length!==1)throw new Error('not updated');
+        await loadFeedback();note('已更新处理状态。');window.dispatchEvent(new Event('bowen:notices-refresh'));
+      },'状态未保存，请刷新重试。');
+    };
+    toolbar.append(select);
+    if(row.status==='resolved'){
+      const edit=elem('button',row.resolution_reply?'更新处理回复':'补充处理回复');edit.type='button';edit.onclick=()=>openResolution(row);toolbar.append(edit);
+    }
+    details.append(toolbar);
+  }
+  li.append(details);return li;
+}
+function openResolution(row){
+ if(busy)return;
+ resolution=row;replyField.value=row.resolution_reply||'';
+ $('feedback-resolve-subject').textContent=row.subject;$('feedback-reply-status').textContent='';
+ resolutionDialog.showModal();replyField.focus();
+}
+$('feedback-resolve-cancel').onclick=()=>{if(!busy)resolutionDialog.close();};
+resolutionDialog.addEventListener('close',()=>{resolution=null;resolutionForm.reset();$('feedback-reply-status').textContent='';});
+resolutionDialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+resolutionForm.onsubmit=async e=>{
+ e.preventDefault();const row=resolution,reply=replyField.value.trim();
+ if(!row||busy)return;
+ if(!reply||Array.from(reply).length>3000){$('feedback-reply-status').textContent='请填写 1–3000 字的处理说明。';return;}
+ enabled(false);$('feedback-reply-status').textContent='正在发送…';
+ try{
+   const changed=await sessionCall('feedback_status',{id:row.id,status:'resolved',reply});
+   if(changed?.length!==1)throw Error('not updated');
+   resolutionDialog.close();note('处理回复已保存，反馈者可以查看。');
+   await loadFeedback().catch(()=>{});
+   window.dispatchEvent(new Event('bowen:notices-refresh'));
+ }catch(err){
+   if(err.http===401){showLogin();note('登录已过期，请重新登录。');}
+   else $('feedback-reply-status').textContent='没有保存成功，请重试。';
+ }finally{enabled(true);}
+};
 async function loadFeedback(){
   const active=session;if(!active)return;
-  const ticket=++refreshSerial;
-  const rows=await sessionCall('feedback_list');
+  const ticket=++refreshSerial,staff=isStaff();
+  const [own,all]=await Promise.all([sessionCall('feedback_list',{scope:'mine'}),staff?sessionCall('feedback_list',{scope:'auto'}):[]]);
   if(ticket!==refreshSerial||active!==session)return;
-  const list=$('list');list.replaceChildren();
-  if(!rows.length){const li=document.createElement('li');li.textContent='还没有反馈。';list.append(li);return;}
-  for(const row of rows){
-    const li=document.createElement('li'),title=document.createElement('strong'),line=document.createElement('p'),body=document.createElement('p');
-    title.textContent=row.subject;line.textContent=(categories[row.category]||'反馈')+' · '+(states[row.status]||'未知状态');body.textContent=row.body;li.append(title,line,body);
-    if(isStaff()){
-      const select=document.createElement('select');select.setAttribute('aria-label','状态：'+row.subject);
-      for(const [value,label] of Object.entries(states))select.add(new Option(label,value));
-      select.value=row.status;select.disabled=busy;select.onchange=()=>task(async()=>{
-        const changed=await sessionCall('feedback_status',{id:row.id,status:select.value});
-        if(changed?.length!==1)throw new Error('not updated');
-        await loadFeedback();note('已更新处理状态。');
-      },'状态未保存，请刷新重试。');li.append(select);
-    }
-    list.append(li);
+  for(const [list,rows,canManage] of [[$('list'),own,false],[$('staff-feedback-list'),all,staff]]){
+    const open=new Set([...list.querySelectorAll('li[data-feedback-id] details[open]')].map(x=>x.parentElement.dataset.feedbackId));
+    list.replaceChildren(...(rows?.length?rows.map(row=>feedbackRow(row,canManage,open)):[elem('li','还没有反馈。')]));
   }
 }
 async function task(fn,message){if(busy)return;enabled(false);note('');try{await fn();}catch(e){
@@ -107,6 +160,7 @@ form.onsubmit=e=>{e.preventDefault();task(async()=>{
   try{await loadFeedback();}catch{note('已提交，但列表刷新失败。请点刷新，不要重复提交。');}
 },'未确认提交成功。请先刷新列表，确认是否已提交。');};
 $('refresh').onclick=()=>task(loadFeedback,'暂时无法刷新，请稍后再试。');
+$('staff-feedback-refresh').onclick=$('refresh').onclick;
 $('logout').onclick=()=>task(async()=>{
   const response=await fetch('/api/cloud-session',{method:'DELETE',cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(response.status!==204&&response.status!==503)throw Error('logout failed');

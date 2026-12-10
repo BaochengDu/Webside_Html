@@ -43,7 +43,7 @@
     }
     if(item.kind==='friend_photo')return '/friends.html?review=1';
     if(item.kind==='album_photo')return '/album.html?review=1';
-    if(item.kind==='feedback')return '/account.html?panel=feedback#inbox';
+    if(item.kind==='feedback')return '/account.html?panel=feedback#staff-feedback';
     return '';
   }
   function clearAccount(){
@@ -136,9 +136,9 @@
     finally{if(historyMore&&seq===historyVersion)historyMore.disabled=false;}
   }
   function focusFeedback(){
-    const inbox=byId('inbox');
-    if(window.location.hash!=='#inbox'||!inbox||inbox.hidden)return;
-    const title=byId('inbox-title');if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+    const inbox=byId('staff-feedback');
+    if(window.location.hash!=='#staff-feedback'||!inbox||inbox.hidden)return;
+    const title=byId('staff-feedback-title');if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
     inbox.scrollIntoView({block:'start'});
   }
   if(accountHome){
@@ -149,7 +149,7 @@
       if(accountVisible()){void refresh();void refreshHistory();}
       if(!logout?.hidden)focusFeedback();
     });
-    for(const el of [accountHome,logout,byId('inbox')])if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});
+    for(const el of [accountHome,logout,byId('staff-feedback')])if(el)observer.observe(el,{attributes:true,attributeFilter:['hidden']});
   }
   window.addEventListener('pageshow',e=>{if(e.persisted)clearAccount();void refresh();void refreshHistory();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
