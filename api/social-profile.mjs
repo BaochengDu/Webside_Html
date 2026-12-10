@@ -1,4 +1,5 @@
 import profileNetwork from './_private/profile-network.mjs';
+import aiHistory from './_private/ai-history.mjs';
 import directMessages from './_private/direct-messages.mjs';
 import userAvatar from './_private/user-avatar.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
@@ -54,7 +55,7 @@ const profile=createSocialProfile();
 export default function social(req,res){
  const path=String(req.url||'').split('?')[0];
  const mode=req.query?.__social_route;
- if(path==='/api/direct-messages'||mode==='dm')return directMessages(req,res);
+ if(path==='/api/direct-messages'||mode==='dm')return req.query?.ai_sessions==='1'?aiHistory(req,res):directMessages(req,res);
  if(path==='/api/user-avatar'||mode==='avatar')return userAvatar(req,res);
  if(req.query?.network==='1')return profileNetwork(req,res);
  return profile(req,res);

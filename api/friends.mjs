@@ -34,14 +34,17 @@ export function createFriends({env=process.env,net=fetch}={}){
     if(token&&r.code===401)r=await rpc('bowen_friends_feed',q,null);
     if(r.code!==200||!Array.isArray(r.data?.items))throw Error();
     const attachments=new Map();
+    let mediaComplete=parent!==undefined||r.data.items.length===0;
     if(parent===undefined&&r.data.items.length){
      try{
       const media=await mediaServices(req,env,net).op('media',null,{ids:r.data.items.map(v=>v.id)});
+      if(!Array.isArray(media))throw Error();
       for(const {post_id,id} of media){if(!validUUID(post_id)||!validUUID(id))continue;
        const list=attachments.get(post_id)||[];list.push({id});attachments.set(post_id,list);}
-     }catch{ /* Text and existing replies stay available if photo lookup is down. */ }
+      mediaComplete=true;
+     }catch{ /* Missing media is ambiguous; old clients keep the same response shape. */ }
     }
-    return reply(200,{signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,username,body,created_at,likes,liked,replies})=>({id,nickname,username,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
+    return reply(200,{media_complete:mediaComplete,signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,username,body,created_at,likes,liked,replies})=>({id,nickname,username,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
    }
    if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return error(405,'请从朋友圈页面操作。');}
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))

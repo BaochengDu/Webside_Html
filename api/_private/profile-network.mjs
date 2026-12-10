@@ -1,3 +1,4 @@
+import {createAppNotifications} from './app-notifications.mjs';
 import {cookieName,settings,siteAllowed} from './credits.mjs';
 
 const handle=v=>typeof v==='string'&&/^@?[a-z0-9_]{3,32}$/i.test(v)?v.replace(/^@/,'').toLowerCase():null;
@@ -5,6 +6,7 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}
 const count=v=>Number.isSafeInteger(v)&&v>=0;
 
 export function createProfileNetwork({env=process.env,net=fetch}={}){
+ const notifications=createAppNotifications({env,net});
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('Vary','Cookie, Origin');
@@ -13,6 +15,7 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
   const signIn=()=>fail(401,'请先登录，再使用联系人。');
   const invalid=()=>fail(400,'请求格式不正确。');
   const q=req.query||{};
+  if(req.method==='GET'&&['inbox','followers','moment_notices'].includes(q.view))return notifications(req,res);
   let op,p={};
   if(req.method==='GET'){
    if(q.view==='friends'&&q.user===undefined){
@@ -25,10 +28,12 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
   }else if(req.method==='POST'){
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||
     !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return fail(403,'请从个人主页操作。');
-   if(Number(req.headers['content-length'])>1000)return fail(413,'请求太长。');
+   if(Number(req.headers['content-length'])>8000)return fail(413,'请求太长。');
    if(q.view!==undefined||q.after!==undefined||q.user!==undefined)return invalid();
    let b;
    try{b=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return invalid();}
+   if(b?.action==='ack')return notifications(req,res,b);
+   if(Number(req.headers['content-length'])>1000)return fail(413,'请求太长。');
    if(!b||Array.isArray(b)||Object.keys(b).length!==2||typeof b.follow!=='boolean'||!handle(b.user))return invalid();
    op='follow';p={user:handle(b.user),follow:b.follow};
   }else{

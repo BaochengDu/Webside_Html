@@ -4,6 +4,8 @@ import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
 
 const bad='账号 ID 或密码不正确。';
 const signInPath='/auth/v1/token?grant_type=password';
+const nativeHeader='x-bowen-native-session';
+const refreshOK=t=>typeof t==='string'&&/^[-.A-Za-z0-9_]{1,2048}$/.test(t);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export function createAccountLogin({env=process.env,net=fetch,now=Date.now,pause=sleep}={}){
   return async function(req,res){
@@ -11,6 +13,12 @@ export function createAccountLogin({env=process.env,net=fetch,now=Date.now,pause
     const reply=(status,error)=>res.status(status).json({error});
     if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(405,'请在登录页操作。');}
     if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return reply(403,'请在登录页操作。');
+    res.setHeader('Vary','Origin, X-Bowen-Native-Session');
+    const opt=req.headers[nativeHeader], native=opt==='1';
+    // Native opt-in is just content negotiation. Only successful password authentication
+    // grants this user's refresh credential. Do not expose it to browser fetch clients.
+    if(opt!==undefined&&(!native||req.headers['sec-fetch-mode']!==undefined||req.headers['sec-fetch-site']!==undefined
+      ||req.headers['sec-fetch-dest']!==undefined||req.headers['sec-fetch-user']!==undefined))return reply(403,'请从安卓版登录。');
     if(Number(req.headers['content-length'])>2048)return reply(400,bad);
     let body;
     try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return reply(400,bad);}
@@ -45,7 +53,9 @@ export function createAccountLogin({env=process.env,net=fetch,now=Date.now,pause
       const data=await auth.json(), token=data?.access_token;
       if(typeof token!=='string'||token.length>3800||!/^[-.\w]+$/.test(token)||!data.user?.email_confirmed_at)return reply(401,bad);
       const seconds=Math.max(1,Math.min(3600,Number.isSafeInteger(data.expires_in)?data.expires_in:3600));
+      if(native&&!refreshOK(data.refresh_token))return reply(503,'暂时无法建立安卓登录，请重试。');
       res.setHeader('Set-Cookie',cookieName+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+seconds);
+      if(native)return res.status(200).json({refresh_token:data.refresh_token});
       return res.status(204).end();
     }catch{return reply(503,'账号 ID 登录暂不可用，可以切换到邮箱登录。');}
   };
