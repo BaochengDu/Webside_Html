@@ -46,5 +46,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/stage-toolkit-apk.mjs"
+  "buildCommand": "node scripts/stage-toolkit-apk.mjs",
+  "outputDirectory": "."
 }
