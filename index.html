@@ -146,22 +146,6 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 }
 
 /* Windows 安装指南：沿用潼Chat 安装设计的紫色步骤栏和黄色主按钮 */
-.win-guide{scroll-margin-top:15px}
-.win-guide-shell{display:grid;grid-template-columns:minmax(180px,.9fr) minmax(0,2.6fr);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--white)}
-.win-guide-rail{display:flex;flex-direction:column;gap:12px;padding:26px 18px;background:var(--paper);border-inline-end:1px solid var(--line)}
-.win-guide-brand{display:flex;align-items:center;gap:9px;font-weight:850;padding:0 8px 6px}
-.win-guide-star{display:grid;place-items:center;border-radius:10px;width:35px;height:35px;background:#ffe58c;color:#342450;font-size:23px;flex:none}
-.win-guide-rail a{display:flex;align-items:center;gap:9px;padding:9px 10px;min-height:42px;border-radius:9px;font-weight:750;line-height:1.35}
-.win-guide-rail a:hover,.win-guide-rail a:focus-visible{outline-offset:0;background:var(--accent);color:#211b35}
-.win-guide-num{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;font-size:.83rem;font-weight:800;border:1px solid currentColor;border-radius:50%;color:var(--purple)}
-.win-guide-content{display:grid;gap:15px;padding:clamp(18px,3vw,34px)}
-.win-guide-step{display:grid;gap:6px;padding:0 0 14px;border-bottom:1px solid var(--line);scroll-margin-top:8px}
-.win-guide-step h3{font-size:1.13rem}.win-guide-step p,.win-guide-note,.win-guide-dialog p{color:var(--muted)}
-.win-guide-step code{font-family:var(--mono);overflow-wrap:anywhere;color:var(--ink)}
-.win-guide-note{font-size:.87rem}.win-guide-content .btn{justify-self:start}
-.win-guide-jump{display:inline-block;margin-top:15px;color:var(--purple);text-decoration:underline;text-underline-offset:3px;font-weight:760}
-.win-guide-dialog{margin-top:13px}.win-guide-dialog summary{cursor:pointer;font-weight:750}.win-guide-dialog p{margin-top:7px;font-size:.88rem}
-@media(max-width:620px){.win-guide-shell{grid-template-columns:minmax(0,1fr)}.win-guide-rail{border-inline-end:0;border-bottom:1px solid var(--line);gap:4px;padding:10px 12px}.win-guide-brand{padding:5px 6px}.win-guide-rail a{padding:6px}.win-guide-content .btn{justify-self:stretch}}
 </style>
 <link rel="stylesheet" href="android-download.css?v=3">
 <script type="module" src="android-download.js?v=2"></script>
@@ -197,7 +181,6 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
           <a id="avatar-chat-entry" class="btn btn-primary" href="/function.html?chat=avatar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4-2.4 6.8-2.4-6.8L2.8 12l6.8-2.4z" stroke-linejoin="round"/></svg>召唤分身</a>
           <a id="home-tools-entry" class="btn" href="function.html" target="_blank" rel="noopener">进入功能导航 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18 18 6M7 6h11v11" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
-        <a class="win-guide-jump" href="#windows-install">Windows 安装说明</a>
         <p class="hero-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> SHENZHEN / 深圳</p>
       </div>
       <div class="visual">
@@ -207,24 +190,6 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
     </section>
 <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
   </div>
-  <section class="wrap section win-guide" id="windows-install" aria-labelledby="windows-install-title">
-    <header class="section-title"><div><span class="index">TONGCHAT / WINDOWS X64</span><h2 id="windows-install-title">潼Chat Windows 安装说明</h2></div><p>适用于 Windows 0.4.0 安装器 r2</p></header>
-    <div class="win-guide-shell">
-      <nav class="win-guide-rail" aria-label="Windows 安装步骤">
-        <div class="win-guide-brand"><span class="win-guide-star" aria-hidden="true">✦</span>潼Chat</div>
-        <a href="#win-install-setup"><span class="win-guide-num">1</span>安装设置</a>
-        <a href="#win-install-progress"><span class="win-guide-num">2</span>正在安装</a>
-        <a href="#win-install-finish"><span class="win-guide-num">3</span>完成</a>
-      </nav>
-      <div class="win-guide-content">
-        <article class="win-guide-step" id="win-install-setup"><h3>01　安装设置</h3><p>从下方下载新版 Windows x64 EXE，在「安装设置」分别选择程序目录和聊天记录保存目录。按需勾选开机自启动、桌面快捷方式，点击「开始安装」。</p></article>
-        <article class="win-guide-step" id="win-install-progress"><h3>02　正在安装</h3><p>按安装程序提示操作，等进度走完。若 Windows 显示「已保护你的电脑」，可能是未签名安装包触发了 SmartScreen；先核对来源。若 Windows 安全中心明确报告威胁，请不要运行或关闭防护。</p></article>
-        <article class="win-guide-step" id="win-install-finish"><h3>03　完成</h3><p>完成页默认勾选「打开潼Chat.exe」，点击「完成」即可启动客户端；取消勾选则只关闭安装程序。这一项不会打开开机自启动。</p></article>
-        <p class="win-guide-note"><strong>已安装过旧版？</strong>先完全退出潼Chat，再运行新版安装包。不改目录就继续用原来的聊天数据；如果改了，安装程序会复制，旧副本也会保留。此次只更新安装器，客户端版本仍是 0.4.0。</p>
-        <a class="btn btn-primary" href="https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v0.4.0/TongChat-Setup-x64-0.4.0-r2.exe">下载 Windows x64 安装包（EXE）</a>
-      </div>
-    </div>
-  </section>
   <section class="wrap section" id="social" aria-labelledby="social-title">
     <header class="section-title"><div><span class="index">01 / SOCIAL</span><h2 id="social-title">在哪找到我</h2></div><p>三个平台，点哪个就去哪个。</p></header>
     <div class="social-grid">
@@ -280,7 +245,6 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
   <p id="windows-client-description">原生客户端支持聊天、AI 分身和工具箱。也可以不安装，直接继续用网页版。</p>
   <a class="btn btn-primary" id="windows-client-download" hidden>下载 Windows x64 安装程序</a>
   <a class="btn" id="windows-client-web" href="function.html" autofocus>继续用网页版</a>
-  <details class="win-guide-dialog"><summary>查看 Windows 安装说明</summary><p>下载安装包，按提示完成安装。末页勾选「打开潼Chat」，点「完成」后启动。新版可分别选择程序和聊天记录目录，也可以设置开机自启动。</p></details>
   <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
 </dialog>
 <script type="module" src="/windows-entry.js?v=2"></script>
