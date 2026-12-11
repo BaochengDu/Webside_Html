@@ -1,4 +1,4 @@
-import {SITE_BASIS,SITE_DAY_MAX,sitePrice} from './site-subtitle-price.mjs';
+import {SITE_BASIS,SITE_DAY_MAX,SITE_RATE_CURRENT,SITE_RATE_PREVIOUS,sitePrice} from './site-subtitle-price.mjs';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 import {UNITS_PER_COIN,deepSeekCatalogUnits,baiduCatalogUnits} from './precise-amount.mjs';
@@ -51,11 +51,11 @@ const toB64=b=>Buffer.from(b).toString('base64url');
 const keyFrom=(root,scope)=>createHmac('sha256',root).update('bowen/subtitle/v2/'+scope).digest();
 const hash=(key,value)=>createHmac('sha256',key).update(value).digest('hex');
 
-function config(env,tool,now,site=false){
+function config(env,tool,now,site=false,siteRate=SITE_RATE_CURRENT){
  if(site){
   if(tool==='translate'&&(env.SUBTITLE_DEEPSEEK_ENABLED!=='1'||!clean(env.SUBTITLE_DEEPSEEK_KEY)))return null;
   if(tool==='baidu'&&(env.SUBTITLE_BAIDU_ENABLED!=='1'||!clean(env.SUBTITLE_BAIDU_QIANFAN_KEY)))return null;
-  return {mode:SITE_BASIS,id:'site-fixed-v1',daily_max_quanta:SITE_DAY_MAX,end:Number.MAX_SAFE_INTEGER,models:['deepseek-flash']};
+  return {mode:SITE_BASIS,id:siteRate,daily_max_quanta:SITE_DAY_MAX,end:Number.MAX_SAFE_INTEGER,models:['deepseek-flash']};
  }
  let raw;
  try{raw=JSON.parse(env[tool==='baidu'?'BOWEN_PRECISE_BAIDU_TARIFF':'BOWEN_PRECISE_DEEPSEEK_TARIFF']||'null');}
@@ -101,7 +101,7 @@ async function readPcm(req){
 const translationMax=payload=>Math.min(6500,500+2*payload.texts.reduce((n,x)=>n+x.length,0));
 const billableMax=payload=>Math.ceil(payload.pcm.length*1000/(2*RATE));
 function ceiling(tool,dims,r){
- if(r.mode===SITE_BASIS)return sitePrice(tool,dims);
+ if(r.mode===SITE_BASIS)return sitePrice(tool,dims,r.id);
  if(tool==='baidu')return baiduCatalogUnits(Math.ceil(dims[0]*1000/(2*RATE)),r.hourly);
  // Conservative quote (UTF-8 message payload plus protocol/system metadata
  // buffer). Settlement enforces the signed cap even if future tokenization changes.
@@ -153,7 +153,7 @@ async function upstreamWork(tool,payload,tariff,env,net){
   if(!tariff.models.includes(d.model)||choice?.finish_reason!=='stop'||!clean(choice.message?.content)||!VERSION.test(d.id||''))throw Error();
   const translations=JSON.parse(choice.message.content)?.translations;
   if(!Array.isArray(translations)||translations.length!==payload.texts.length||translations.some(x=>!clean(x)||x.length>1800))throw Error();
-  const cost=tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload)):deepSeekCatalogUnits(d.usage,tariff);
+  const cost=tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload),tariff.id):deepSeekCatalogUnits(d.usage,tariff);
   return {data:{translations:translations.map(x=>x.trim())},cost,evidence:d.id};
  }
  const audio=await net(ASR_URL,{method:'POST',headers:{Authorization:'Bearer '+(tariff.mode===SITE_BASIS?env.SUBTITLE_BAIDU_QIANFAN_KEY:env.BOWEN_PRECISE_BAIDU_QIANFAN_KEY),'Content-Type':'application/json'},
@@ -174,7 +174,7 @@ async function upstreamWork(tool,payload,tariff,env,net){
  }).filter(x=>x.text&&Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>x.start);
  const evidence=detail.find(x=>VERSION.test(x?.corpus_no||''))?.corpus_no||d.corpus_no;
  if(!cues.length||(tariff.mode!==SITE_BASIS&&!VERSION.test(evidence||'')))throw Error();
- return {data:{cues},cost:tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload)):baiduCatalogUnits(duration,tariff.hourly),evidence:VERSION.test(evidence||'')?evidence:'site-'+randomUUID()};
+ return {data:{cues},cost:tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload),tariff.id):baiduCatalogUnits(duration,tariff.hourly),evidence:VERSION.test(evidence||'')?evidence:'site-'+randomUUID()};
 }
 export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Date.now()}={}){
  if(!KIND[tool])throw TypeError('unknown tool');
@@ -186,7 +186,8 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   const pending=()=>fail(503,'云端结果或额度状态暂未确认，请保留任务编号重试。');
   const site=req.query?.price===SITE_BASIS;
   const basis=site?SITE_BASIS:'metered_at_verified_tariff';
-  const entered=now(),tariff=config(env,tool,entered,site),cfg=settings(env);
+  const entered=now(),cfg=settings(env);
+  let tariff=config(env,tool,entered,site);
   const root=typeof env.BOWEN_PRECISE_BILLING_SECRET==='string'&&/^[A-Za-z0-9_-]{43}$/.test(env.BOWEN_PRECISE_BILLING_SECRET)
    ?Buffer.from(env.BOWEN_PRECISE_BILLING_SECRET,'base64url'):
     site&&cfg?.serviceKey?createHmac('sha256',cfg.serviceKey).update('bowen/site-subtitle/root/v1').digest():null;
@@ -210,10 +211,10 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   }
 
   const qKey=keyFrom(root,'quote'), fKey=keyFrom(root,'fingerprint'), eKey=keyFrom(root,'replay');
-  const boundRate=tariff?hash(qKey,JSON.stringify(priceFields(tool,tariff))):null;
   const aad=actor+':'+requestId+':'+tool;
   if(operation==='quote'){
    if(!tariff)return unavailable();
+   const boundRate=hash(qKey,JSON.stringify(priceFields(tool,tariff)));
    let dims;
    try{dims=shape(tool,req);}catch{return fail(400,'报价只需发送音频大小或字幕字数。');}
    const max=ceiling(tool,dims,tariff).toString();
@@ -267,6 +268,11 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
    if(!same(quote.dims,payloadShape(tool,payload)))throw Error();
   }catch{return fail(400,'提交的字幕或音频与本次报价不匹配。');}
   const fingerprint=hash(fKey,Buffer.concat([Buffer.from(aad+':'),payload.bytes]));
+  // A previously signed v1 quote stays on the v1 scale until its original
+  // expiry. Never reprice a consent or settle a replay at a different rate.
+  if(site&&quote.rate===SITE_RATE_PREVIOUS&&tariff)
+   tariff=config(env,tool,entered,true,SITE_RATE_PREVIOUS);
+  const boundRate=tariff?hash(qKey,JSON.stringify(priceFields(tool,tariff))):null;
   const permitLaunch=!!tariff&&tariff.id===quote.rate&&boundRate===quote.boundRate&&now()<quote.expires&&now()+SAFE_EXECUTION_MS<tariff.end;
   let job;
   try{job=await rpc('bowen_begin_precise_tool',{p_kind:KIND[tool],p_fingerprint:fingerprint,p_rate_version:quote.rate,
