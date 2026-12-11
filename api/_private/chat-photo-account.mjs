@@ -49,7 +49,7 @@ export function createChatPhotoAccount({env=process.env,net=fetch,sanitize=norma
   try{
    const actor=await identify(cfg,token,net);if(!actor)return known('login');
    if((env.BOWEN_CHAT_PHOTO_ACCOUNT_ENABLED??env.BOWEN_CHAT_PHOTO_RELAY_ENABLED)!=='1'){
-    if(action==='capabilities')return res.status(200).json({status:'ok',enabled:false,version:2,protocol});
+    if(action==='capabilities')return res.status(200).json({status:'ok',enabled:false,version:2,protocol,owner_id:actor});
     return known('disabled');
    }
    let payload=args;
@@ -69,7 +69,7 @@ export function createChatPhotoAccount({env=process.env,net=fetch,sanitize=norma
    const data=JSON.parse(raw);
    if(Object.hasOwn(statuses,data?.status??''))return known(data.status);
    if(data?.status!=='ok')throw Error('bad status');
-   if(action==='capabilities'&&typeof data.enabled==='boolean')return res.status(200).json({status:'ok',enabled:data.enabled,version:2,protocol});
+   if(action==='capabilities'&&typeof data.enabled==='boolean')return res.status(200).json({status:'ok',enabled:data.enabled,version:2,protocol,owner_id:actor});
    if(data.attachment!==args.attachment.toLowerCase())throw Error('identity mismatch');
    if(action==='send'){
     if(data.relay_status==='already_anchored')return res.status(200).json({status:'ok',attachment:data.attachment,relay_status:data.relay_status});

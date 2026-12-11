@@ -1,8 +1,8 @@
-import {FORMAT,MAX_IMAGE,safeId,makePhotoDevice,sealPhoto,openPhoto} from './chat-photo-wire.js?v=1';
+import {FORMAT,MAX_IMAGE,safeId,openPhoto} from './chat-photo-wire.js?v=1';
 
 const DB='tongchat-web-photos-v1', ENDPOINT='/api/direct-messages?photo_relay=1';
 const ACCOUNT_ENDPOINT='/api/direct-messages?photo_relay=2',ACCOUNT_FORMAT='account-private-jpeg-v2';
-const dKey=owner=>'device:'+owner, pKey=owner=>'pending:'+owner;
+const dKey=owner=>'device:'+owner, pKey=owner=>'pending-v2:'+owner;
 const iKey=(owner,thread,id)=>'image:'+owner+':'+thread+':'+id;
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function button(text){const b=node('button',text);b.type='button';return b;}
@@ -16,8 +16,7 @@ async function rpc(action,args,signal,endpoint=ENDPOINT){
  }catch(e){if(signal?.aborted)throw e;throw new Error('网络暂不可用，请稍后再试。');}
  const data=await res.json().catch(()=>null);
  if(!res.ok||data?.status!=='ok'){
-  const err=new Error(({login:'登录已失效，请重新登录。',key_missing:'对方还没设置收图设备。',
-   key_changed:'对方换了收图设备。请放弃这次重试，再选照片。',limited:'操作太频繁，请稍后再试。',
+  const err=new Error(({login:'登录已失效，请重新登录。',limited:'操作太频繁，请稍后再试。',
    capacity:'临时中转空间已满，请稍后再试。',denied:'这段会话目前不能发图。',
    disabled:'聊天照片暂未开放。'})[data?.code]||'照片请求暂时无法完成。');
   err.status=res.status;err.code=data?.code;throw err;
@@ -50,12 +49,6 @@ async function transaction(mode,action){
 }
 const get=key=>transaction('readonly',(store,done)=>{const r=store.get(key);r.onsuccess=()=>done(r.result);});
 const put=(key,value)=>transaction('readwrite',store=>{store.put(value,key);});
-function useDevice(owner,fresh){
- return transaction('readwrite',(store,done)=>{
-  const r=store.get(dKey(owner));
-  r.onsuccess=()=>{if(r.result){done(r.result);return;}store.add(fresh,dKey(owner));done(fresh);};
- });
-}
 function imageAndPending(owner,id,photo,pending){
  // A second tab cannot overwrite a pending upload; its image write is rolled back with the same transaction.
  return transaction('readwrite',store=>{store.add(pending,pKey(owner));store.put(photo,id);});
@@ -116,9 +109,9 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  plus.setAttribute('aria-label','聊天照片');plus.setAttribute('aria-expanded','false');plus.setAttribute('aria-controls','dm-photo-tools');
  const input=node('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
  const menu=node('div');menu.id='dm-photo-tools';menu.className='dm-photo-tools';menu.hidden=true;
- const send=button('相册发图'),enable=button('设为收图设备'),retry=button('重试上张照片'),discard=button('放弃重试');
+ const send=button('相册'),retry=button('重试上张照片'),discard=button('放弃重试');
  const status=node('small');status.className='chat-voice-status dm-photo-status';status.setAttribute('role','status');
- menu.append(send,enable,retry,discard);
+ menu.append(send,retry,discard);
  form.querySelector('.chat-voice-actions').append(plus,input);form.append(menu,status);
 
  const dialog=node('dialog');dialog.className='dm-photo-dialog';dialog.setAttribute('aria-label','聊天照片预览');
@@ -136,6 +129,27 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  dialog.addEventListener('close',()=>{image.removeAttribute('src');});
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
 
+ const sendDialog=node('dialog');sendDialog.className='dm-photo-dialog dm-photo-confirm';
+ sendDialog.setAttribute('aria-label','发送前预览照片');
+ const heading=node('h2','发送照片'), previewFrame=node('div'), preview=node('img');
+ previewFrame.className='dm-photo-preview';preview.alt='待发送的照片';preview.draggable=false;
+ previewFrame.append(preview);
+ const chooseTools=node('div');chooseTools.className='dm-photo-toolbar';
+ const cancelPhoto=button('取消'),chooseAgain=button('重选照片'),confirmPhoto=button('确认发送');
+ chooseTools.append(cancelPhoto,chooseAgain,confirmPhoto);
+ sendDialog.append(heading,previewFrame,node('p','确认后对方可在多台设备接收，服务器最多暂存 24 小时。'),chooseTools);
+ document.body.append(sendDialog);
+ let selected=null;
+ function clearPreview(){
+  const prior=selected;selected=null;preview.removeAttribute('src');
+  if(prior)URL.revokeObjectURL(prior.url);
+ }
+ function closePreview(){clearPreview();if(sendDialog.open)sendDialog.close();}
+ cancelPhoto.onclick=closePreview;
+ sendDialog.addEventListener('cancel',closePreview);
+ sendDialog.addEventListener('close',()=>{if(!sendDialog.open)clearPreview();});
+
+
  let ctx=null,flight=false,picking=null;
  const cache=new Map();
  const current=c=>ctx===c&&!c.controller.signal.aborted;
@@ -143,13 +157,12 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  const request=(c,op,args)=>{
   requireCurrent(c);return rpc(op,args,c.controller.signal);
  };
+ const account=(c,op,args)=>{requireCurrent(c);return rpc(op,args,c.controller.signal,ACCOUNT_ENDPOINT);};
  function say(c,value){if(current(c))status.textContent=value;}
  function update(){
   plus.hidden=!ctx?.cap?.enabled||!ctx?.allowed;
   if(plus.hidden)setMenu(false);
   send.disabled=!ctx?.cap?.enabled||!ctx.allowed||flight||Boolean(ctx.pending);
-  enable.disabled=!ctx?.cap?.enabled||!ctx.allowed||flight||Boolean(ctx.device&&ctx.cap.active_key_id===ctx.device.id);
-  enable.textContent=ctx?.device&&ctx.cap?.active_key_id===ctx.device.id?'本浏览器接收新照片':'设为收图设备';
   const here=ctx?.pending?.packet?.thread===ctx?.thread&&Boolean(ctx?.pending);
   retry.hidden=discard.hidden=!here;
   retry.disabled=discard.disabled=!here||flight;
@@ -159,25 +172,27 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  function clearCache(){if(dialog.open)dialog.close();for(const row of cache.values())URL.revokeObjectURL(row.url);cache.clear();}
  function reset(){
   ctx?.controller.abort();ctx=null;picking=null;flight=false;input.value='';status.textContent='';
-  clearCache();setMenu(false);update();
+  clearCache();closePreview();setMenu(false);update();
  }
  async function caps(c,force=false){
   if(!force&&Date.now()-c.checked<(c.cap?.enabled?12000:25000))return c.cap;
   c.checked=Date.now();
   let d;
-  try{d=await request(c,'capabilities',{});}catch(err){
+  try{d=await account(c,'capabilities',{});}catch(err){
    if(err.status===401&&current(c)){reset();onChange();}throw err;
   }
   requireCurrent(c);
-  const valid=d.enabled===true&&d.version===1&&d.protocol===FORMAT&&safeId(d.owner_id)&&
-    (d.active_key_id===null||safeId(d.active_key_id));
-  if(!valid){
-   c.cap={enabled:false};update();return c.cap;
-  }
+  const valid=d.version===2&&d.protocol===ACCOUNT_FORMAT&&safeId(d.owner_id)&&typeof d.enabled==='boolean';
+  if(!valid){c.cap={enabled:false};update();return c.cap;}
   if(c.owner&&c.owner!==d.owner_id){reset();onChange();throw new Error('登录账号已切换。');}
   c.cap=d;c.owner=d.owner_id;update();return d;
  }
  async function own(c){const cap=await caps(c,true);if(!cap.enabled)throw new Error('聊天照片暂未开放。');return cap.owner_id;}
+ function encoding(bytes){
+  let str='';
+  for(let off=0;off<bytes.length;off+=16384)str+=String.fromCharCode(...bytes.subarray(off,off+16384));
+  return btoa(str).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ }
  function scopeAction(work,errText=''){
   if(!ctx||!ctx.allowed||flight||!visible())return;
   const c=ctx;flight=true;update();
@@ -185,46 +200,60 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
    if(current(c)){flight=false;update();}
   });
  }
- send.onclick=()=>{
-  if(ctx?.allowed&&!flight&&visible()){
+ function choosePhoto(){
+  if(ctx?.allowed&&ctx.cap?.enabled&&!ctx.pending&&!flight&&visible()){
    picking=ctx;input.value='';input.click();
   }
- };
+ }
+ send.onclick=choosePhoto;
+ chooseAgain.onclick=()=>{closePreview();choosePhoto();};
  input.addEventListener('change',()=>{
   const c=picking,file=input.files?.[0];picking=null;input.value='';
   if(!file||!c||!current(c))return;
   scopeAction(async active=>{
    if(active!==c)return;
+   say(c,'正在准备预览…');
+   const blob=await boundedJpeg(file);requireCurrent(c);
+   if(!c.allowed||!visible())return;
+   closePreview();
+   const url=URL.createObjectURL(blob);
+   selected={c,blob,url};preview.src=url;setMenu(false);say(c,'');
+   sendDialog.showModal();
+  });
+ });
+ confirmPhoto.onclick=()=>{
+  const pick=selected;
+  if(!pick||!current(pick.c)||!pick.c.allowed||!visible()||flight)return;
+  closePreview();
+  scopeAction(async c=>{
+   if(c!==pick.c)return;
    const owner=await own(c);
    c.pending=await get(pKey(owner));requireCurrent(c);update();
    if(c.pending)throw new Error('有一张未确认的照片，请先处理它。');
-   say(c,'正在压缩并加密照片…');
-   const photo=await boundedJpeg(file);requireCurrent(c);
-   if(!visible())throw new Error('请保持当前聊天可见后再发送。');
-   const keys=await request(c,'key_lookup',{thread:c.thread});requireCurrent(c);
-   if(keys.sender_id!==owner)throw new Error('登录账号已切换。');
-   const id=crypto.randomUUID(), clear=new Uint8Array(await photo.arrayBuffer());
-   let packet;
-   try{packet=await sealPhoto({thread:c.thread,attachment:id,sender:owner,recipient:keys.recipient_id,id:keys.recipient_key_id,spki:keys.recipient_spki},clear);}
-   finally{clear.fill(0);}
+   if(!c.allowed||!visible())throw new Error('请保持当前聊天可见后再发送。');
+   say(c,'正在发送照片…');
+   const bytes=new Uint8Array(await pick.blob.arrayBuffer());
+   let data;
+   try{data=encoding(bytes);}finally{bytes.fill(0);}
    requireCurrent(c);
-   await imageAndPending(owner,iKey(owner,c.thread,id),{mine:true,blob:photo},{packet});
+   const packet={thread:c.thread,attachment:crypto.randomUUID(),data};
+   await imageAndPending(owner,iKey(owner,c.thread,packet.attachment),{mine:true,blob:pick.blob},{packet});
    requireCurrent(c);c.pending={packet};update();
-   if(!visible())throw new Error('尚未发送，可回到本会话点重试。');
+   if(!c.allowed||!visible())throw new Error('尚未发送，可回到本会话点重试。');
    await sendPending(c,owner);
   });
- });
+ };
  async function sendPending(c,owner){
   const pending=await get(pKey(owner));requireCurrent(c);
   if(!pending||pending.packet.thread!==c.thread)throw new Error('本会话没有可重试的照片。');
   let result;
-  try{result=await request(c,'send',pending.packet);}
+  try{result=await account(c,'send',pending.packet);}
   catch(err){
    if(!err.status||err.status>=500)throw new Error('还没确认是否发送成功，请用“重试上张照片”。');
    throw err;
   }
   const id=pending.packet.attachment;
-  if(result.attachment!==id||!['queued','already_anchored'].includes(result.relay_status))throw new Error('还没确认是否发送成功，请用“重试上张照片”。');
+  if(result.attachment!==id||!['stored','already_anchored'].includes(result.relay_status))throw new Error('还没确认是否发送成功，请用“重试上张照片”。');
   await clearPending(owner,id);
   if(current(c)){c.pending=null;setMenu(false);say(c,'照片已发送。');onSent();}
  }
@@ -234,16 +263,6 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   const owner=await own(c),pending=await get(pKey(owner));requireCurrent(c);
   if(pending?.packet.thread===c.thread)await clearPending(owner,pending.packet.attachment);
   if(current(c)){c.pending=null;say(c,'已放弃本次重试。');}
- });
- enable.onclick=()=>scopeAction(async c=>{
-  const owner=await own(c);
-  if(!confirm('把本浏览器设为接收新照片的设备？如果之前用 App 或其他浏览器收图，之后的新照片会改到这里接收。之前的照片不会搬过来。'))return;
-  const old=await get(dKey(owner));requireCurrent(c);
-  const device=old||await useDevice(owner,await makePhotoDevice());requireCurrent(c);
-  const r=await request(c,'key_register',{owner_id:owner,key_id:device.id,spki:device.spki});
-  if(r.owner_id!==owner||r.key_id!==device.id)throw new Error('没能确认接收设备。');
-  requireCurrent(c);c.device=device;c.cap.active_key_id=device.id;c.nextReceive=0;
-  say(c,'本浏览器现在接收新照片。');update();
  });
  async function visiblePhotos(c){
   const found=await readVisible(c.owner,c.thread,c.rows);requireCurrent(c);
@@ -288,22 +307,13 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   const now=Date.now();
   if(!c.allowed||!visible()||now<c.nextAccountReceive)return;
   c.nextAccountReceive=now+5500;
-  const accountRpc=(action,args)=>rpc(action,args,c.controller.signal,ACCOUNT_ENDPOINT);
-  if(now>=c.accountCapUntil){
-   c.accountCapUntil=now+25000;
-   try{
-    const d=await accountRpc('capabilities',{});
-    requireCurrent(c);
-    c.accountRelay=d.enabled===true&&d.version===2&&d.protocol===ACCOUNT_FORMAT;
-   }catch(err){if(err.status===401)throw err;c.accountRelay=false;}
-  }
-  if(!c.accountRelay)return;
+  if(!c.cap?.enabled)return;
   const next=[...c.rows].find(([id])=>!cache.has(id)&&(c.accountAttempted.get(id)||0)<=now);
   if(!next)return;
   const [attachment,mine]=next,thread=c.thread;
   c.accountAttempted.set(attachment,now+35000);
   try{
-   const d=await accountRpc('get',{thread,attachment});requireCurrent(c);
+   const d=await account(c,'get',{thread,attachment});requireCurrent(c);
    if(d.protocol!==ACCOUNT_FORMAT||d.thread!==thread||d.attachment!==attachment||d.mime!=='image/jpeg'||
       typeof d.data!=='string'||d.data.length>1398102||!/^[A-Za-z0-9_-]+$/.test(d.data)||d.data.length%4===1||
       !Number.isFinite(Date.parse(d.expires_at))||Date.parse(d.expires_at)<=Date.now())return;
@@ -319,19 +329,19 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  const badReceipt=()=>new Error('收图确认格式不正确。');
  function sync(t,rows){
   if(!safeId(t?.id)||!visible())return;
-  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,snooze:new Map(),checked:0,nextReceive:0,nextAccountReceive:0,accountCapUntil:0,accountRelay:false,accountAttempted:new Map(),busy:false};}
-  const c=ctx;c.allowed=t.can_send===true;
+  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,snooze:new Map(),checked:0,nextReceive:0,nextAccountReceive:0,accountAttempted:new Map(),busy:false};}
+  const c=ctx;c.allowed=t.can_send===true;if(!c.allowed&&selected?.c===c)closePreview();
   c.rows=new Map(rows.filter(validRow).map(m=>[m.id,m.mine]));
   for(const id of c.accountAttempted.keys())if(!c.rows.has(id))c.accountAttempted.delete(id);update();
   if(c.busy)return;
   c.busy=true;
   void (async()=>{
    try{
-    const d=await caps(c);if(!d?.enabled)return;
+    const d=await caps(c);if(!safeId(d?.owner_id))return;
     c.device=await get(dKey(c.owner));requireCurrent(c);
     c.pending=await get(pKey(c.owner));requireCurrent(c);
     update();await visiblePhotos(c);
-    if(!flight){await receive(c);requireCurrent(c);await receiveFromAccount(c);requireCurrent(c);await visiblePhotos(c);}
+    if(!flight){await receiveFromAccount(c);requireCurrent(c);await receive(c).catch(err=>{if(err.status===401)throw err;});requireCurrent(c);await visiblePhotos(c);}
    }catch(err){if(current(c)&&err.status===401){reset();onChange();}}
    finally{c.busy=false;}
   })();

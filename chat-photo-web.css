@@ -13,3 +13,7 @@
 .dm-photo-preview img{display:block;max-width:100%;max-height:74dvh;width:auto;height:auto;object-fit:contain}
 .dm-photo-dialog[data-zoom=true] .dm-photo-preview img{max-height:none;max-width:none;width:max(100%,70vw)}
 @media(max-width:360px){.dm-photo-plus{min-width:36px}}
+.dm-photo-confirm h2{font-size:1.05rem;margin:.3rem 0 .65rem}
+.dm-photo-confirm p{margin:.55rem 0;color:inherit;font-size:.9rem}
+.dm-photo-confirm .dm-photo-preview img{max-height:62dvh;margin-inline:auto}
+.dm-photo-confirm .dm-photo-toolbar{flex-wrap:wrap;margin-top:.5rem}

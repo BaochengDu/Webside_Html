@@ -1,7 +1,7 @@
 import {createTransferReader,drawTransferCard,mergeChatTimeline} from '/web-transfer-cards.js?v=1';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {isChatId as uuid, isHandle, portrait, profileName} from '/chat-identity.js?v=1';
-import {installPhotoChat} from '/chat-photo-web.js?v=2';
+import {installPhotoChat} from '/chat-photo-web.js?v=3';
 import {installLocalChatVoice} from '/chat-local-voice.js?v=3';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
