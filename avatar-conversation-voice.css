@@ -2,14 +2,15 @@
 .avatar-voice-play,.avatar-voice-transcript-toggle{font:inherit;color:inherit;border:0;cursor:pointer}
 .avatar-voice-play{display:inline-flex;align-items:center;gap:.5rem;background:transparent;min-width:5.5rem;height:2.35rem;padding:0 .45rem;text-align:left}
 .avatar-voice-play svg{width:16px;height:16px;flex:none}
-.avatar-voice-transcript-toggle{width:2.5rem;height:2.5rem;padding:0;border-radius:50%;font-size:.72rem;background:color-mix(in srgb,currentColor 12%,transparent)}
+.avatar-voice-transcript-toggle{display:inline-grid;place-items:center;flex:none;width:1.6rem;height:1.6rem;padding:0;border-radius:50%;font-size:.75rem;line-height:1}
 .avatar-voice-ai{font-size:.66rem;opacity:.68;margin-top:2px}
 .avatar-voice-transcript{padding-top:.3rem}
 .avatar-voice-transcript[hidden]{display:none}
 .avatar-voice-play:focus-visible,.avatar-voice-transcript-toggle:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 
 .message-bubble.message-bubble-ai.avatar-voice-message{background:none!important;box-shadow:none!important;border:none!important;padding:0!important}
-.avatar-voice-message .avatar-voice-play,.avatar-voice-message .avatar-voice-transcript{background:#eeeeef;color:#24262b;border-radius:11px}
+.avatar-voice-message .avatar-voice-play,.avatar-voice-message .avatar-voice-transcript,.avatar-voice-message .avatar-voice-transcript-toggle{background:#eeeeef;color:#24262b}
+.avatar-voice-message .avatar-voice-play,.avatar-voice-message .avatar-voice-transcript{border-radius:11px}
 .avatar-voice-message .avatar-voice-play{padding:0 .83rem}
 .avatar-voice-message .avatar-voice-transcript{width:fit-content;max-width:100%;padding:.5rem .7rem;margin:.22rem 0 .12rem;overflow-wrap:anywhere}
-@media (prefers-color-scheme:dark){.avatar-voice-message .avatar-voice-play,.avatar-voice-message .avatar-voice-transcript{background:#393942;color:#f5f3f7}}
+@media (prefers-color-scheme:dark){.avatar-voice-message .avatar-voice-play,.avatar-voice-message .avatar-voice-transcript,.avatar-voice-message .avatar-voice-transcript-toggle{background:#393942;color:#f5f3f7}}
