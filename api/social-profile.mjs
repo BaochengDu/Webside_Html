@@ -1,3 +1,4 @@
+import avatarChat from './_private/avatar-context.mjs';
 import {beforeWebSession} from './_private/web-session.mjs';
 import chatPhotoRelay from './_private/chat-photo-relay.mjs';
 import chatPhotoAccount from './_private/chat-photo-account.mjs';
@@ -60,6 +61,7 @@ const profile=createSocialProfile();
 export default async function social(req,res){
  const path=String(req.url||'').split('?')[0];
  const mode=req.query?.__social_route;
+ if(path==='/api/deepseek-avatar'||mode==='avatar_chat')return avatarChat(req,res);
  if(path==='/api/direct-messages'||path==='/api/user-avatar'||mode==='dm'||mode==='avatar'||req.query?.network==='1'){
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('Vary','Cookie, Origin');

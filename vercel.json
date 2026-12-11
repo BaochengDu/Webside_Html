@@ -16,7 +16,7 @@
     },
     {
       "source": "/api/deepseek-avatar",
-      "destination": "https://bowen-avatar-deepseek-preview.vercel.app/api/avatar?kind=chat"
+      "destination": "/api/social-profile?__social_route=avatar_chat"
     },
     {
       "source": "/api/deepseek-avatar-voice",
