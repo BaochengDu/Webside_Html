@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
-import { settings, siteAllowed } from './_private/credits.mjs';
+import { settings, siteAllowed } from './credits.mjs';
 
 const DIGITS=[
  'M5 3 Q0 12 4 28 Q7 37 17 31 Q25 25 22 9 Q20 -2 12 1 Z',

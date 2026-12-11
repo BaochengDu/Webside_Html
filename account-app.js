@@ -203,7 +203,7 @@ function pictureButtons() {
   $('signup-picture-reload').disabled=pictureBusy;
 }
 async function pictureRequest(body) {
-  const r=await fetch('/api/signup-captcha',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch('/api/account-config',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
   const j=await r.json().catch(()=>null);
   if(!r.ok||!j){const e=new Error(j?.error||'暂时无法载入图形验证。');e.http=r.status;throw e;}

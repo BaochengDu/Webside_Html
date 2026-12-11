@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const {PGlite}=await import(process.env.PGLITE_TEST_MODULE||'@electric-sql/pglite');
-import {signupCaptcha} from '../api/signup-captcha.mjs';
+import {signupCaptcha} from '../api/_private/signup-captcha.mjs';
 const db = new PGlite();
 await db.exec('CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE supabase_auth_admin;');
 await db.exec(await readFile(new URL('../supabase/migrations/20261211094500_signup_image_captcha.sql',import.meta.url),'utf8'));

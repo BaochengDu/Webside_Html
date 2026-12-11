@@ -17,9 +17,9 @@ async function fixture(flag){
  w.fetch=async (path,options)=>{
   const body=options?.body?JSON.parse(options.body):null;reqs.push([path,body]);
   if(path==='/api/cloud-session')return out({},401);
-  if(path==='/api/account-config')return out({host:'https://fixture.supabase.co',key:'test-public',signupImageCaptcha:flag});
-  if(path==='/api/signup-captcha'&&body.action==='challenge')return out({id:'image-'+ ++issued,image:'data:image/svg+xml;base64,PHN2Zy8+'});
-  if(path==='/api/signup-captcha'&&body.action==='verify'){
+  if(path==='/api/account-config'&&!body)return out({host:'https://fixture.supabase.co',key:'test-public',signupImageCaptcha:flag});
+  if(path==='/api/account-config'&&body.action==='challenge')return out({id:'image-'+ ++issued,image:'data:image/svg+xml;base64,PHN2Zy8+'});
+  if(path==='/api/account-config'&&body.action==='verify'){
    assert.deepEqual(Object.keys(body).sort(),['action','code','id']);
    if(body.code!==answer)return out({error:'图片数字不对'},400);
    if(fail)return out({error:'假设服务故障'},503);
@@ -42,7 +42,7 @@ assert.equal(f.$('signup-captcha-dialog').open,true);
 assert.equal(f.$('signup-picture-fields').hidden,false);
 assert.equal(f.$('signup-picture-ok').disabled,false);
 f.$('signup-picture-reload').click();await tick();
-assert.equal(f.reqs.filter(([p,b])=>p==='/api/signup-captcha'&&b.action==='challenge').length,2);
+assert.equal(f.reqs.filter(([p,b])=>p==='/api/account-config'&&b?.action==='challenge').length,2);
 f.$('signup-picture-code').value='000000';f.submit('signup-picture-form');await tick();
 assert.equal(f.$('signup-captcha-dialog').open,true);
 assert.match(f.$('signup-picture-status').textContent,/数字不对/);
