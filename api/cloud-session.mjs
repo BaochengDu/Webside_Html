@@ -69,6 +69,8 @@ function operation(action,args){
   if(action==='credit_transfer_cards'&&typeof args.thread==='string'&&uuid.test(args.thread)
     &&(keyset(args,['thread'])||(keyset(args,['thread','before','prior'])&&date(args.before)&&typeof args.prior==='string'&&uuid.test(args.prior))))
     return [rpc+'bowen_credit_transfer_cards','POST',{p_thread:args.thread,p_before:args.before??null,p_before_id:args.prior??null}];
+  if(action==='complaint_results'&&keyset(args,[]))
+    return [rpc+'bowen_feedback_list','POST',{p_scope:'mine'}];
   if(action==='feedback_list'&&['auto','mine'].includes(args.scope??'auto'))
     return [rpc+'bowen_feedback_list','POST',{p_scope:args.scope??'auto'}];
   if(action==='feedback_create'&&typeof args.category==='string'&&typeof args.subject==='string'&&typeof args.body==='string')
@@ -168,6 +170,19 @@ export function createCloudSession({env=process.env,net=fetch}={}){
         const data=raw?JSON.parse(raw):null;
         if(data?.status==='login'&&!refresh)res.setHeader('Set-Cookie',cookie('',0));
         return transferOutput(res,data,body.action);
+      }
+      if(body.action==='complaint_results'){
+        const rows=raw?JSON.parse(raw):null;
+        if(!Array.isArray(rows)||rows.length>50)return res.status(503).end();
+        const items=rows.filter(x=>plain(x)&&['complaint','appeal'].includes(x.category)).map(x=>{
+          if(typeof x.id!=='string'||!uuid.test(x.id)||!['new','in_review','resolved','closed'].includes(x.status)
+            ||typeof x.subject!=='string'||!date(x.created_at)
+            ||x.resolution_reply!=null&&typeof x.resolution_reply!=='string'
+            ||x.resolved_at!=null&&!date(x.resolved_at))throw Error();
+          return {id:x.id,category:x.category,subject:x.subject,status:x.status,created_at:x.created_at,
+            resolution_reply:x.resolution_reply??null,resolved_at:x.resolved_at??null};
+        });
+        return res.status(200).json({items});
       }
       return raw?res.status(upstream.status).json(JSON.parse(raw)):res.status(upstream.status).end();
     }catch{return res.status(503).end();}

@@ -3,6 +3,7 @@ import {cookieName,settings,siteAllowed} from './credits.mjs';
 
 const handle=v=>typeof v==='string'&&/^@?[a-z0-9_]{3,32}$/i.test(v)?v.replace(/^@/,'').toLowerCase():null;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+const ownFollowViews=new Map([['my_followers','followers'],['my_following','following']]);
 const count=v=>Number.isSafeInteger(v)&&v>=0;
 
 export function createProfileNetwork({env=process.env,net=fetch}={}){
@@ -18,7 +19,11 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
   if(req.method==='GET'&&['inbox','followers','moment_notices'].includes(q.view))return notifications(req,res);
   let op,p={};
   if(req.method==='GET'){
-   if(q.view==='friends'&&q.user===undefined){
+   if(ownFollowViews.has(q.view)){
+    if(!Object.keys(q).every(key=>['network','view','after'].includes(key)))return invalid();
+    op='own_follow_list';p.direction=ownFollowViews.get(q.view);
+    if(q.after!==undefined){p.after=handle(q.after);if(!p.after)return invalid();}
+   }else if(q.view==='friends'&&q.user===undefined){
     op='friends';
     if(q.after!==undefined){p.after=handle(q.after);if(!p.after)return invalid();}
    }else if(q.view===undefined&&q.after===undefined){
@@ -45,9 +50,9 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
   const cfg=settings(env,{requireServer:false});
   if(!cfg)return fail(503,'联系人暂时无法连接。');
   try{
-   const r=await net(cfg.host+'/rest/v1/rpc/bowen_profile_network',{
+   const r=await net(cfg.host+'/rest/v1/rpc/'+(op==='own_follow_list'?'bowen_my_follow_list':'bowen_profile_network'),{
     method:'POST',headers:{apikey:cfg.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
-    body:JSON.stringify({op,p}),signal:AbortSignal.timeout(8000),cache:'no-store'
+    body:JSON.stringify(op==='own_follow_list'?{p_direction:p.direction,p_after:p.after??null}:{op,p}),signal:AbortSignal.timeout(8000),cache:'no-store'
    });
    if(r.status===401||r.status===403)return signIn();
    if(!r.ok)throw Error();
@@ -58,6 +63,14 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
    if(d?.status==='limited')return fail(429,'已达到关注人数上限。');
    if(d?.status==='invalid')return invalid();
    if(d?.status!=='ok')throw Error();
+   if(op==='own_follow_list'){
+    if(!Array.isArray(d.items)||d.items.length>30||typeof d.has_more!=='boolean')throw Error();
+    const items=d.items.map(x=>{
+     if(!handle(x?.username)||typeof x.nickname!=='string')throw Error();
+     return {username:x.username,nickname:x.nickname};
+    });
+    return res.status(200).json({items,has_more:d.has_more});
+   }
    if(op==='friends'){
     if(!Array.isArray(d.items))throw Error();
     const items=d.items.slice(0,100).map(x=>{
