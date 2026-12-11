@@ -93,7 +93,7 @@ function operation(action,args){
     return [rpc+action,'POST',{p_user:args.p_user,p_balance:args.p_balance,p_reason:args.p_reason}];
   return null;
 }
-export function createCloudSession({env=process.env,net=fetch}={}){
+export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
   return async function(req,res){
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('Vary','Origin, Cookie');
@@ -144,6 +144,25 @@ export function createCloudSession({env=process.env,net=fetch}={}){
       if(!tokenValid(prior))return res.status(401).end();
       const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
       if(!plain(body)||!plain(body.args??{})||typeof body.action!=='string')return res.status(400).end();
+      if(body.action==='membership_status'){
+        if(!keyset(body.args??{},[]))return res.status(400).end();
+        const actor=await identify(cfg,prior,net);
+        if(!actor)return res.status(401).end();
+        const asOf=new Date(now()).toISOString();
+        const q=new URLSearchParams({select:'expires_at',user_id:'eq.'+actor,revoked_at:'is.null',
+          active_from:'lte.'+asOf,expires_at:'gt.'+asOf,limit:'1'});
+        const result=await net(cfg.host+'/rest/v1/memberships?'+q,{headers:headers(prior),
+          redirect:'error',cache:'no-store',signal:AbortSignal.timeout(6000)});
+        if(result.status===401||result.status===403)return res.status(401).end();
+        if(!result.ok)return res.status(503).end();
+        const items=await result.json();
+        if(!Array.isArray(items)||items.length>1)return res.status(503).end();
+        if(!items.length)return res.status(200).json({member:false,permanent_member:false,expires_at:null});
+        const expires=items[0]?.expires_at;
+        if(expires==='infinity')return res.status(200).json({member:true,permanent_member:true,expires_at:null});
+        if(!date(expires)||Date.parse(expires)<=Date.parse(asOf))return res.status(503).end();
+        return res.status(200).json({member:true,permanent_member:false,expires_at:new Date(expires).toISOString()});
+      }
       const op=operation(body.action,body.args??{});
       if(!op)return transferAction(body.action)?res.status(400).json({code:'invalid',error:errors.invalid[2]}):res.status(400).end();
       const transferEnabled=env.BOWEN_TRANSFER_ENABLED==='1';
