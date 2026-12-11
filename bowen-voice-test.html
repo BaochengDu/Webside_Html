@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bowen 分身 · 私人语音内测</title>
+<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="/bowen-voice-test.css?v=1"><script src="/bowen-voice-test.js?v=1" defer></script></head>
+<body><main>
+<a class="back" href="/ai-avatar.html">‹ 返回分身</a>
+<header><span class="kicker">潼Chat / 私人语音内测</span><h1>听听 Bowen 分身</h1><p id="access" role="status">正在核对登录账号…</p><a id="login" href="/account.html" hidden>先登录 @bowen，再回到此页</a></header>
+<section id="test" hidden>
+<div class="options">
+<div><label for="sample">选择本次音色文件（WAV）</label><input id="sample" type="file" accept=".wav,audio/wav"><small id="sample-state">音色只在当前页面使用，不保存在网站。</small></div>
+<div><label for="mode">回复方式</label><select id="mode"><option value="auto">文字为主，偶尔发语音</option><option value="voice">每条都生成语音</option><option value="text">只发文字</option></select></div>
+</div>
+<div id="messages" role="log" aria-label="试听聊天" aria-live="polite"></div>
+<form id="compose"><label class="sr" for="prompt">想对分身说什么</label><textarea id="prompt" rows="2" maxlength="500" placeholder="跟分身说点什么…"></textarea><button id="send" type="submit">发送</button></form>
+<p class="hint">语音晚一点补上，不影响文字。长回复只读前段，完整文字仍可查看。</p>
+</section></main></body></html>
