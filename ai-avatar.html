@@ -110,6 +110,7 @@
             }
         }
     </style>
+<link rel="stylesheet" href="/avatar-conversation-voice.css?v=2">
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
 <script type="module" src="/site-help-widget.js?v=6"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
@@ -202,6 +203,20 @@
     <script>
         const API_URL = '/api/deepseek-avatar';
         let sending = false;
+        let avatarChatEpoch = 0;
+        let currentAvatarAudio;
+        const avatarAudioURLs = new Set();
+        const avatarVoiceUI = import('/avatar-conversation-voice.mjs?v=1').catch(() => null);
+        function clearAvatarAudio() {
+            currentAvatarAudio?.pause();
+            currentAvatarAudio = null;
+            for (const url of avatarAudioURLs) URL.revokeObjectURL(url);
+            avatarAudioURLs.clear();
+        }
+        window.addEventListener('pagehide', event => {
+            currentAvatarAudio?.pause();
+            if (!event.persisted) { avatarChatEpoch++; clearAvatarAudio(); }
+        });
         let transcribing = false;
         let recordingTimer;
         let micStream;
@@ -474,6 +489,8 @@
             
             // 清除消息历史
             messageHistory = [];
+            avatarChatEpoch++;
+            clearAvatarAudio();
             
             // 清除消息区域
             messagesContainer.innerHTML = '';
@@ -533,6 +550,9 @@
             sending = btnSend.disabled = messageInput.disabled = true;
             messageInput.value = '';
             addMessage(message, 'user');
+            const turnEpoch = avatarChatEpoch;
+            const stillCurrent = () => turnEpoch === avatarChatEpoch;
+            const speechPlan = avatarVoiceUI.then(ui => ui?.voicePlan(message));
             try {
                 const rules=await siteHelpReferral;
                 if(rules?.siteToolQuestion(message)){
@@ -548,8 +568,16 @@
                 const history = messageHistory.slice(1).slice(-8);
                 const data = await callBackend('chat', JSON.stringify({messages: [...history, user]}));
                 removeLoading(loadingId);
-                addMessage(data.reply, 'ai');
+                if (!stillCurrent()) return;
+                if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('聊天暂不可用，请重试。');
                 messageHistory.push(user, {role: 'assistant', content: data.reply});
+                const ui = await avatarVoiceUI;
+                if (!stillCurrent()) return;
+                if (!ui) { addMessage(data.reply, 'ai'); return; }
+                void ui.addBubbles(ui.splitReply(data.reply), (part, anchor) =>
+                    addMessage(part, 'ai', false, anchor), stillCurrent).then(async () => {
+                    await ui.releaseVoice(await speechPlan, stillCurrent, addAvatarVoice);
+                }).catch(() => {});
             } catch (error) {
                 removeLoading(loadingId);
                 addMessage(error.message || '聊天暂不可用，请重试。', 'ai');
@@ -601,7 +629,7 @@
             }
         }
         
-        function addMessage(text, sender, helpLink=false) {
+        function addMessage(text, sender, helpLink=false, anchor=null) {
             const messageDiv = document.createElement('div');
             messageDiv.className = sender === 'user' ? 'message-bubble message-bubble-user' : 'message-bubble message-bubble-ai';
             
@@ -620,11 +648,69 @@
             timestampDiv.textContent = getCurrentTime();
             messageDiv.appendChild(timestampDiv);
             
-            messagesContainer.appendChild(messageDiv);
+            if (anchor?.parentNode === messagesContainer) anchor.after(messageDiv);
+            else messagesContainer.appendChild(messageDiv);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            
-            // 添加动画效果
+
             messageDiv.classList.add('animate-slide-up');
+            return messageDiv;
+        }
+
+        function addAvatarVoice(clip) {
+            const bytes = Uint8Array.from(atob(clip.audio_b64), c => c.charCodeAt(0));
+            const url = URL.createObjectURL(new Blob([bytes], {type: clip.mime}));
+            avatarAudioURLs.add(url);
+            const audio = new Audio();
+            audio.preload = 'none';
+            audio.src = url;
+            const node = addMessage('', 'ai');
+            node.classList.add('avatar-voice-message');
+            const content = node.querySelector('p');
+            const row = document.createElement('div');
+            row.className = 'avatar-voice-row';
+            const play = document.createElement('button');
+            play.type = 'button';
+            play.className = 'avatar-voice-play';
+            play.setAttribute('aria-label','播放 AI 合成语音');
+            const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+            icon.setAttribute('viewBox','0 0 24 24');
+            icon.setAttribute('aria-hidden','true');
+            const speaker = document.createElementNS(icon.namespaceURI,'path');
+            speaker.setAttribute('d','M3 9h4l5-4v14l-5-4H3z M15 9a4 4 0 0 1 0 6 M18 6a8 8 0 0 1 0 12');
+            speaker.setAttribute('stroke','currentColor');
+            speaker.setAttribute('stroke-width','1.8');
+            speaker.setAttribute('stroke-linecap','round');
+            speaker.setAttribute('fill','none');
+            icon.append(speaker);
+            play.append(icon, Math.max(1, Math.round(clip.duration_ms / 1000))+'″');
+            play.addEventListener('click', () => {
+                if (!audio.paused) { audio.pause(); return; }
+                if (currentAvatarAudio !== audio) currentAvatarAudio?.pause();
+                currentAvatarAudio = audio;
+                audio.play().catch(() => { play.setAttribute('aria-label', '播放失败，点击重试'); });
+            });
+            audio.addEventListener('play', () => play.setAttribute('aria-label','暂停 AI 合成语音'));
+            for (const event of ['pause','ended']) audio.addEventListener(event, () =>
+                play.setAttribute('aria-label','播放 AI 合成语音'));
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'avatar-voice-transcript-toggle';
+            toggle.textContent = '转文字';
+            toggle.setAttribute('aria-expanded','false');
+            const transcript = document.createElement('p');
+            transcript.className = 'avatar-voice-transcript';
+            transcript.hidden = true;
+            transcript.textContent = clip.transcript;
+            toggle.addEventListener('click', () => {
+                transcript.hidden = !transcript.hidden;
+                toggle.setAttribute('aria-expanded', String(!transcript.hidden));
+            });
+            const label = document.createElement('div');
+            label.className = 'avatar-voice-ai';
+            label.textContent = 'AI 合成';
+            row.append(play,toggle);
+            content.replaceWith(row,label,transcript);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
         
         function getCurrentTime() {
