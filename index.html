@@ -15,6 +15,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:94px}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#windows-client-download[hidden]{display:none!important}
 body:has(dialog[open]){overflow:hidden}
 a{color:inherit;text-decoration:none}
 button,a{-webkit-tap-highlight-color:transparent}
@@ -110,12 +111,12 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 .footer-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:25px}
 .footer-row p{color:#655677;font-size:.8rem}
 .footer-row a{min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;font-size:.82rem;font-weight:800}
-:is(#avatar-chat-options,#toolkit-nav-options){color:var(--ink);background:#fdfbff;border:1.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);width:min(420px,calc(100% - 40px));max-height:calc(100% - 40px);padding:23px;overflow-y:auto}
-:is(#avatar-chat-options,#toolkit-nav-options)::backdrop{background:#1f153a94;backdrop-filter:blur(5px)}
-:is(#avatar-chat-options,#toolkit-nav-options) h2{font-size:1.6rem;letter-spacing:-.045em}
-:is(#avatar-chat-options,#toolkit-nav-options) p{color:var(--muted);margin:8px 0 17px}
-:is(#avatar-chat-options,#toolkit-nav-options) .btn{width:100%;margin-top:9px}
-:is(#avatar-chat-options,#toolkit-nav-options) form{text-align:center;margin-top:13px}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options){color:var(--ink);background:#fdfbff;border:1.5px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);width:min(420px,calc(100% - 40px));max-height:calc(100% - 40px);padding:23px;overflow-y:auto}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options)::backdrop{background:#1f153a94;backdrop-filter:blur(5px)}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options) h2{font-size:1.6rem;letter-spacing:-.045em}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options) p{color:var(--muted);margin:8px 0 17px}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options) .btn{width:100%;margin-top:9px}
+:is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options) form{text-align:center;margin-top:13px}
 .close-dialog{border:0;background:none;color:#534277;padding:8px 16px;min-height:44px;cursor:pointer}
 @media(max-width:900px){
  .hero{gap:32px}.social-card{padding:12px;gap:9px;grid-template-columns:42px minmax(0,1fr) 15px}
@@ -176,7 +177,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
         <p class="intro">一个兴趣为主、纯属娱乐的小站。</p>
         <div class="ctas">
           <a id="avatar-chat-entry" class="btn btn-primary" href="/function.html?chat=avatar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4-2.4 6.8-2.4-6.8L2.8 12l6.8-2.4z" stroke-linejoin="round"/></svg>召唤分身</a>
-          <a class="btn" href="function.html" target="_blank" rel="noopener">进入功能导航 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18 18 6M7 6h11v11" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a id="home-tools-entry" class="btn" href="function.html" target="_blank" rel="noopener">进入功能导航 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18 18 6M7 6h11v11" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         </div>
         <p class="hero-note"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> SHENZHEN / 深圳</p>
       </div>
@@ -217,10 +218,10 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 <dialog id="toolkit-nav-options" aria-labelledby="toolkit-nav-title" aria-describedby="toolkit-nav-description">
   <h2 id="toolkit-nav-title">想用 App 还是网页版？</h2>
   <p id="toolkit-nav-description">安卓可以下载 潼Chat，把 AI 分身、文档扫描、PDF 等工具放在一个 App 里，也可以不安装直接用网页。</p>
-  <p>潼Chat 2.0.17 安卓版。已安装旧版可直接覆盖更新，无需先卸载。</p>
+  <p>潼Chat 2.0.18 安卓版。已安装旧版可直接覆盖更新，无需先卸载。</p>
   <div class="toolkit-download-options" role="group" aria-label="潼Chat 下载">
-    <a class="btn" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.17/BowenToolkit-2.0.17.apk">下载地址1</a>
-    <a class="btn" data-android-download href="/android-release/BowenToolkit-2.0.17.apk" download="BowenToolkit-2.0.17.apk">下载地址2</a>
+    <a class="btn" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.18/BowenToolkit-2.0.18.apk">下载地址1</a>
+    <a class="btn" data-android-download href="/android-release/BowenToolkit-2.0.18.apk" download="BowenToolkit-2.0.18.apk">下载地址2</a>
   </div>
   <a class="btn" href="function.html" id="toolkit-nav-web" autofocus>继续用网页版</a>
   <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
@@ -230,13 +231,21 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
   <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
   <a class="btn btn-primary" href="https://github.com/BaochengDu/Webside_Html/releases/download/avatar-v1.4.6/BaochengAvatar-1.4.6.apk" data-android-download target="_blank" rel="noopener">下载 Bowen分身</a>
   <a class="btn" id="avatar-web-chat" href="/function.html?chat=avatar" autofocus>网页在线聊天</a>
-  <p>潼Chat 2.0.17 安卓版。已安装旧版可直接覆盖更新，无需先卸载。</p>
+  <p>潼Chat 2.0.18 安卓版。已安装旧版可直接覆盖更新，无需先卸载。</p>
   <div class="toolkit-download-options" role="group" aria-label="潼Chat 下载">
-    <a class="btn" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.17/BowenToolkit-2.0.17.apk">下载地址1</a>
-    <a class="btn" data-android-download href="/android-release/BowenToolkit-2.0.17.apk" download="BowenToolkit-2.0.17.apk">下载地址2</a>
+    <a class="btn" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.18/BowenToolkit-2.0.18.apk">下载地址1</a>
+    <a class="btn" data-android-download href="/android-release/BowenToolkit-2.0.18.apk" download="BowenToolkit-2.0.18.apk">下载地址2</a>
   </div>
   <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
 </dialog>
+<dialog id="windows-client-options" aria-labelledby="windows-client-title" aria-describedby="windows-client-description">
+  <h2 id="windows-client-title">试试潼Chat Windows 客户端</h2>
+  <p id="windows-client-description">原生客户端支持聊天、AI 分身和工具箱。也可以不安装，直接继续用网页版。</p>
+  <a class="btn btn-primary" id="windows-client-download" hidden>下载 Windows x64 安装程序</a>
+  <a class="btn" id="windows-client-web" href="function.html" autofocus>继续用网页版</a>
+  <form method="dialog"><button class="close-dialog" type="submit">取消</button></form>
+</dialog>
+<script type="module" src="/windows-entry.js?v=1"></script>
 <script id="avatar-platform-routing">
 (() => {
   const entry = document.getElementById('avatar-chat-entry');

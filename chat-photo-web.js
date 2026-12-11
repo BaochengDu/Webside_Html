@@ -1,9 +1,10 @@
-import {FORMAT,MAX_IMAGE,safeId,openPhoto} from './chat-photo-wire.js?v=1';
+import {MAX_IMAGE,safeId,openPhoto} from './chat-photo-wire.js?v=1';
 
 const DB='tongchat-web-photos-v1', ENDPOINT='/api/direct-messages?photo_relay=1';
 const ACCOUNT_ENDPOINT='/api/direct-messages?photo_relay=2',ACCOUNT_FORMAT='account-private-jpeg-v2';
 const dKey=owner=>'device:'+owner, pKey=owner=>'pending-v2:'+owner;
 const iKey=(owner,thread,id)=>'image:'+owner+':'+thread+':'+id;
+const tKey=(owner,thread,id)=>'thumb:'+owner+':'+thread+':'+id;
 const node=(tag,text='')=>{const n=document.createElement(tag);n.textContent=text;return n;};
 function button(text){const b=node('button',text);b.type='button';return b;}
 const validRow=row=>safeId(row?.id)&&row.body==='[照片]'&&typeof row.mine==='boolean';
@@ -12,7 +13,8 @@ async function rpc(action,args,signal,endpoint=ENDPOINT){
  let res;
  try{
   res=await fetch(endpoint,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),signal});
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),
+   signal:typeof AbortSignal.any==='function'?AbortSignal.any([signal,AbortSignal.timeout(22000)]):signal});
  }catch(e){if(signal?.aborted)throw e;throw new Error('网络暂不可用，请稍后再试。');}
  const data=await res.json().catch(()=>null);
  if(!res.ok||data?.status!=='ok'){
@@ -63,7 +65,7 @@ function readVisible(owner,thread,rows){
  return transaction('readonly',(s,done)=>{
   const map=new Map();
   for(const [id,mine] of rows){
-   const r=s.get(iKey(owner,thread,id));r.onsuccess=()=>{const row=r.result;if(row?.mine===mine&&row.blob instanceof Blob)map.set(id,row);};
+   const r=s.get(tKey(owner,thread,id));r.onsuccess=()=>{const row=r.result;if(row?.mine===mine&&row.blob instanceof Blob&&row.blob.size<10000)map.set(id,row);};
   }
   done(map);
  });
@@ -101,6 +103,33 @@ async function boundedJpeg(file){
  }finally{if(canvas){canvas.width=1;canvas.height=1;}URL.revokeObjectURL(url);}
 }
 
+async function localThumbnail(blob){
+ const url=URL.createObjectURL(blob),canvas=node('canvas');
+ try{
+  const im=await bitmapFrom(url),ctx=canvas.getContext('2d',{alpha:false});
+  if(!ctx||!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>12000000)return null;
+  for(const [side,quality] of [[224,.67],[160,.50],[100,.42],[64,.36]]){
+   const scale=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight));
+   canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(im,0,0,canvas.width,canvas.height);
+   const result=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(result?.type==='image/jpeg'&&result.size<10000)return result;
+  }
+  return null;
+ }finally{canvas.width=1;canvas.height=1;URL.revokeObjectURL(url);}
+}
+function imageData(d,thread,attachment,thumbnail){
+ const limit=thumbnail?9999:1048576;
+ if(d.protocol!==ACCOUNT_FORMAT||d.thread!==thread||d.attachment!==attachment||d.mime!=='image/jpeg'||
+    (thumbnail&&d.variant!=='thumb')||typeof d.data!=='string'||d.data.length>Math.ceil(limit*4/3)||
+    !/^[A-Za-z0-9_-]+$/.test(d.data)||d.data.length%4===1||
+    !Number.isFinite(Date.parse(d.expires_at))||Date.parse(d.expires_at)<=Date.now())throw Error('照片数据不正确或已过期。');
+ const bytes=Uint8Array.from(atob(d.data.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+ if(bytes.length<64||bytes.length>limit||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)
+  throw Error('照片数据不正确。');
+ return new Blob([bytes],{type:'image/jpeg'});
+}
 export function installPhotoChat({form,available,onChange,onSent,visible}){
  const noop={sync(){},reset(){},bubble(){return null;}};
  if(!form||!available||!globalThis.isSecureContext||!globalThis.indexedDB||!crypto.subtle||typeof crypto.randomUUID!=='function')return noop;
@@ -116,17 +145,50 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
 
  const dialog=node('dialog');dialog.className='dm-photo-dialog';dialog.setAttribute('aria-label','聊天照片预览');
  const tools=node('div');tools.className='dm-photo-toolbar';
- const zoom=button('放大'),close=button('关闭');
+ const zoom=button('放大'),save=button('保存原图'),close=button('关闭');
  const image=node('img');image.alt='聊天照片';image.draggable=false;
  const frame=node('div');frame.className='dm-photo-preview';frame.append(image);
- tools.append(zoom,close);dialog.append(tools,frame);document.body.append(dialog);
+ const stage=node('div');stage.className='dm-photo-stage';stage.append(frame);
+ const progress=node('span','正在加载原图…');progress.className='dm-photo-loading';progress.setAttribute('role','status');progress.hidden=true;
+ stage.append(progress);
+ const message=node('small');message.className='dm-photo-preview-status';message.setAttribute('role','status');
+ tools.append(save,zoom,close);dialog.append(tools,stage,message);document.body.append(dialog);
+ let viewerEpoch=0,originalUrl=null,originalName='';
  close.onclick=()=>dialog.close();
  zoom.onclick=()=>{const expanded=dialog.dataset.zoom!=='true';dialog.dataset.zoom=String(expanded);zoom.textContent=expanded?'缩小':'放大';};
- function open(url){
-  dialog.dataset.zoom='false';zoom.textContent='放大';image.src=url;
-  if(!dialog.open)dialog.showModal();
+ save.onclick=()=>{
+  if(!originalUrl)return;
+  const a=node('a');a.href=originalUrl;a.download=originalName;document.body.append(a);a.click();a.remove();
+ };
+ function clearViewer(){
+  viewerEpoch++;save.disabled=true;zoom.disabled=true;progress.hidden=true;message.textContent='';
+  image.removeAttribute('src');image.hidden=true;
+  if(originalUrl){URL.revokeObjectURL(originalUrl);originalUrl=null;}
  }
- dialog.addEventListener('close',()=>{image.removeAttribute('src');});
+ async function openOriginal(c,row){
+  if(!current(c))return;
+  const thumbnail=cache.get(row.id);
+  clearViewer();const selectedView=viewerEpoch,thread=c.thread,attachment=row.id;
+  dialog.dataset.zoom='false';zoom.textContent='放大';
+  if(thumbnail){image.src=thumbnail.url;image.hidden=false;}progress.hidden=false;
+  if(!dialog.open)dialog.showModal();
+  try{
+   if(!c.owner)await caps(c,true);
+   requireCurrent(c);if(!c.owner)throw Error('请先登录。');
+   const blob=await loadOriginal(c,row.mine,attachment);
+   if(!current(c)||!dialog.open||viewerEpoch!==selectedView)return;
+   const url=URL.createObjectURL(blob);
+   try{await bitmapFrom(url);}catch(e){URL.revokeObjectURL(url);throw e;}
+   if(!current(c)||!dialog.open||viewerEpoch!==selectedView){URL.revokeObjectURL(url);return;}
+   originalUrl=url;originalName='潼Chat-照片-'+attachment.slice(0,8)+'.jpg';
+   image.src=url;image.hidden=false;save.disabled=false;zoom.disabled=false;
+  }catch(err){
+   if(current(c)&&dialog.open&&viewerEpoch===selectedView){
+    message.textContent=err.status===404?'原图已过期或不存在。':'暂时无法读取原图，请重试。';
+   }
+  }finally{if(viewerEpoch===selectedView)progress.hidden=true;}
+ }
+ dialog.addEventListener('close',()=>{if(!dialog.open)clearViewer();});
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
 
  const sendDialog=node('dialog');sendDialog.className='dm-photo-dialog dm-photo-confirm';
@@ -268,68 +330,89 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   const found=await readVisible(c.owner,c.thread,c.rows);requireCurrent(c);
   let changed=false;
   for(const [id,entry] of [...cache]){
-   const row=found.get(id);
-   if(!row||row.mine!==entry.mine){URL.revokeObjectURL(entry.url);cache.delete(id);changed=true;}
+   if(!c.rows.has(id)||c.rows.get(id)!==entry.mine){URL.revokeObjectURL(entry.url);cache.delete(id);changed=true;}
   }
   for(const [id,row] of found){
    if(!cache.has(id)){cache.set(id,{mine:row.mine,url:URL.createObjectURL(row.blob)});changed=true;}
   }
   if(changed)onChange();
  }
- async function receive(c){
-  if(!c.device||Date.now()<c.nextReceive||!c.allowed||!visible())return;
-  c.nextReceive=Date.now()+5500;
+ async function legacyOriginal(c,attachment){
+  if(!c.device)return null;
   const key_id=c.device.id,thread=c.thread;
-  const queue=await request(c,'list',{thread,key_id});requireCurrent(c);
-  if(!Array.isArray(queue.items)||queue.items.length>8)return;
-  const row=queue.items.find(item=>safeId(item?.attachment)&&(c.snooze.get(item.attachment)||0)<=Date.now());
-  if(!row)return;
-  const attachment=row.attachment,args={thread,attachment,key_id}, key=iKey(c.owner,thread,attachment);
+  const args={thread,attachment,key_id},key=iKey(c.owner,thread,attachment);
+  const envelope=await request(c,'get',args);requireCurrent(c);
+  const clear=await openPhoto(envelope,{thread,attachment,owner:c.owner,device:c.device});requireCurrent(c);
+  const stored={mine:false,blob:clear.image,proof:clear.proof};
+  await put(key,stored);
+  requireCurrent(c);
   try{
-   let stored=await get(key);requireCurrent(c);
-   if(stored?.mine!==false||!(stored.blob instanceof Blob)){
-    const envelope=await request(c,'get',args);requireCurrent(c);
-    const clear=await openPhoto(envelope,{thread,attachment,owner:c.owner,device:c.device});requireCurrent(c);
-    stored={mine:false,blob:clear.image,proof:clear.proof};
-    await put(key,stored); // ACK is strictly after successful IDB transaction completion.
-   }
-   requireCurrent(c);
-   if(stored.proof){
-    try{
-     const r=await request(c,'ack',{...args,ack_token:stored.proof});
-     if(r.attachment!==attachment)throw badReceipt();
-    }catch(err){if(err.status!==404)throw err;}
-    await forgetProof(key,stored);
-   }
-  }catch(err){if(current(c))c.snooze.set(attachment,Date.now()+25000);}
+   const r=await request(c,'ack',{...args,ack_token:stored.proof});
+   if(r.attachment!==attachment)throw badReceipt();
+  }catch(err){if(err.status!==404)return stored.blob;}
+  await forgetProof(key,stored);
+  return stored.blob;
  }
- async function receiveFromAccount(c){
-  const now=Date.now();
-  if(!c.allowed||!visible()||now<c.nextAccountReceive)return;
-  c.nextAccountReceive=now+5500;
-  if(!c.cap?.enabled)return;
-  const next=[...c.rows].find(([id])=>!cache.has(id)&&(c.accountAttempted.get(id)||0)<=now);
-  if(!next)return;
-  const [attachment,mine]=next,thread=c.thread;
-  c.accountAttempted.set(attachment,now+35000);
+ async function loadOriginal(c,mine,attachment){
+  const thread=c.thread,key=iKey(c.owner,thread,attachment);
+  const cached=await get(key).catch(()=>null);requireCurrent(c);
+  if(cached?.mine===mine&&cached.blob instanceof Blob)return cached.blob;
+  let blob;
   try{
    const d=await account(c,'get',{thread,attachment});requireCurrent(c);
-   if(d.protocol!==ACCOUNT_FORMAT||d.thread!==thread||d.attachment!==attachment||d.mime!=='image/jpeg'||
-      typeof d.data!=='string'||d.data.length>1398102||!/^[A-Za-z0-9_-]+$/.test(d.data)||d.data.length%4===1||
-      !Number.isFinite(Date.parse(d.expires_at))||Date.parse(d.expires_at)<=Date.now())return;
-   const bytes=Uint8Array.from(atob(d.data.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
-   if(bytes.length<4||bytes.length>1048576||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)return;
-   requireCurrent(c);
-   await put(iKey(c.owner,thread,attachment),{mine,blob:new Blob([bytes],{type:'image/jpeg'}),proof:null});
+   blob=imageData(d,thread,attachment,false);
   }catch(err){
-   if(err.status===401)throw err;
-   if(err.status===404||err.status===403)c.accountAttempted.set(attachment,Infinity);
+   if(err.status!==404||mine)throw err;
+   blob=await legacyOriginal(c,attachment);
+   if(!blob)throw err;
   }
+  requireCurrent(c);
+  await put(key,{mine,blob,proof:null}).catch(()=>{});
+  if(current(c)&&!cache.has(attachment)){
+   void localThumbnail(blob).then(async preview=>{
+    if(!preview||!current(c))return;
+    await put(tKey(c.owner,thread,attachment),{mine,blob:preview}).catch(()=>{});
+    if(current(c)&&c.rows.get(attachment)===mine&&!cache.has(attachment)){
+     cache.set(attachment,{mine,url:URL.createObjectURL(preview)});onChange();
+    }
+   }).catch(()=>{});
+  }
+  return blob;
+ }
+ async function receiveThumbs(c){
+  const now=Date.now();
+  if(!visible()||!c.owner||now<c.nextAccountReceive)return;
+  c.nextAccountReceive=now+2800;
+  const work=[...c.rows].reverse().filter(([id])=>!cache.has(id)&&(c.accountAttempted.get(id)||0)<=now).slice(0,6);
+  await Promise.allSettled(work.map(async ([attachment,mine])=>{
+   const thread=c.thread;
+   c.accountAttempted.set(attachment,now+25000);
+   const local=await get(iKey(c.owner,thread,attachment)).catch(()=>null);requireCurrent(c);
+   let blob;
+   if(local?.mine===mine&&local.blob instanceof Blob)blob=await localThumbnail(local.blob);
+   else if(c.cap?.enabled){
+    try{
+     const d=await account(c,'thumb',{thread,attachment});requireCurrent(c);
+     blob=imageData(d,thread,attachment,true);
+    }catch(err){
+     if(err.status===404||err.status===403)c.accountAttempted.set(attachment,Infinity);
+     throw err;
+    }
+   }
+   if(!blob)return;
+   requireCurrent(c);
+   await put(tKey(c.owner,thread,attachment),{mine,blob}).catch(()=>{});
+   requireCurrent(c);
+   if(c.rows.get(attachment)===mine&&!cache.has(attachment)){
+    cache.set(attachment,{mine,url:URL.createObjectURL(blob)});
+   }
+  }));
+  requireCurrent(c);if(work.length)onChange();
  }
  const badReceipt=()=>new Error('收图确认格式不正确。');
  function sync(t,rows){
   if(!safeId(t?.id)||!visible())return;
-  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,snooze:new Map(),checked:0,nextReceive:0,nextAccountReceive:0,accountAttempted:new Map(),busy:false};}
+  if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,checked:0,nextAccountReceive:0,accountAttempted:new Map(),busy:false};}
   const c=ctx;c.allowed=t.can_send===true;if(!c.allowed&&selected?.c===c)closePreview();
   c.rows=new Map(rows.filter(validRow).map(m=>[m.id,m.mine]));
   for(const id of c.accountAttempted.keys())if(!c.rows.has(id))c.accountAttempted.delete(id);update();
@@ -341,17 +424,21 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
     c.device=await get(dKey(c.owner));requireCurrent(c);
     c.pending=await get(pKey(c.owner));requireCurrent(c);
     update();await visiblePhotos(c);
-    if(!flight){await receiveFromAccount(c);requireCurrent(c);await receive(c).catch(err=>{if(err.status===401)throw err;});requireCurrent(c);await visiblePhotos(c);}
+    if(!flight)await receiveThumbs(c);
    }catch(err){if(current(c)&&err.status===401){reset();onChange();}}
    finally{c.busy=false;}
   })();
  }
  function bubble(row){
   if(!ctx||!validRow(row)||ctx.rows.get(row.id)!==row.mine)return null;
-  const photo=cache.get(row.id);if(!photo||photo.mine!==row.mine)return null;
-  const b=button('');b.className='dm-chat-photo';b.setAttribute('aria-label','放大查看聊天照片');
-  const thumbnail=node('img');thumbnail.src=photo.url;thumbnail.alt='聊天照片';thumbnail.loading='lazy';thumbnail.draggable=false;
-  b.append(thumbnail);b.onclick=()=>open(photo.url);return b;
+  const photo=cache.get(row.id);
+  const b=button('');b.className='dm-chat-photo';b.setAttribute('aria-label','查看聊天照片');
+  if(photo?.mine===row.mine){
+   const thumbnail=node('img');thumbnail.src=photo.url;thumbnail.alt='聊天照片缩略图';thumbnail.loading='lazy';thumbnail.draggable=false;
+   b.append(thumbnail);
+  }else{b.textContent='[照片] 查看';b.classList.add('dm-photo-empty');}
+  b.onclick=()=>{const c=ctx;if(c&&c.rows.get(row.id)===row.mine)void openOriginal(c,row);};
+  return b;
  }
  return {sync,reset,bubble};
 }

@@ -3,6 +3,7 @@ import {cookieName,settings,siteAllowed} from './credits.mjs';
 const types=new Set(['dm','follow','moment_like','mention']);
 const views=new Set(['followers','inbox','moment_notices']);
 const handle=v=>typeof v==='string'&&/^[a-z0-9_]{3,32}$/.test(v);
+const canExposePeer=v=>typeof v==='string'&&/^[a-z0-9_]{3,32}$/.test(v);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
 const bool=v=>typeof v==='boolean';
@@ -57,9 +58,9 @@ export function createAppNotifications({env=process.env,net=fetch}={}){
    if(op==='ack')return res.status(200).json({unread_count:d.unread_count});
    if(!Array.isArray(d.items))return unavailable();
    const items=d.items.slice(0,30).map(p.view==='inbox'?row=>{
-    const {id,type,created_at,unread}=row;
+    const {id,type,created_at,unread,dm_username}=row;
     if(!uuid(id)||!types.has(type)||!date(created_at)||!bool(unread))throw Error();
-    return {id,type,created_at,unread};
+    return {id,type,created_at,unread,...(type==='dm'&&canExposePeer(dm_username)?{dm_username}:{})};
    }:p.view==='moment_notices'?row=>{
     const {id,type,created_at,unread,username,nickname,post_id,root_id}=row;
     if(!uuid(id)||!['moment_like','mention'].includes(type)||!date(created_at)||!bool(unread)||
@@ -81,3 +82,4 @@ export function createAppNotifications({env=process.env,net=fetch}={}){
   }catch{return unavailable();}
  };
 }
+
