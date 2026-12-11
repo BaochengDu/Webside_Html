@@ -1,0 +1,40 @@
+name: Publish pre-signed Android 2.0.29
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-inputs/android-2.0.29.bsdiff'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-release-2-0-29
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify official base and reconstruct pre-signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --proto =https --proto-redir =https -fsSL --retry 2 --max-time 150 --max-filesize 65947243              https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.28/BowenToolkit-2.0.28.apk -o /tmp/tongchat-base.apk
+          python3 .github/release-inputs/rebuild-android-2.0.29.py /tmp/tongchat-base.apk             .github/release-inputs/android-2.0.29.bsdiff /tmp/BowenToolkit-2.0.29.apk
+          echo '98297e1eafc39659f1d4ba4636a4dc4adc2ee25e0503bf18638ffa5b13cf17e6  /tmp/BowenToolkit-2.0.29.apk' | sha256sum -c
+      - name: Publish verified Android asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=toolkit-v2.0.29
+          if gh release view "$tag" >/dev/null 2>&1; then
+            mkdir -p /tmp/tongchat-check
+            gh release download "$tag" --pattern BowenToolkit-2.0.29.apk --dir /tmp/tongchat-check
+            cmp /tmp/BowenToolkit-2.0.29.apk /tmp/tongchat-check/BowenToolkit-2.0.29.apk
+          else
+            gh release create "$tag" /tmp/BowenToolkit-2.0.29.apk --target "$GITHUB_SHA" --latest=false               --title '潼Chat 安卓 2.0.29'               --notes '他人主页先展示本地缓存再刷新，好友继续保留，非好友隔天清理。修复后台更新进度、失败重试和校验完成后的安装提示。旧版本更新器卡住时，请覆盖安装，不用卸载。'
+          fi
