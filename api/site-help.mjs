@@ -1,3 +1,4 @@
+import {answerAndroidUpdate} from '../site-help-android-update.mjs';
 import {SITE_HELP_GUIDE,pageName} from '../lib/site-help-guide.mjs';
 
 const API_URL='https://api.deepseek.com/chat/completions';
@@ -90,6 +91,8 @@ export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
     const [status,data]=parse(req);
     if(status!==200)return send(res,status,{error:data});
     if(isRechargeQuestion(data.question))return send(res,200,{answer:'潼币是本站的虚拟货币，不设充值按钮。'});
+    const updateHelp=answerAndroidUpdate(data.question);
+    if(updateHelp)return send(res,200,{answer:updateHelp});
     if(!available)return send(res,503,{error:'AI 客服暂不可用，你仍可参考本站的常见问题。'});
     const stamp=now(),next=Math.floor(stamp/60000);
     if(next!==windowId){windowId=next;total=0;perIp.clear()}

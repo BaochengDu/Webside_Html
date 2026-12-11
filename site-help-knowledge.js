@@ -1,3 +1,4 @@
+import {answerAndroidUpdate} from './site-help-android-update.mjs';
 export const tools = Object.freeze({
   scan:{name:'文档扫描',path:'document-scan.html'},
   pdf:{name:'PDF 小工具',path:'pdf-tools.html'},
@@ -35,6 +36,8 @@ const guard=/(?:密码|口令|验证码|密钥|身份证号码?|银行卡号|api
 export function asksSensitive(question){return guard.test(question)}
 export function answerLocal(question){
   if(asksSensitive(question))return {answer:'请不要在客服里填写身份证号、密码、验证码或 API 密钥。只要描述你想完成的操作，我就可以提供步骤。',tool:null};
+  const updateHelp=answerAndroidUpdate(question);
+  if(updateHelp)return {answer:updateHelp,tool:null};
   // A named feature wins over broad words like 图片 or PDF.
   const sorted=[6,7,0,1,2,3,4,5,8,19,9,14,13,10,15,16,17,18,11,12,20];
   const hit=sorted.map(i=>topics[i]).find(t=>t[3].test(question));
