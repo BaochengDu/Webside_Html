@@ -1,0 +1,20 @@
+--- a/smali_classes3/com/dubaocheng/toolkit/ChatActions.smali
++++ b/smali_classes3/com/dubaocheng/toolkit/ChatActions.smali
+@@ -1089,7 +1089,7 @@
+     const/4 v5, 0x0
+ 
+     .line 165
+-    invoke-static/range {v0 .. v7}, Lcom/dubaocheng/toolkit/ChatPhotoV2;->send(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++    invoke-static/range {v0 .. v7}, Lcom/dubaocheng/toolkit/ChatFix;->photo(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
+ 
+     :cond_1
+     :goto_0
+@@ -1446,7 +1446,7 @@
+     move-object/from16 v11, p3
+ 
+     .line 263
+-    invoke-static/range {v6 .. v13}, Lcom/dubaocheng/toolkit/ChatPhotoV2;->send(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++    invoke-static/range {v6 .. v13}, Lcom/dubaocheng/toolkit/ChatFix;->photo(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
+ 
+     return-void
+ 

@@ -1,0 +1,1815 @@
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0.smali
+@@ -0,0 +1,66 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# instance fields
++.field public final synthetic f$0:Ljava/lang/String;
++
++.field public final synthetic f$1:Lcom/dubaocheng/toolkit/Api;
++
++.field public final synthetic f$2:J
++
++.field public final synthetic f$3:Lcom/dubaocheng/toolkit/Api$Reply;
++
++.field public final synthetic f$4:Lorg/json/JSONObject;
++
++.field public final synthetic f$5:Ljava/lang/String;
++
++
++# direct methods
++.method public synthetic constructor <init>(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLcom/dubaocheng/toolkit/Api$Reply;Lorg/json/JSONObject;Ljava/lang/String;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$0:Ljava/lang/String;
++
++    iput-object p2, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$1:Lcom/dubaocheng/toolkit/Api;
++
++    iput-wide p3, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$2:J
++
++    iput-object p5, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$3:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    iput-object p6, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$4:Lorg/json/JSONObject;
++
++    iput-object p7, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$5:Ljava/lang/String;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final run()V
++    .locals 7
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$0:Ljava/lang/String;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$1:Lcom/dubaocheng/toolkit/Api;
++
++    iget-wide v2, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$2:J
++
++    iget-object v4, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$3:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    iget-object v5, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$4:Lorg/json/JSONObject;
++
++    iget-object v6, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;->f$5:Ljava/lang/String;
++
++    invoke-static/range {v0 .. v6}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$1(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLcom/dubaocheng/toolkit/Api$Reply;Lorg/json/JSONObject;Ljava/lang/String;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1.smali
+@@ -0,0 +1,38 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Lcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;
++
++
++# instance fields
++.field public final synthetic f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++
++# direct methods
++.method public synthetic constructor <init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final active()Z
++    .locals 1
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    invoke-virtual {v0}, Lcom/dubaocheng/toolkit/ChatFix$Photo;->same()Z
++
++    move-result v0
++
++    return v0
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2.smali
+@@ -0,0 +1,42 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;
++
++
++# instance fields
++.field public final synthetic f$0:Z
++
++.field public final synthetic f$1:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++
++# direct methods
++.method public synthetic constructor <init>(ZLcom/dubaocheng/toolkit/ChatFix$Photo;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-boolean p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;->f$0:Z
++
++    iput-object p2, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;->f$1:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final finish(Ljava/lang/String;Ljava/lang/String;)V
++    .locals 2
++
++    .line 0
++    iget-boolean v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;->f$0:Z
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;->f$1:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    invoke-static {v0, v1, p1, p2}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$4(ZLcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3.smali
+@@ -0,0 +1,36 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# instance fields
++.field public final synthetic f$0:Landroid/widget/ScrollView;
++
++
++# direct methods
++.method public synthetic constructor <init>(Landroid/widget/ScrollView;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3;->f$0:Landroid/widget/ScrollView;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final run()V
++    .locals 1
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3;->f$0:Landroid/widget/ScrollView;
++
++    invoke-static {v0}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$7(Landroid/widget/ScrollView;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4.smali
+@@ -0,0 +1,60 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# instance fields
++.field public final synthetic f$0:Ljava/lang/String;
++
++.field public final synthetic f$1:Lcom/dubaocheng/toolkit/Api;
++
++.field public final synthetic f$2:J
++
++.field public final synthetic f$3:Ljava/lang/String;
++
++.field public final synthetic f$4:Lcom/dubaocheng/toolkit/Api$Reply;
++
++
++# direct methods
++.method public synthetic constructor <init>(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLjava/lang/String;Lcom/dubaocheng/toolkit/Api$Reply;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$0:Ljava/lang/String;
++
++    iput-object p2, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$1:Lcom/dubaocheng/toolkit/Api;
++
++    iput-wide p3, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$2:J
++
++    iput-object p5, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$3:Ljava/lang/String;
++
++    iput-object p6, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$4:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final run()V
++    .locals 6
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$0:Ljava/lang/String;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$1:Lcom/dubaocheng/toolkit/Api;
++
++    iget-wide v2, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$2:J
++
++    iget-object v4, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$3:Ljava/lang/String;
++
++    iget-object v5, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;->f$4:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    invoke-static/range {v0 .. v5}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$0(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLjava/lang/String;Lcom/dubaocheng/toolkit/Api$Reply;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5.smali
+@@ -0,0 +1,36 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Ljava/lang/Runnable;
++
++
++# instance fields
++.field public final synthetic f$0:Lcom/dubaocheng/toolkit/Api$Reply;
++
++
++# direct methods
++.method public synthetic constructor <init>(Lcom/dubaocheng/toolkit/Api$Reply;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5;->f$0:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final run()V
++    .locals 1
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5;->f$0:Lcom/dubaocheng/toolkit/Api$Reply;
++
++    invoke-static {v0}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$2(Lcom/dubaocheng/toolkit/Api$Reply;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6.smali
+@@ -0,0 +1,36 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Landroid/view/View$OnClickListener;
++
++
++# instance fields
++.field public final synthetic f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++
++# direct methods
++.method public synthetic constructor <init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final onClick(Landroid/view/View;)V
++    .locals 1
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    invoke-static {v0, p1}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$8(Lcom/dubaocheng/toolkit/ChatFix$Photo;Landroid/view/View;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7.smali
+@@ -0,0 +1,36 @@
++.class public final synthetic Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7;
++.super Ljava/lang/Object;
++.source "D8$$SyntheticClass"
++
++# interfaces
++.implements Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;
++
++
++# instance fields
++.field public final synthetic f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++
++# direct methods
++.method public synthetic constructor <init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++    .locals 0
++
++    .line 0
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    return-void
++.end method
++
++
++# virtual methods
++.method public final finish(Ljava/lang/String;Ljava/lang/String;)V
++    .locals 1
++
++    .line 0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7;->f$0:Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    invoke-static {v0, p1, p2}, Lcom/dubaocheng/toolkit/ChatFix;->lambda$6(Lcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++
++    return-void
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix$Photo.smali
+@@ -0,0 +1,161 @@
++.class final Lcom/dubaocheng/toolkit/ChatFix$Photo;
++.super Ljava/lang/Object;
++.source "ChatFix.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/EnclosingClass;
++    value = Lcom/dubaocheng/toolkit/ChatFix;
++.end annotation
++
++.annotation system Ldalvik/annotation/InnerClass;
++    accessFlags = 0x1a
++    name = "Photo"
++.end annotation
++
++
++# instance fields
++.field final a:Lcom/dubaocheng/toolkit/MainActivity;
++
++.field bytes:[B
++
++.field final epoch:J
++
++.field final original:Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;
++
++.field final owner:Ljava/lang/String;
++
++.field sending:Z
++
++.field final thread:Ljava/lang/String;
++
++.field thumb:Landroid/graphics/Bitmap;
++
++
++# direct methods
++.method constructor <init>(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++    .locals 0
++
++    .line 46
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iput-object p2, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iput-wide p3, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->epoch:J
++
++    iput-object p5, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    iput-object p6, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->bytes:[B
++
++    iput-object p7, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->original:Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;
++
++    .line 47
++    new-instance p1, Landroid/graphics/BitmapFactory$Options;
++
++    invoke-direct {p1}, Landroid/graphics/BitmapFactory$Options;-><init>()V
++
++    const/4 p2, 0x1
++
++    iput-boolean p2, p1, Landroid/graphics/BitmapFactory$Options;->inJustDecodeBounds:Z
++
++    .line 48
++    array-length p3, p6
++
++    const/4 p4, 0x0
++
++    invoke-static {p6, p4, p3, p1}, Landroid/graphics/BitmapFactory;->decodeByteArray([BIILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;
++
++    iput-boolean p4, p1, Landroid/graphics/BitmapFactory$Options;->inJustDecodeBounds:Z
++
++    iput p2, p1, Landroid/graphics/BitmapFactory$Options;->inSampleSize:I
++
++    .line 49
++    nop
++
++    :goto_0
++    iget p2, p1, Landroid/graphics/BitmapFactory$Options;->outWidth:I
++
++    iget p3, p1, Landroid/graphics/BitmapFactory$Options;->outHeight:I
++
++    invoke-static {p2, p3}, Ljava/lang/Math;->max(II)I
++
++    move-result p2
++
++    iget p3, p1, Landroid/graphics/BitmapFactory$Options;->inSampleSize:I
++
++    div-int/2addr p2, p3
++
++    const/16 p3, 0x190
++
++    if-gt p2, p3, :cond_0
++
++    .line 50
++    array-length p2, p6
++
++    invoke-static {p6, p4, p2, p1}, Landroid/graphics/BitmapFactory;->decodeByteArray([BIILandroid/graphics/BitmapFactory$Options;)Landroid/graphics/Bitmap;
++
++    move-result-object p1
++
++    iput-object p1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thumb:Landroid/graphics/Bitmap;
++
++    .line 51
++    return-void
++
++    .line 49
++    :cond_0
++    iget p2, p1, Landroid/graphics/BitmapFactory$Options;->inSampleSize:I
++
++    mul-int/lit8 p2, p2, 0x2
++
++    iput p2, p1, Landroid/graphics/BitmapFactory$Options;->inSampleSize:I
++
++    goto :goto_0
++.end method
++
++
++# virtual methods
++.method same()Z
++    .locals 4
++
++    .line 52
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v1, v1, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
++
++    invoke-virtual {v1}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_0
++
++    iget-wide v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->epoch:J
++
++    iget-object v2, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v2, v2, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
++
++    invoke-virtual {v2}, Lcom/dubaocheng/toolkit/Api;->subtitleCloudSession()J
++
++    move-result-wide v2
++
++    cmp-long v0, v0, v2
++
++    if-nez v0, :cond_0
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_0
++    const/4 v0, 0x0
++
++    return v0
++.end method
+--- /dev/null
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatFix.smali
+@@ -0,0 +1,1238 @@
++.class final Lcom/dubaocheng/toolkit/ChatFix;
++.super Ljava/lang/Object;
++.source "ChatFix.java"
++
++
++# annotations
++.annotation system Ldalvik/annotation/MemberClasses;
++    value = {
++        Lcom/dubaocheng/toolkit/ChatFix$Photo;
++    }
++.end annotation
++
++
++# static fields
++.field private static final FIELDS:Ljava/util/Map;
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "Ljava/util/Map<",
++            "Ljava/lang/String;",
++            "Ljava/lang/reflect/Field;",
++            ">;"
++        }
++    .end annotation
++.end field
++
++.field private static final GET:Ljava/util/concurrent/ExecutorService;
++
++.field private static final HOSTS:Ljava/util/Map;
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "Ljava/util/Map<",
++            "Lcom/dubaocheng/toolkit/MainActivity;",
++            "Lcom/dubaocheng/toolkit/ChatUi;",
++            ">;"
++        }
++    .end annotation
++.end field
++
++.field private static final PHOTOS:Ljava/util/Map;
++    .annotation system Ldalvik/annotation/Signature;
++        value = {
++            "Ljava/util/Map<",
++            "Ljava/lang/String;",
++            "Lcom/dubaocheng/toolkit/ChatFix$Photo;",
++            ">;"
++        }
++    .end annotation
++.end field
++
++.field private static final TAG:I = 0x7e0104c4
++
++.field private static final UI:Landroid/os/Handler;
++
++
++# direct methods
++.method static constructor <clinit>()V
++    .locals 9
++
++    .line 12
++    new-instance v0, Ljava/util/HashMap;
++
++    invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
++
++    sput-object v0, Lcom/dubaocheng/toolkit/ChatFix;->FIELDS:Ljava/util/Map;
++
++    .line 17
++    new-instance v0, Ljava/util/WeakHashMap;
++
++    invoke-direct {v0}, Ljava/util/WeakHashMap;-><init>()V
++
++    sput-object v0, Lcom/dubaocheng/toolkit/ChatFix;->HOSTS:Ljava/util/Map;
++
++    .line 18
++    new-instance v0, Ljava/util/LinkedHashMap;
++
++    invoke-direct {v0}, Ljava/util/LinkedHashMap;-><init>()V
++
++    sput-object v0, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    .line 30
++    new-instance v0, Ljava/util/concurrent/ThreadPoolExecutor;
++
++    sget-object v6, Ljava/util/concurrent/TimeUnit;->SECONDS:Ljava/util/concurrent/TimeUnit;
++
++    .line 31
++    new-instance v7, Ljava/util/concurrent/ArrayBlockingQueue;
++
++    const/16 v1, 0x8
++
++    invoke-direct {v7, v1}, Ljava/util/concurrent/ArrayBlockingQueue;-><init>(I)V
++
++    new-instance v8, Ljava/util/concurrent/ThreadPoolExecutor$AbortPolicy;
++
++    invoke-direct {v8}, Ljava/util/concurrent/ThreadPoolExecutor$AbortPolicy;-><init>()V
++
++    .line 30
++    const/4 v2, 0x1
++
++    const/4 v3, 0x2
++
++    const-wide/16 v4, 0x14
++
++    move-object v1, v0
++
++    invoke-direct/range {v1 .. v8}, Ljava/util/concurrent/ThreadPoolExecutor;-><init>(IIJLjava/util/concurrent/TimeUnit;Ljava/util/concurrent/BlockingQueue;Ljava/util/concurrent/RejectedExecutionHandler;)V
++
++    sput-object v0, Lcom/dubaocheng/toolkit/ChatFix;->GET:Ljava/util/concurrent/ExecutorService;
++
++    .line 32
++    new-instance v0, Landroid/os/Handler;
++
++    invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
++
++    move-result-object v1
++
++    invoke-direct {v0, v1}, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
++
++    sput-object v0, Lcom/dubaocheng/toolkit/ChatFix;->UI:Landroid/os/Handler;
++
++    return-void
++.end method
++
++.method constructor <init>()V
++    .locals 0
++
++    .line 11
++    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
++
++    return-void
++.end method
++
++.method private static field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++    .locals 2
++
++    .line 14
++    :try_start_0
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->FIELDS:Ljava/util/Map;
++
++    invoke-interface {v0, p1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Ljava/lang/reflect/Field;
++
++    if-nez v0, :cond_0
++
++    const-class v0, Lcom/dubaocheng/toolkit/ChatUi;
++
++    invoke-virtual {v0, p1}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
++
++    move-result-object v0
++
++    const/4 v1, 0x1
++
++    invoke-virtual {v0, v1}, Ljava/lang/reflect/Field;->setAccessible(Z)V
++
++    sget-object v1, Lcom/dubaocheng/toolkit/ChatFix;->FIELDS:Ljava/util/Map;
++
++    invoke-interface {v1, p1, v0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    :cond_0
++    invoke-virtual {v0, p0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object p0
++    :try_end_0
++    .catch Ljava/lang/ReflectiveOperationException; {:try_start_0 .. :try_end_0} :catch_0
++
++    return-object p0
++
++    .line 15
++    :catch_0
++    move-exception p0
++
++    const/4 p0, 0x0
++
++    return-object p0
++.end method
++
++.method static get(Lcom/dubaocheng/toolkit/Api;Ljava/lang/String;Lcom/dubaocheng/toolkit/Api$Reply;)V
++    .locals 9
++
++    .line 34
++    invoke-virtual {p0}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {p0}, Lcom/dubaocheng/toolkit/Api;->subtitleCloudSession()J
++
++    move-result-wide v3
++
++    .line 35
++    :try_start_0
++    sget-object v7, Lcom/dubaocheng/toolkit/ChatFix;->GET:Ljava/util/concurrent/ExecutorService;
++
++    new-instance v8, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;
++
++    move-object v0, v8
++
++    move-object v2, p0
++
++    move-object v5, p1
++
++    move-object v6, p2
++
++    invoke-direct/range {v0 .. v6}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda4;-><init>(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLjava/lang/String;Lcom/dubaocheng/toolkit/Api$Reply;)V
++
++    invoke-interface {v7, v8}, Ljava/util/concurrent/ExecutorService;->execute(Ljava/lang/Runnable;)V
++    :try_end_0
++    .catch Ljava/util/concurrent/RejectedExecutionException; {:try_start_0 .. :try_end_0} :catch_0
++
++    .line 41
++    goto :goto_0
++
++    :catch_0
++    move-exception p0
++
++    sget-object p0, Lcom/dubaocheng/toolkit/ChatFix;->UI:Landroid/os/Handler;
++
++    new-instance p1, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5;
++
++    invoke-direct {p1, p2}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda5;-><init>(Lcom/dubaocheng/toolkit/Api$Reply;)V
++
++    invoke-virtual {p0, p1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
++
++    .line 42
++    :goto_0
++    return-void
++.end method
++
++.method private static key(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++    .locals 1
++
++    .line 20
++    new-instance v0, Ljava/lang/StringBuilder;
++
++    invoke-static {p0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object p0
++
++    invoke-direct {v0, p0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    const-string p0, "/"
++
++    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object p0
++
++    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object p0
++
++    return-object p0
++.end method
++
++.method static synthetic lambda$0(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLjava/lang/String;Lcom/dubaocheng/toolkit/Api$Reply;)V
++    .locals 9
++
++    .line 36
++    invoke-virtual {p1}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_1
++
++    invoke-virtual {p1}, Lcom/dubaocheng/toolkit/Api;->subtitleCloudSession()J
++
++    move-result-wide v0
++
++    cmp-long v0, p2, v0
++
++    if-eqz v0, :cond_0
++
++    goto :goto_1
++
++    .line 37
++    :cond_0
++    nop
++
++    .line 38
++    const/4 v0, 0x0
++
++    :try_start_0
++    invoke-virtual {p1, p4}, Lcom/dubaocheng/toolkit/Api;->get(Ljava/lang/String;)Lorg/json/JSONObject;
++
++    move-result-object p4
++    :try_end_0
++    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
++
++    move-object v7, p4
++
++    move-object v8, v0
++
++    goto :goto_0
++
++    :catch_0
++    move-exception p4
++
++    const-string p4, "\u65e0\u6cd5\u5237\u65b0\u6d88\u606f\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002"
++
++    move-object v8, p4
++
++    move-object v7, v0
++
++    .line 39
++    :goto_0
++    nop
++
++    .line 40
++    sget-object p4, Lcom/dubaocheng/toolkit/ChatFix;->UI:Landroid/os/Handler;
++
++    new-instance v0, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;
++
++    move-object v1, v0
++
++    move-object v2, p0
++
++    move-object v3, p1
++
++    move-wide v4, p2
++
++    move-object v6, p5
++
++    invoke-direct/range {v1 .. v8}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda0;-><init>(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLcom/dubaocheng/toolkit/Api$Reply;Lorg/json/JSONObject;Ljava/lang/String;)V
++
++    invoke-virtual {p4, v0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
++
++    .line 41
++    return-void
++
++    .line 36
++    :cond_1
++    :goto_1
++    return-void
++.end method
++
++.method static synthetic lambda$1(Ljava/lang/String;Lcom/dubaocheng/toolkit/Api;JLcom/dubaocheng/toolkit/Api$Reply;Lorg/json/JSONObject;Ljava/lang/String;)V
++    .locals 1
++
++    .line 40
++    invoke-virtual {p1}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {p0, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_0
++
++    invoke-virtual {p1}, Lcom/dubaocheng/toolkit/Api;->subtitleCloudSession()J
++
++    move-result-wide p0
++
++    cmp-long p0, p2, p0
++
++    if-nez p0, :cond_0
++
++    invoke-interface {p4, p5, p6}, Lcom/dubaocheng/toolkit/Api$Reply;->done(Lorg/json/JSONObject;Ljava/lang/String;)V
++
++    :cond_0
++    return-void
++.end method
++
++.method static synthetic lambda$2(Lcom/dubaocheng/toolkit/Api$Reply;)V
++    .locals 2
++
++    .line 41
++    const/4 v0, 0x0
++
++    const-string v1, "\u804a\u5929\u5237\u65b0\u6b63\u5728\u8fdb\u884c\u3002"
++
++    invoke-interface {p0, v0, v1}, Lcom/dubaocheng/toolkit/Api$Reply;->done(Lorg/json/JSONObject;Ljava/lang/String;)V
++
++    return-void
++.end method
++
++.method static synthetic lambda$4(ZLcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++    .locals 8
++
++    .line 65
++    if-eqz p0, :cond_0
++
++    if-nez p2, :cond_0
++
++    iget-object p0, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->bytes:[B
++
++    if-eqz p0, :cond_0
++
++    const-string p0, "\u672c\u4f1a\u8bdd\u6ca1\u6709\u5f85\u91cd\u8bd5\u7684\u7167\u7247\u3002"
++
++    invoke-virtual {p0, p3}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_0
++
++    .line 66
++    iget-object v0, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v1, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iget-wide v2, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->epoch:J
++
++    iget-object v4, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    iget-object v5, p1, Lcom/dubaocheng/toolkit/ChatFix$Photo;->bytes:[B
++
++    invoke-virtual {p1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
++
++    new-instance v6, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;
++
++    invoke-direct {v6, p1}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;-><init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++
++    new-instance v7, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7;
++
++    invoke-direct {v7, p1}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda7;-><init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++
++    invoke-static/range {v0 .. v7}, Lcom/dubaocheng/toolkit/ChatPhotoV2;->send(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++
++    return-void
++
++    .line 68
++    :cond_0
++    invoke-static {p1, p2, p3}, Lcom/dubaocheng/toolkit/ChatFix;->leave(Lcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++
++    .line 69
++    return-void
++.end method
++
++.method static synthetic lambda$6(Lcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++    .locals 0
++
++    .line 66
++    invoke-static {p0, p1, p2}, Lcom/dubaocheng/toolkit/ChatFix;->leave(Lcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++
++    return-void
++.end method
++
++.method static synthetic lambda$7(Landroid/widget/ScrollView;)V
++    .locals 1
++
++    .line 78
++    const/16 v0, 0x82
++
++    invoke-virtual {p0, v0}, Landroid/widget/ScrollView;->fullScroll(I)Z
++
++    return-void
++.end method
++
++.method static synthetic lambda$8(Lcom/dubaocheng/toolkit/ChatFix$Photo;Landroid/view/View;)V
++    .locals 0
++
++    .line 97
++    const/4 p1, 0x1
++
++    invoke-static {p0, p1}, Lcom/dubaocheng/toolkit/ChatFix;->run(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++
++    return-void
++.end method
++
++.method private static leave(Lcom/dubaocheng/toolkit/ChatFix$Photo;Ljava/lang/String;Ljava/lang/String;)V
++    .locals 4
++
++    .line 72
++    const/4 v0, 0x0
++
++    iput-boolean v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->sending:Z
++
++    .line 73
++    if-nez p1, :cond_0
++
++    invoke-virtual {p0}, Lcom/dubaocheng/toolkit/ChatFix$Photo;->same()Z
++
++    move-result v1
++
++    if-nez v1, :cond_1
++
++    :cond_0
++    sget-object v1, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    iget-object v2, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iget-object v3, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    invoke-static {v2, v3}, Lcom/dubaocheng/toolkit/ChatFix;->key(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-interface {v1, v2}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
++
++    const/4 v1, 0x0
++
++    iput-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->bytes:[B
++
++    .line 74
++    :cond_1
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->original:Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;
++
++    invoke-interface {v1, p1, p2}, Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;->finish(Ljava/lang/String;Ljava/lang/String;)V
++
++    invoke-static {p0, v0}, Lcom/dubaocheng/toolkit/ChatFix;->repaint(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++
++    .line 75
++    return-void
++.end method
++
++.method static photo(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++    .locals 10
++
++    .line 55
++    move-object v2, p1
++
++    move-object v5, p4
++
++    invoke-static {p1, p4}, Lcom/dubaocheng/toolkit/ChatFix;->key(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v8
++
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    invoke-interface {v0, v8}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    .line 56
++    if-nez p5, :cond_2
++
++    if-nez v0, :cond_0
++
++    const/4 v6, 0x0
++
++    move-object v0, p0
++
++    move-object v1, p1
++
++    move-wide v2, p2
++
++    move-object v4, p4
++
++    move-object v5, v6
++
++    move-object/from16 v6, p6
++
++    move-object/from16 v7, p7
++
++    invoke-static/range {v0 .. v7}, Lcom/dubaocheng/toolkit/ChatPhotoV2;->send(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++
++    goto :goto_0
++
++    :cond_0
++    iget-boolean v1, v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->sending:Z
++
++    if-nez v1, :cond_1
++
++    const/4 v1, 0x1
++
++    invoke-static {v0, v1}, Lcom/dubaocheng/toolkit/ChatFix;->run(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++
++    :cond_1
++    :goto_0
++    return-void
++
++    .line 57
++    :cond_2
++    const/4 v1, 0x0
++
++    if-eqz v0, :cond_3
++
++    invoke-virtual {v0}, Lcom/dubaocheng/toolkit/ChatFix$Photo;->same()Z
++
++    move-result v3
++
++    if-nez v3, :cond_3
++
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    invoke-interface {v0, v8}, Ljava/util/Map;->remove(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-object v0, v1
++
++    .line 58
++    :cond_3
++    if-nez v0, :cond_5
++
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    invoke-interface {v0}, Ljava/util/Map;->size()I
++
++    move-result v0
++
++    const/16 v3, 0x8
++
++    if-lt v0, v3, :cond_4
++
++    goto :goto_1
++
++    .line 59
++    :cond_4
++    new-instance v9, Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    move-object v0, v9
++
++    move-object v1, p0
++
++    move-object v2, p1
++
++    move-wide v3, p2
++
++    move-object v5, p4
++
++    move-object v6, p5
++
++    move-object/from16 v7, p7
++
++    invoke-direct/range {v0 .. v7}, Lcom/dubaocheng/toolkit/ChatFix$Photo;-><init>(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    invoke-interface {v0, v8, v9}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    const/4 v0, 0x0
++
++    invoke-static {v9, v0}, Lcom/dubaocheng/toolkit/ChatFix;->run(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++
++    .line 60
++    return-void
++
++    .line 58
++    :cond_5
++    :goto_1
++    const-string v0, "\u8bf7\u5148\u5904\u7406\u4e4b\u524d\u672a\u53d1\u9001\u7684\u7167\u7247\u3002"
++
++    move-object/from16 v2, p7
++
++    invoke-interface {v2, v1, v0}, Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;->finish(Ljava/lang/String;Ljava/lang/String;)V
++
++    return-void
++.end method
++
++.method static render(Lcom/dubaocheng/toolkit/ChatUi;)V
++    .locals 9
++
++    .line 81
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->HOSTS:Ljava/util/Map;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-interface {v0, v1, p0}, Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++
++    .line 82
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v0, v0, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
++
++    invoke-virtual {v0}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v0
++
++    const-string v1, "activeThread"
++
++    invoke-static {p0, v1}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object v1
++
++    const-string v2, "messages"
++
++    invoke-static {p0, v2}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object v2
++
++    .line 83
++    instance-of v3, v1, Ljava/lang/String;
++
++    if-eqz v3, :cond_6
++
++    instance-of v3, v2, Landroid/widget/LinearLayout;
++
++    if-eqz v3, :cond_6
++
++    check-cast v1, Ljava/lang/String;
++
++    invoke-static {p0, v0, v1}, Lcom/dubaocheng/toolkit/ChatFix;->visible(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;Ljava/lang/String;)Z
++
++    move-result v3
++
++    if-nez v3, :cond_0
++
++    goto/16 :goto_3
++
++    .line 84
++    :cond_0
++    check-cast v2, Landroid/widget/LinearLayout;
++
++    .line 85
++    invoke-virtual {v2}, Landroid/widget/LinearLayout;->getChildCount()I
++
++    move-result v3
++
++    const/4 v4, 0x1
++
++    sub-int/2addr v3, v4
++
++    :goto_0
++    const v5, 0x7e0104c4
++
++    if-gez v3, :cond_4
++
++    .line 86
++    sget-object v3, Lcom/dubaocheng/toolkit/ChatFix;->PHOTOS:Ljava/util/Map;
++
++    invoke-static {v0, v1}, Lcom/dubaocheng/toolkit/ChatFix;->key(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-interface {v3, v0}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;
++
++    if-eqz v0, :cond_3
++
++    invoke-virtual {v0}, Lcom/dubaocheng/toolkit/ChatFix$Photo;->same()Z
++
++    move-result v1
++
++    if-nez v1, :cond_1
++
++    goto/16 :goto_2
++
++    .line 87
++    :cond_1
++    new-instance v1, Landroid/widget/LinearLayout;
++
++    iget-object v3, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-direct {v1, v3}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
++
++    iget-object v3, v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    invoke-virtual {v1, v5, v3}, Landroid/widget/LinearLayout;->setTag(ILjava/lang/Object;)V
++
++    .line 88
++    const v3, 0x800015
++
++    invoke-virtual {v1, v3}, Landroid/widget/LinearLayout;->setGravity(I)V
++
++    iget-object v3, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/16 v5, 0xa
++
++    invoke-virtual {v3, v5}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v3
++
++    iget-object v6, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/4 v7, 0x4
++
++    invoke-virtual {v6, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v6
++
++    iget-object v8, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-virtual {v8, v5}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v5
++
++    iget-object v8, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-virtual {v8, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v7
++
++    invoke-virtual {v1, v3, v6, v5, v7}, Landroid/widget/LinearLayout;->setPadding(IIII)V
++
++    .line 89
++    new-instance v3, Landroid/widget/ImageView;
++
++    iget-object v5, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-direct {v3, v5}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
++
++    iget-object v5, v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thumb:Landroid/graphics/Bitmap;
++
++    invoke-virtual {v3, v5}, Landroid/widget/ImageView;->setImageBitmap(Landroid/graphics/Bitmap;)V
++
++    sget-object v5, Landroid/widget/ImageView$ScaleType;->FIT_CENTER:Landroid/widget/ImageView$ScaleType;
++
++    invoke-virtual {v3, v5}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
++
++    .line 90
++    const-string v5, "\u5f85\u53d1\u9001\u7684\u7167\u7247"
++
++    invoke-virtual {v3, v5}, Landroid/widget/ImageView;->setContentDescription(Ljava/lang/CharSequence;)V
++
++    .line 91
++    iget-boolean v5, v0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->sending:Z
++
++    const/4 v6, -0x1
++
++    if-eqz v5, :cond_2
++
++    new-instance v0, Landroid/widget/ProgressBar;
++
++    iget-object v4, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-direct {v0, v4}, Landroid/widget/ProgressBar;-><init>(Landroid/content/Context;)V
++
++    new-instance v4, Landroid/widget/LinearLayout$LayoutParams;
++
++    iget-object v5, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/16 v7, 0x12
++
++    invoke-virtual {v5, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v5
++
++    iget-object v8, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-virtual {v8, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v7
++
++    invoke-direct {v4, v5, v7}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v1, v0, v4}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    goto :goto_1
++
++    .line 93
++    :cond_2
++    new-instance v5, Landroid/widget/TextView;
++
++    iget-object v7, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-direct {v5, v7}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
++
++    const-string v7, "!"
++
++    invoke-virtual {v5, v7}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
++
++    invoke-virtual {v5, v6}, Landroid/widget/TextView;->setTextColor(I)V
++
++    const/16 v7, 0x11
++
++    invoke-virtual {v5, v7}, Landroid/widget/TextView;->setGravity(I)V
++
++    .line 94
++    new-instance v7, Landroid/graphics/drawable/GradientDrawable;
++
++    invoke-direct {v7}, Landroid/graphics/drawable/GradientDrawable;-><init>()V
++
++    .line 95
++    invoke-virtual {v7, v4}, Landroid/graphics/drawable/GradientDrawable;->setShape(I)V
++
++    const v4, -0x3cdebc
++
++    invoke-virtual {v7, v4}, Landroid/graphics/drawable/GradientDrawable;->setColor(I)V
++
++    invoke-virtual {v5, v7}, Landroid/widget/TextView;->setBackground(Landroid/graphics/drawable/Drawable;)V
++
++    .line 96
++    const-string v4, "\u53d1\u9001\u5931\u8d25\uff0c\u70b9\u6309\u91cd\u8bd5"
++
++    invoke-virtual {v5, v4}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
++
++    .line 97
++    new-instance v4, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6;
++
++    invoke-direct {v4, v0}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda6;-><init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++
++    invoke-virtual {v5, v4}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
++
++    new-instance v0, Landroid/widget/LinearLayout$LayoutParams;
++
++    iget-object v4, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/16 v7, 0x19
++
++    invoke-virtual {v4, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v4
++
++    iget-object v8, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-virtual {v8, v7}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v7
++
++    invoke-direct {v0, v4, v7}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v1, v5, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    .line 99
++    :goto_1
++    new-instance v0, Landroid/widget/LinearLayout$LayoutParams;
++
++    iget-object v4, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/16 v5, 0xa0
++
++    invoke-virtual {v4, v5}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result v4
++
++    iget-object p0, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const/16 v5, 0x78
++
++    invoke-virtual {p0, v5}, Lcom/dubaocheng/toolkit/MainActivity;->dp(I)I
++
++    move-result p0
++
++    invoke-direct {v0, v4, p0}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v1, v3, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    .line 100
++    new-instance p0, Landroid/widget/LinearLayout$LayoutParams;
++
++    const/4 v0, -0x2
++
++    invoke-direct {p0, v6, v0}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v2, v1, p0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    .line 101
++    return-void
++
++    .line 86
++    :cond_3
++    :goto_2
++    return-void
++
++    .line 85
++    :cond_4
++    invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
++
++    move-result-object v6
++
++    invoke-virtual {v6, v5}, Landroid/view/View;->getTag(I)Ljava/lang/Object;
++
++    move-result-object v5
++
++    if-eqz v5, :cond_5
++
++    invoke-virtual {v2, v3}, Landroid/widget/LinearLayout;->removeViewAt(I)V
++
++    :cond_5
++    add-int/lit8 v3, v3, -0x1
++
++    goto/16 :goto_0
++
++    .line 83
++    :cond_6
++    :goto_3
++    return-void
++.end method
++
++.method private static repaint(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++    .locals 2
++
++    .line 77
++    sget-object v0, Lcom/dubaocheng/toolkit/ChatFix;->HOSTS:Ljava/util/Map;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-interface {v0, v1}, Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;
++
++    move-result-object v0
++
++    check-cast v0, Lcom/dubaocheng/toolkit/ChatUi;
++
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iget-object p0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    invoke-static {v0, v1, p0}, Lcom/dubaocheng/toolkit/ChatFix;->visible(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;Ljava/lang/String;)Z
++
++    move-result p0
++
++    if-nez p0, :cond_0
++
++    return-void
++
++    :cond_0
++    invoke-static {v0}, Lcom/dubaocheng/toolkit/ChatFix;->render(Lcom/dubaocheng/toolkit/ChatUi;)V
++
++    .line 78
++    if-eqz p1, :cond_1
++
++    const-string p0, "log"
++
++    invoke-static {v0, p0}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    instance-of p1, p0, Landroid/widget/ScrollView;
++
++    if-eqz p1, :cond_1
++
++    check-cast p0, Landroid/widget/ScrollView;
++
++    new-instance p1, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3;
++
++    invoke-direct {p1, p0}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda3;-><init>(Landroid/widget/ScrollView;)V
++
++    invoke-virtual {p0, p1}, Landroid/widget/ScrollView;->post(Ljava/lang/Runnable;)Z
++
++    .line 79
++    :cond_1
++    return-void
++.end method
++
++.method private static run(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++    .locals 9
++
++    .line 62
++    invoke-virtual {p0}, Lcom/dubaocheng/toolkit/ChatFix$Photo;->same()Z
++
++    move-result v0
++
++    if-eqz v0, :cond_2
++
++    iget-boolean v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->sending:Z
++
++    if-eqz v0, :cond_0
++
++    goto :goto_1
++
++    .line 63
++    :cond_0
++    const/4 v0, 0x1
++
++    iput-boolean v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->sending:Z
++
++    xor-int/lit8 v0, p1, 0x1
++
++    invoke-static {p0, v0}, Lcom/dubaocheng/toolkit/ChatFix;->repaint(Lcom/dubaocheng/toolkit/ChatFix$Photo;Z)V
++
++    .line 64
++    iget-object v1, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v2, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->owner:Ljava/lang/String;
++
++    iget-wide v3, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->epoch:J
++
++    iget-object v5, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->thread:Ljava/lang/String;
++
++    if-eqz p1, :cond_1
++
++    const/4 v0, 0x0
++
++    goto :goto_0
++
++    :cond_1
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatFix$Photo;->bytes:[B
++
++    :goto_0
++    move-object v6, v0
++
++    invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
++
++    new-instance v7, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;
++
++    invoke-direct {v7, p0}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda1;-><init>(Lcom/dubaocheng/toolkit/ChatFix$Photo;)V
++
++    new-instance v8, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;
++
++    invoke-direct {v8, p1, p0}, Lcom/dubaocheng/toolkit/ChatFix$$ExternalSyntheticLambda2;-><init>(ZLcom/dubaocheng/toolkit/ChatFix$Photo;)V
++
++    invoke-static/range {v1 .. v8}, Lcom/dubaocheng/toolkit/ChatPhotoV2;->send(Lcom/dubaocheng/toolkit/MainActivity;Ljava/lang/String;JLjava/lang/String;[BLcom/dubaocheng/toolkit/ChatPhotoLocal$Guard;Lcom/dubaocheng/toolkit/ChatPhotoV2$Done;)V
++
++    .line 70
++    return-void
++
++    .line 62
++    :cond_2
++    :goto_1
++    return-void
++.end method
++
++.method static unread(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++    .locals 3
++
++    .line 26
++    if-nez p2, :cond_0
++
++    const/4 p0, 0x0
++
++    return-object p0
++
++    .line 27
++    :cond_0
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    const-string v1, "tongchat_local_next"
++
++    const/4 v2, 0x0
++
++    invoke-virtual {v0, v1, v2}, Lcom/dubaocheng/toolkit/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++
++    move-result-object v0
++
++    .line 28
++    new-instance v1, Ljava/lang/StringBuilder;
++
++    iget-object p0, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object p0, p0, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
++
++    invoke-virtual {p0}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object p0
++
++    invoke-static {p0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
++
++    move-result-object p0
++
++    invoke-direct {v1, p0}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    const-string p0, "/"
++
++    invoke-virtual {v1, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object p0
++
++    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object p0
++
++    const-string p1, "/mute"
++
++    invoke-virtual {p0, p1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object p0
++
++    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object p0
++
++    invoke-interface {v0, p0, v2}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_1
++
++    const-string p2, "\u2022"
++
++    .line 27
++    :cond_1
++    return-object p2
++.end method
++
++.method private static visible(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;Ljava/lang/String;)Z
++    .locals 1
++
++    .line 22
++    if-eqz p0, :cond_0
++
++    iget-object v0, p0, Lcom/dubaocheng/toolkit/ChatUi;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    iget-object v0, v0, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
++
++    invoke-virtual {v0}, Lcom/dubaocheng/toolkit/Api;->username()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {p1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_0
++
++    const-string p1, "activeThread"
++
++    invoke-static {p0, p1}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object p1
++
++    invoke-virtual {p2, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_0
++
++    .line 23
++    const-string p1, "detailMode"
++
++    invoke-static {p0, p1}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object p1
++
++    const-string p2, "chat"
++
++    invoke-virtual {p2, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result p1
++
++    if-eqz p1, :cond_0
++
++    sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
++
++    const-string p2, "paused"
++
++    invoke-static {p0, p2}, Lcom/dubaocheng/toolkit/ChatFix;->field(Lcom/dubaocheng/toolkit/ChatUi;Ljava/lang/String;)Ljava/lang/Object;
++
++    move-result-object p0
++
++    invoke-virtual {p1, p0}, Ljava/lang/Boolean;->equals(Ljava/lang/Object;)Z
++
++    move-result p0
++
++    if-eqz p0, :cond_0
++
++    .line 22
++    const/4 p0, 0x1
++
++    return p0
++
++    :cond_0
++    const/4 p0, 0x0
++
++    return p0
++.end method
+--- a/smali_classes6/com/dubaocheng/toolkit/ChatNext.smali
++++ b/smali_classes6/com/dubaocheng/toolkit/ChatNext.smali
+@@ -145,6 +145,8 @@
+ 
+ .method static afterRender(Lcom/dubaocheng/toolkit/ChatUi;)V
+     .locals 17
++
++    invoke-static/range {p0 .. p0}, Lcom/dubaocheng/toolkit/ChatFix;->render(Lcom/dubaocheng/toolkit/ChatUi;)V
+ 
+     .line 120
+     move-object/from16 v0, p0
+@@ -967,22 +969,8 @@
+ .end method
+ 
+ .method static dot(Ljava/lang/String;)Ljava/lang/String;
+-    .locals 1
+-
+-    .line 61
+-    if-eqz p0, :cond_0
+-
+-    const-string v0, "(?:[1-9][0-9]*|99\\+)"
+-
+-    invoke-virtual {p0, v0}, Ljava/lang/String;->matches(Ljava/lang/String;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    const-string p0, "\u2022"
+-
+-    :cond_0
++    .locals 0
++
+     return-object p0
+ .end method
+ 

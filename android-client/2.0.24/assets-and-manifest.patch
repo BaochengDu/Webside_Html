@@ -1,0 +1,50 @@
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -15,6 +15,12 @@
+         </activity>
+         <service android:exported="false" android:name="com.dubaocheng.toolkit.NoticeJobService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+         <provider android:authorities="com.dubaocheng.toolkit.chat-photo-camera" android:exported="false" android:grantUriPermissions="true" android:name="com.dubaocheng.toolkit.ChatPhotoCameraProvider"/>
++        <receiver android:exported="true" android:name="com.dubaocheng.toolkit.UpdateDownloadReceiver">
++            <intent-filter>
++                <action android:name="android.intent.action.DOWNLOAD_COMPLETE"/>
++            </intent-filter>
++        </receiver>
++        <service android:exported="false" android:name="com.dubaocheng.toolkit.UpdateVerifyJob" android:permission="android.permission.BIND_JOB_SERVICE"/>
+         <provider android:authorities="com.dubaocheng.toolkit.updates" android:exported="false" android:grantUriPermissions="true" android:name="com.dubaocheng.toolkit.UpdatePackageProvider"/>
+     </application>
+ </manifest>
+--- a/apktool.yml
++++ b/apktool.yml
+@@ -9,8 +9,8 @@
+ packageInfo:
+   forcedPackageId: 127
+ versionInfo:
+-  versionCode: 33
+-  versionName: 2.0.19
++  versionCode: 38
++  versionName: 2.0.24
+ doNotCompress:
+ - arsc
+ - jpg
+--- a/assets/offline/games.html
++++ b/assets/offline/games.html
+@@ -440,7 +440,7 @@
+             if (timestamp - gameState.lastEnemySpawnTime > gameState.enemySpawnInterval) {
+                 // 生成敌人
+                 const enemyTypes = ['small', 'medium', 'large'];
+-                const enemyType = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
++                let enemyType = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+                 
+                 // 根据波次调整敌人类型概率
+                 if (gameState.waveNumber >= 3 && Math.random() > 0.7) {
+--- a/assets/offline/video-subtitles.html
++++ b/assets/offline/video-subtitles.html
+@@ -20,7 +20,7 @@
+ <body class="app-offline" data-bowen-page="video-subtitles">
+ 
+ <main>
+-<section class="hero"><p class="tag">STUDIO / SUBTITLES</p><h1>视频字幕工作台<span aria-hidden="true">✦</span></h1><p>把视频里的普通话变成字幕。边看边改，也可以加一行自选语言的译文。</p></section>
++<section class="hero"><p class="tag">STUDIO / SUBTITLES</p><h1>视频字幕工作台<span aria-hidden="true">✦</span></h1><p>把视频里的普通话变成字幕。边看边改，也可以加一行自选语言的译文。</p><p>部分功能需要使用潼币支付。</p></section>
+ <div class="layout">
+ <section class="panel source" aria-labelledby="input-title">
+ <h2 id="input-title"><span>01</span> 选择视频</h2>
