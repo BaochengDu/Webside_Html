@@ -61,7 +61,8 @@ async function voice(text,b,t,selected){
   const r=await fetch(gate,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({text:spoken,reference:sample}),signal:AbortSignal.timeout(65000)});
   if(token!==epoch||!allowed){s.remove();return;}
   if(r.status===401||r.status===403){lock();void access();return;}
-  if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Error();
+  if(r.status===504)throw Error('timeout');
+  if(!r.ok||!r.headers.get('content-type')?.startsWith('audio/wav'))throw Error('unavailable');
   const blob=await r.blob();if(token!==epoch||!allowed){s.remove();return;}
   const url=URL.createObjectURL(blob);urls.add(url);
   const l=document.createElement('div');l.className='audio-line';
@@ -73,7 +74,7 @@ async function voice(text,b,t,selected){
    show.addEventListener('click',()=>{t.hidden=!t.hidden;show.textContent=t.hidden?'看文字':'收起文字';});l.append(show);
   }
   chat.scrollTop=chat.scrollHeight;
- }catch{if(token===epoch)s.textContent='这条语音没生成，文字还在。';else s.remove();}
+ }catch(e){if(token===epoch)s.textContent=e?.message==='timeout'||e?.name==='TimeoutError'?'这条语音超时，文字还在。':'这条语音没生成，文字还在。';else s.remove();}
  finally{pending=false;}
 }
 $('compose').addEventListener('submit',async e=>{
