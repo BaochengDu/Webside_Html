@@ -1,6 +1,0 @@
-.chat-voice-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
-.chat-voice-status{display:block;min-height:0;color:inherit;font-size:.84rem;overflow-wrap:anywhere}
-.chat-voice-status:empty{display:none}
-#help-voice,#dm-voice{white-space:nowrap}
-#help-voice[aria-pressed=true],#dm-voice[aria-pressed=true]{border-color:#c35a75;font-weight:800}
-@media(max-width:480px){#ask .input-row{display:flex;flex-wrap:wrap;gap:.45rem}#question{flex:1 1 100%;min-width:0}}

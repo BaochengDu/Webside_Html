@@ -1,0 +1,31 @@
+def style(dark=False):
+    p=('#201b2b','#282134','#eae0ff','#b9a8dd','#3e2e57','#3e3551','#332748') if dark else ('#fcfafe','#f6f1fe','#251d37','#716384','#eee4ff','#e8dcef','#fff')
+    bg,side,fg,muted,mark,line,pane=p
+    return f"""
+QWidget {{color:{fg};font-family:'Microsoft YaHei UI','Noto Sans CJK SC';font-size:14px;}}
+QMainWindow,#Root,QDialog,QMenu {{background:{bg};}}
+#Rail,#Listing {{background:{side};border-right:1px solid {line};}}
+#RightSide,#Chrome {{background:{bg};}}
+#PageHeader {{border-bottom:1px solid {line};}}
+QPushButton {{background:{bg};border:1px solid {line};border-radius:9px;padding:7px 11px;}}
+QPushButton:hover {{background:{mark};}}
+QPushButton:disabled {{color:{muted};}}
+QPushButton#RailIcon,QPushButton#ChromeButton {{border:0;background:transparent;padding:0;}}
+QPushButton#RailIcon:hover,QPushButton#ChromeButton:hover,QPushButton#RailIcon:checked {{background:{mark};}}
+QPushButton#Primary {{background:#ffe58c;color:#332540;border:1px solid #e6cc73;font-weight:600;}}
+QPushButton#Avatar {{background:{mark};border:0;border-radius:10px;padding:0;font-weight:650;font-size:18px;}}
+QPushButton#Row {{background:transparent;border:0;text-align:left;padding:0;}}
+QPushButton#Row:hover,QPushButton#Row:checked {{background:{mark};}}
+QLineEdit,QTextEdit,QSpinBox,QComboBox {{background:{pane};border:1px solid {line};border-radius:9px;padding:7px;color:{fg};}}
+QScrollArea {{border:0;background:transparent;}}
+#Canvas {{background:transparent;}}
+#Title {{font-size:24px;font-weight:700;}}
+#PaneTitle {{font-size:18px;font-weight:650;}}
+#Muted {{color:{muted};font-size:12px;}}
+#BubbleIn,#BubbleOut,#Card {{border-radius:12px;}}
+#BubbleIn,#Card {{background:{pane};border:1px solid {line};}}
+#BubbleOut {{background:{mark};}}
+#Badge {{background:#ed4264;color:white;font-size:12px;font-weight:700;border-radius:9px;padding:0px 4px;}}
+#Coin {{background:#ffedac;border:1px solid #dec277;border-radius:12px;}}
+#Coin QLabel {{color:#503a19;}}
+"""

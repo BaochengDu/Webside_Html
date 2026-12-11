@@ -1,0 +1,12 @@
+<resources>
+ <string name="app_name">潼Chat</string>
+ <style name="Theme.Bowen" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#5031BC</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:statusBarColor">#F7F2FC</item>
+  <item name="android:navigationBarColor">#FFFDFE</item>
+  <item name="android:windowBackground">#F7F2FC</item>
+ </style>
+</resources>
