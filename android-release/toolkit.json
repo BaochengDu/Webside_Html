@@ -1,5 +1,8 @@
 {
-  "versionName": "2.0.4",
-  "versionCode": 18,
-  "url": "https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.4/BowenToolkit-2.0.4.apk"
+  "versionName": "2.0.12",
+  "versionCode": 26,
+  "url": "https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.12/BowenToolkit-2.0.12.apk",
+  "officialUrl": "https://duyuetong.com/android-release/BowenToolkit-2.0.12.apk",
+  "sha256": "fdc40054f53990cb44eb8f1de196e393cbe56309928bba3b718f3c4ff288f17f",
+  "sizeBytes": 65872911
 }
