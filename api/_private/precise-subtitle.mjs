@@ -1,3 +1,4 @@
+import {SITE_BASIS,SITE_DAY_MAX,sitePrice} from './site-subtitle-price.mjs';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 import {UNITS_PER_COIN,deepSeekCatalogUnits,baiduCatalogUnits} from './precise-amount.mjs';
@@ -42,6 +43,7 @@ function payloadShape(tool,payload){
  return tool==='baidu'?[payload.pcm.length]:[payload.target,payload.texts.map(x=>x.length)];
 }
 function priceFields(tool,t){
+ if(t.mode===SITE_BASIS)return [t.id,t.mode];
  return tool==='baidu'?[t.id,t.hourly,t.model,t.source,t.mode,t.starts_at,t.ends_at]
   :[t.id,t.hit,t.miss,t.output,t.models,t.starts_at,t.ends_at];
 }
@@ -49,7 +51,12 @@ const toB64=b=>Buffer.from(b).toString('base64url');
 const keyFrom=(root,scope)=>createHmac('sha256',root).update('bowen/subtitle/v2/'+scope).digest();
 const hash=(key,value)=>createHmac('sha256',key).update(value).digest('hex');
 
-function config(env,tool,now){
+function config(env,tool,now,site=false){
+ if(site){
+  if(tool==='translate'&&(env.SUBTITLE_DEEPSEEK_ENABLED!=='1'||!clean(env.SUBTITLE_DEEPSEEK_KEY)))return null;
+  if(tool==='baidu'&&(env.SUBTITLE_BAIDU_ENABLED!=='1'||!clean(env.SUBTITLE_BAIDU_QIANFAN_KEY)))return null;
+  return {mode:SITE_BASIS,id:'site-fixed-v1',daily_max_quanta:SITE_DAY_MAX,end:Number.MAX_SAFE_INTEGER,models:['deepseek-flash']};
+ }
  let raw;
  try{raw=JSON.parse(env[tool==='baidu'?'BOWEN_PRECISE_BAIDU_TARIFF':'BOWEN_PRECISE_DEEPSEEK_TARIFF']||'null');}
  catch{return null;}
@@ -94,6 +101,7 @@ async function readPcm(req){
 const translationMax=payload=>Math.min(6500,500+2*payload.texts.reduce((n,x)=>n+x.length,0));
 const billableMax=payload=>Math.ceil(payload.pcm.length*1000/(2*RATE));
 function ceiling(tool,dims,r){
+ if(r.mode===SITE_BASIS)return sitePrice(tool,dims);
  if(tool==='baidu')return baiduCatalogUnits(Math.ceil(dims[0]*1000/(2*RATE)),r.hourly);
  // Conservative quote (UTF-8 message payload plus protocol/system metadata
  // buffer). Settlement enforces the signed cap even if future tokenization changes.
@@ -145,10 +153,10 @@ async function upstreamWork(tool,payload,tariff,env,net){
   if(!tariff.models.includes(d.model)||choice?.finish_reason!=='stop'||!clean(choice.message?.content)||!VERSION.test(d.id||''))throw Error();
   const translations=JSON.parse(choice.message.content)?.translations;
   if(!Array.isArray(translations)||translations.length!==payload.texts.length||translations.some(x=>!clean(x)||x.length>1800))throw Error();
-  const cost=deepSeekCatalogUnits(d.usage,tariff);
+  const cost=tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload)):deepSeekCatalogUnits(d.usage,tariff);
   return {data:{translations:translations.map(x=>x.trim())},cost,evidence:d.id};
  }
- const audio=await net(ASR_URL,{method:'POST',headers:{Authorization:'Bearer '+env.BOWEN_PRECISE_BAIDU_QIANFAN_KEY,'Content-Type':'application/json'},
+ const audio=await net(ASR_URL,{method:'POST',headers:{Authorization:'Bearer '+(tariff.mode===SITE_BASIS?env.SUBTITLE_BAIDU_QIANFAN_KEY:env.BOWEN_PRECISE_BAIDU_QIANFAN_KEY),'Content-Type':'application/json'},
   signal:AbortSignal.timeout(52000),body:JSON.stringify({rate:RATE,cuid:randomUUID(),model:BAIDU_MODEL,speech:wave(payload.pcm).toString('base64'),
    enable_detail:1,enable_subtitle:1,subtitle_punc:1})});
  if(!audio.ok)throw Error();
@@ -156,7 +164,7 @@ async function upstreamWork(tool,payload,tariff,env,net){
  // The Baidu schema documents strings, but its published example shows integers.
  const integerMeter=v=>typeof v==='string'&&/^(?:0|[1-9]\d{0,7})$/.test(v)?Number(v):v;
  const duration=integerMeter(d.audio_duration);
- if(integerMeter(d.error_code)!==0||!whole(duration,1,billableMax(payload)))throw Error();
+ if(integerMeter(d.error_code)!==0||(tariff.mode!==SITE_BASIS&&!whole(duration,1,billableMax(payload))))throw Error();
  const seconds=payload.pcm.length/(2*RATE);
  const detail=Array.isArray(d.detailed_result)?d.detailed_result.slice(0,2000):[];
  const cues=detail.map(x=>{
@@ -165,8 +173,8 @@ async function upstreamWork(tool,payload,tariff,env,net){
   return {start,end,text:typeof x?.res?.[0]==='string'?x.res[0].trim().slice(0,4000):''};
  }).filter(x=>x.text&&Number.isFinite(x.start)&&Number.isFinite(x.end)&&x.end>x.start);
  const evidence=detail.find(x=>VERSION.test(x?.corpus_no||''))?.corpus_no||d.corpus_no;
- if(!cues.length||!VERSION.test(evidence||''))throw Error();
- return {data:{cues},cost:baiduCatalogUnits(duration,tariff.hourly),evidence};
+ if(!cues.length||(tariff.mode!==SITE_BASIS&&!VERSION.test(evidence||'')))throw Error();
+ return {data:{cues},cost:tariff.mode===SITE_BASIS?sitePrice(tool,payloadShape(tool,payload)):baiduCatalogUnits(duration,tariff.hourly),evidence:VERSION.test(evidence||'')?evidence:'site-'+randomUUID()};
 }
 export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Date.now()}={}){
  if(!KIND[tool])throw TypeError('unknown tool');
@@ -176,11 +184,14 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   const fail=(status,error)=>out(status,{error});
   const unavailable=()=>fail(503,'这项云端功能暂无可核验费率，请先用本地功能。');
   const pending=()=>fail(503,'云端结果或额度状态暂未确认，请保留任务编号重试。');
-  const entered=now(),tariff=config(env,tool,entered),cfg=settings(env);
+  const site=req.query?.price===SITE_BASIS;
+  const basis=site?SITE_BASIS:'metered_at_verified_tariff';
+  const entered=now(),tariff=config(env,tool,entered,site),cfg=settings(env);
   const root=typeof env.BOWEN_PRECISE_BILLING_SECRET==='string'&&/^[A-Za-z0-9_-]{43}$/.test(env.BOWEN_PRECISE_BILLING_SECRET)
-   ?Buffer.from(env.BOWEN_PRECISE_BILLING_SECRET,'base64url'):null;
-  const enabled=env.BOWEN_PRECISE_TOOLS_ENABLED==='1'&&root?.length===32&&!!cfg;
-  if(req.method==='GET')return out(200,{available:!!(enabled&&tariff),billing:'precise',units_per_coin:UNIT,quote_mode:'metadata',metadata_only_quote:true,idempotent_replay:true,receipt_lookup:true});
+   ?Buffer.from(env.BOWEN_PRECISE_BILLING_SECRET,'base64url'):
+    site&&cfg?.serviceKey?createHmac('sha256',cfg.serviceKey).update('bowen/site-subtitle/root/v1').digest():null;
+  const enabled=env[site?'BOWEN_SITE_SUBTITLE_PRICING':'BOWEN_PRECISE_TOOLS_ENABLED']==='1'&&root?.length===32&&!!cfg;
+  if(req.method==='GET')return out(200,{available:!!(enabled&&tariff),billing:'precise',units_per_coin:UNIT,basis,quote_mode:'metadata',metadata_only_quote:true,idempotent_replay:true,receipt_lookup:true});
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return fail(405,'只支持提交任务。');}
   const operation=req.query?.op, rawId=req.headers['x-bowen-request'];
   if(operation==='status'?!cfg||root?.length!==32:!enabled)return unavailable();
@@ -190,6 +201,14 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   let actor;
   try{actor=await identify(cfg,token,net);}catch{return pending();}
   if(!actor)return fail(401,'请先登录。');
+  // When a canary list is provided, permit new fixed-price jobs only for those
+  // server-verified account IDs; malformed or empty configured lists fail closed.
+  // Status remains owner-scoped and can still reconcile existing signed jobs.
+  if(site&&operation!=='status'&&Object.hasOwn(env,'BOWEN_SUBTITLE_CANARY_USER_IDS')){
+   const ids=String(env.BOWEN_SUBTITLE_CANARY_USER_IDS).split(',').map(x=>x.trim().toLowerCase());
+   if(ids.length>12||!ids.every(id)||!ids.includes(actor.toLowerCase()))return unavailable();
+  }
+
   const qKey=keyFrom(root,'quote'), fKey=keyFrom(root,'fingerprint'), eKey=keyFrom(root,'replay');
   const boundRate=tariff?hash(qKey,JSON.stringify(priceFields(tool,tariff))):null;
   const aad=actor+':'+requestId+':'+tool;
@@ -200,13 +219,13 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
    const max=ceiling(tool,dims,tariff).toString();
    const expires=Math.min(entered+MAX_QUOTE_MS,tariff.end-SAFE_EXECUTION_MS);
    if(!us(max)||BigInt(max)>3_600_000_000_000_000n||expires<=now())return unavailable();
-   const quote_token=issue({v:1,actor,requestId,tool,dims,rate:tariff.id,boundRate,max,expires},qKey);
-   return out(200,{quote_token,max_quanta:max,units_per_coin:UNIT,expires_at:new Date(expires).toISOString(),rate_version:tariff.id,basis:'metered_at_verified_tariff'});
+   const quote_token=issue({v:1,basis,actor,requestId,tool,dims,rate:tariff.id,boundRate,max,expires},qKey);
+   return out(200,{quote_token,max_quanta:max,...(site?{estimate_quanta:max}:{}),units_per_coin:UNIT,expires_at:new Date(expires).toISOString(),rate_version:tariff.id,basis});
   }
   let quote;
   try{
    quote=open(req.headers['x-bowen-quote'],qKey);
-   if(quote.v!==1||quote.actor!==actor||quote.requestId!==requestId||quote.tool!==tool||
+   if(quote.v!==1||(quote.basis??'metered_at_verified_tariff')!==basis||quote.actor!==actor||quote.requestId!==requestId||quote.tool!==tool||
       !us(quote.max)||!VERSION.test(quote.rate)||!Number.isSafeInteger(quote.expires))throw Error();
   }catch{return fail(400,'请先获取同一任务的报价，再确认运行。');}
   const rpc=async(fn,p)=>{
@@ -225,7 +244,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
     if(!d||!Array.isArray(tool==='translate'?d.translations:d.cues))throw Error();
     const amount=job.balance_quanta;
     const balance=typeof amount==='string'&&/^(?:0|[1-9][0-9]{0,23})$/.test(amount)&&BigInt(amount)<=360000000000000000000000n?amount:null;
-    return out(200,{...d,charge_quanta:job.cost_quanta,balance_quanta:balance,units_per_coin:UNIT,basis:'metered_at_verified_tariff'});
+    return out(200,{...d,charge_quanta:job.cost_quanta,balance_quanta:balance,units_per_coin:UNIT,basis});
    }catch{return pending();}
   };
   if(operation==='status'){
@@ -235,7 +254,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
     const job=await rpc('bowen_status_precise_tool',{p_kind:KIND[tool]});
     if(job?.status==='paid'){
      if(typeof job.result_envelope==='string'&&job.result_envelope.length<=600000)return booked(job);
-     return out(200,{settlement_state:'paid_result_expired',charge_quanta:job.cost_quanta,balance_quanta:job.balance_quanta,units_per_coin:UNIT,basis:'metered_at_verified_tariff'});
+     return out(200,{settlement_state:'paid_result_expired',charge_quanta:job.cost_quanta,balance_quanta:job.balance_quanta,units_per_coin:UNIT,basis});
     }
     if(job?.status==='not_found')return out(200,{settlement_state:now()>=quote.expires+15*60_000?'not_launched':'not_found'});
     if(['in_progress','released'].includes(job?.status))return out(200,{settlement_state:job.status});
