@@ -27,7 +27,7 @@ function returnAfterLogin(){
   const q=new URLSearchParams();if(valid)q.set('thread',thread);else if(handle)q.set('peer',peer);if(p.get('app')==='1'&&/Android|Bowen/i.test(navigator.userAgent))q.set('app','1');
   location.assign('/direct-messages.html'+(q.size?'?'+q:''));return;
  }
- if(target==='friends'||target==='album'||target==='meeting-minutes')location.assign('/'+target+'.html');
+ if(target==='friends'||target==='album'||target==='meeting-minutes'||target==='video-subtitles')location.assign('/'+target+'.html');
 }
 let config=null;
 async function getAccountConfig(){

@@ -1,3 +1,4 @@
+import {walletCoins,walletStatus} from './wallet-balance.mjs?v=1';
 const $=id=>document.getElementById(id);
 const RATE=16000, MIN_BYTES=RATE*2, MAX_SECONDS=600, MAX_BYTES=35*1024*1024;
 const webPrice='site_fixed_v1', signed='X-Bowen-Quote', reqHeader='X-Bowen-Request';
@@ -12,7 +13,8 @@ function total(quanta,units){
  return whole.toString()+(rest?'.'+rest.toString().padStart(4,'0').replace(/0+$/,''):'');
 }
 function reportBalance(d){
- if(d?.balance_quanta!=null&&d.units_per_coin)say('current-balance','剩余 '+total(d.balance_quanta,d.units_per_coin)+' 潼币');
+ const value=walletCoins(d?.balance_quanta,d?.units_per_coin);
+ if(value!==null)say('current-balance','剩余 '+value);
 }
 async function session(){
  const r=await fetch('/api/cloud-session',{method:'PUT',cache:'no-store',signal:AbortSignal.timeout(12000),
@@ -22,7 +24,7 @@ async function session(){
   throw new Error(r.status===401?'请先登录，在登录页返回后再选录音。':'钱包暂时不可用，请重试。');
  }
  account=true;const data=await r.json(), a=Array.isArray(data)?data[0]:data;
- say('current-balance',Number.isSafeInteger(a?.balance_cents)?'余额约 '+total(a.balance_cents,100)+' 潼币':'钱包可用');
+ say('current-balance',walletStatus(a));
  render();
 }
 async function api(segment,op,body){
@@ -41,7 +43,7 @@ async function api(segment,op,body){
  if(!r.ok||!d){const e=new Error(d?.error||'暂时没有结果，请稍后重试。');e.status=r.status;throw e;}
  return d;
 }
-async function price(segment){return api(segment,'quote',{counts:[segment.size]});}
+async function price(segment){return api(segment,'quote',{counts:segment.counts??[segment.size]});}
 function confirm(cap,units,title,details){
  const d=$('payment');d.returnValue='cancel';say('payment-title',title);
  say('payment-text','本次最多扣除 '+total(cap,units)+' 潼币。');
@@ -57,6 +59,7 @@ function render(){
  $('quote-minutes').disabled=busy||!$('transcript').value.trim()||Boolean(minutesJob?.attempted&&!minutesJob.done);
  $('download-text').disabled=!$('transcript').value.trim();
  $('transcript').readOnly=transcribing;
+ $('minutes-requirements').readOnly=busy||Boolean(minutesJob?.attempted&&!minutesJob.done);
  $('continue-audio').hidden=!audioJob?.started||Boolean(audioJob?.complete);$('continue-audio').disabled=busy;
  $('recover-minutes').hidden=!minutesJob?.attempted||Boolean(minutesJob?.done);$('recover-minutes').disabled=busy;
 }
@@ -131,7 +134,7 @@ function receipts(job){
  if(!used.length)return '已确认扣除 0 潼币。';
  const latest=used.at(-1).receipt;
  const amount=used.reduce((a,s)=>a+BigInt(s.receipt.charge_quanta),0n);
- return '已确认扣除 '+total(amount,latest.units_per_coin)+' 潼币。'+(latest.balance_quanta==null?'':' 剩余 '+total(latest.balance_quanta,latest.units_per_coin)+' 潼币。');
+ return '已确认扣除 '+total(amount,latest.units_per_coin)+' 潼币。'+(walletCoins(latest.balance_quanta,latest.units_per_coin)===null?'':' 剩余 '+walletCoins(latest.balance_quanta,latest.units_per_coin)+'。');
 }
 async function settle(segment){
  if(segment.receipt)return segment.receipt;
@@ -224,18 +227,24 @@ async function minutesResult(job){
  try{
   const d=await settle(job);job.done=true;job.data=null;renderMinutes(d.minutes);
   say('minutes-status','纪要已生成，实扣 '+total(d.charge_quanta,d.units_per_coin)+' 潼币。'+
-    (d.balance_quanta==null?'':' 剩余 '+total(d.balance_quanta,d.units_per_coin)+' 潼币。'));
+    (walletCoins(d.balance_quanta,d.units_per_coin)===null?'':' 剩余 '+walletCoins(d.balance_quanta,d.units_per_coin)+'。'));
  }catch(e){
   if(e.status===402||e.status===401||e.status===429||/已结束且未扣币|已结算，但原结果/.test(e.message))job.done=true;
   throw e;
  }
 }
 $('quote-minutes').onclick=()=>wrapped('minutes-status',async()=>{
- const text=$('transcript').value.trim();if(!text||text.length>12000)throw new Error('请输入不超过 12000 字的逐字稿。');
+ const text=$('transcript').value.trim(),requirements=$('minutes-requirements').value.trim();
+ if(!text||text.length>12000)throw new Error('请输入不超过 12000 字的逐字稿。');
+ if(requirements.length>600)throw new Error('编写要求最多 600 字。');
  await session();
- const job={kind:'minutes',size:text.length,id:crypto.randomUUID(),data:{transcript:text}};job.quote=await price(job);
- if(!await confirm(job.quote.max_quanta,job.quote.units_per_coin,'确认生成会议纪要','只把当前逐字稿发给 DeepSeek，不上传录音；成功生成后才扣币。')){
-  say('minutes-status','已取消，未上传逐字稿，未扣潼币。');return;
+ const job={kind:'minutes',counts:requirements?[text.length,requirements.length]:[text.length],id:crypto.randomUUID(),
+  data:requirements?{transcript:text,requirements}:{transcript:text}};
+ job.quote=await price(job);
+ const note=requirements?'报价已包含逐字稿和编写要求。确认后会把两者发给 DeepSeek，不发送录音；成功生成才扣币。':
+  '只把当前逐字稿发给 DeepSeek，不发送录音；未填编写要求，将按默认格式整理。成功生成才扣币。';
+ if(!await confirm(job.quote.max_quanta,job.quote.units_per_coin,'确认生成会议纪要',note)){
+  say('minutes-status','已取消，未上传逐字稿或编写要求，未扣潼币。');return;
  }
  minutesJob=job;await minutesResult(job);
 });
@@ -252,6 +261,9 @@ $('copy-result').onclick=async()=>{
  catch{say('download-status','无法访问剪贴板，请下载文件。');}
 };
 $('transcript').addEventListener('input',render);
+$('minutes-requirements').addEventListener('input',e=>{
+ say('requirements-count',e.target.value.length+' / 600');
+});
 $('result-edit').addEventListener('input',paintResult);
 window.addEventListener('beforeunload',e=>{
  if((audioJob?.started&&!audioJob.complete)||(minutesJob?.attempted&&!minutesJob.done)||$('result-edit').value){

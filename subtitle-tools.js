@@ -1,8 +1,31 @@
 import {asrCents,displayCoins} from './credit-prices.mjs';
+import {walletStatus} from './wallet-balance.mjs?v=1';
 import {quoteTranslation} from './subtitle-cloud-translate.js?v=2';
 import {expectsNativeSubtitleASR,nativeSubtitleTranscribe} from './subtitle-native-asr.js?v=1';
 import {renderWithSubtitles} from './subtitle-render.js?v=1';
 const $=id=>document.getElementById(id);
+const walletCard=$('subtitle-wallet');
+const canReadWallet=walletCard&&!expectsNativeSubtitleASR&&['http:','https:'].includes(location.protocol);
+let walletRefresh=0;
+async function refreshWallet(){
+ if(!canReadWallet)return;
+ walletCard.hidden=false;
+ const status=$('subtitle-wallet-status'), run=++walletRefresh;
+ try{
+  const r=await fetch('/api/cloud-session',{method:'PUT',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000),
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'bowen_account',args:{}})});
+  if(run!==walletRefresh)return;
+  if(r.status===401){
+   const a=document.createElement('a');a.href='/account.html?return=video-subtitles';a.textContent='登录后查看余额';
+   status.replaceChildren(a);return;
+  }
+  if(!r.ok)throw Error();
+  const data=await r.json(), a=Array.isArray(data)?data[0]:data;
+  if(run!==walletRefresh)return;
+  status.textContent=walletStatus(a);
+ }catch{if(run===walletRefresh)status.textContent='暂时无法读取余额';}
+}
+
 const video=$('video'), ASR_RATE=16000, MAX_DURATION=3600, CLOUD_CHUNK=100*ASR_RATE, PAGE=40;
 if(expectsNativeSubtitleASR){
  $('local-model-label').textContent='免费模型';
@@ -180,7 +203,7 @@ async function transcribe(localOnly=false){
   const items=cleaned(cues);if(!items.length)throw new Error('没有识别到普通话，可以检查视频音轨或导入 SRT。');
   state.cues=items;state.page=0;rows();say(`生成了 ${items.length} 条中文字幕，请预览校对。`);
  }catch(e){say(controller.signal.aborted?'已取消，已有字幕未改变。': e.message||'识别失败。')}
- finally{if(state.job===controller)state.job=null;$('progress').hidden=true;refresh()}
+ finally{if(state.job===controller)state.job=null;$('progress').hidden=true;refresh();if(m==='baidu')void refreshWallet()}
 }
 function askTranslation(pending,target){
  return new Promise(resolve=>{
@@ -205,7 +228,7 @@ async function translate(){
   }});
   if(!controller.signal.aborted)say('已补齐 '+count+' 条'+LANGUAGE_LABELS[target]+'译文。',true);
  }catch(e){say(controller.signal.aborted?'已取消，翻好的译文仍在。':(e.message||'云端翻译未完成。')+' 也可手填或导入译文 SRT。',true)}
- finally{state.job=null;refresh()}
+ finally{state.job=null;refresh();void refreshWallet()}
 }
 $('target-language').onchange=()=>{
  const next=language();
@@ -275,6 +298,7 @@ $('export-video').onclick=async()=>{
 };
 $('cancel-export').onclick=()=>state.render?.abort();
 rows();renderOverlay();
+if(canReadWallet){void refreshWallet();window.addEventListener('focus',refreshWallet);}
 if(localAssist)say(assistHint);
 if(mode()==='baidu')cloudReady();
 $('mode').addEventListener('change',()=>{if(mode()==='baidu')cloudReady()});

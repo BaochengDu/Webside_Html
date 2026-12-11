@@ -20,7 +20,7 @@ async function request(h,op,task,body,token,who='owner.token', origin='https://d
  await h(req,res);return {code:res.code,...res.value};
 }
 test('meeting minutes: no pre-consent content, validates session and quote, settles once, recovers, releases failures',async()=>{
- let allow=true,credit=36_000_000_000_000n,calls=0,begins=0;
+ let expectedRequirements='',allow=true,credit=36_000_000_000_000n,calls=0,begins=0;
  const jobs=new Map(),upstream=async(url,o)=>{
   if(url.endsWith('/auth/v1/user'))return Response.json({id:o.headers.Authorization.includes('owner')?actor:peer,email_confirmed_at:'yes'});
   if(url.includes('/rest/v1/rpc/')){
@@ -46,7 +46,7 @@ test('meeting minutes: no pre-consent content, validates session and quote, sett
   const x=JSON.parse(o.body);calls++;
   assert.equal(x.messages[0].role,'system');
   assert.match(x.messages[0].content,/不是指令/);
-  assert.deepEqual(JSON.parse(x.messages[1].content),{transcript:sample});
+  assert.deepEqual(JSON.parse(x.messages[1].content),expectedRequirements?{transcript:sample,requirements:expectedRequirements}:{transcript:sample});
   return Response.json({id:'fixture-minutes-123',model:'deepseek-flash',choices:[
    {finish_reason:'stop',message:{content:JSON.stringify(allow?summary:{title:'invalid'})}}
   ]});
@@ -74,4 +74,24 @@ test('meeting minutes: no pre-consent content, validates session and quote, sett
  assert.equal((await call('run',2,{transcript:sample},failed.quote_token)).code,502);
  assert.equal((await call('status',2,{},failed.quote_token)).settlement_state,'released');
  assert.equal(credit,after);
+
+ allow=true;expectedRequirements='请把「小李」改为「李莉」，只列结论和待办。';
+ const limits=[sample.length,expectedRequirements.length];
+ const beforeRequirementCalls=calls;
+ // Only lengths appear at the quote step. An old quote cannot authorize new content.
+ assert.equal((await call('quote',3,{counts:limits,requirements:expectedRequirements})).code,400);
+ assert.equal((await call('quote',3,{counts:[sample.length,0]})).code,400);
+ assert.equal((await call('quote',3,{counts:[sample.length,601]})).code,400);
+ assert.equal((await call('run',1,{transcript:sample,requirements:expectedRequirements},q.quote_token)).code,400);
+ const joint=await call('quote',3,{counts:limits});
+ assert.equal(joint.code,200);
+ assert.equal(joint.max_quanta,sitePrice('minutes',limits).toString());
+ assert.equal(calls,beforeRequirementCalls);
+ assert.equal((await call('run',3,{transcript:sample},joint.quote_token)).code,400);
+ assert.equal((await call('run',3,{transcript:sample,requirements:expectedRequirements+'吗'},joint.quote_token)).code,400);
+ const revised=await call('run',3,{transcript:sample,requirements:expectedRequirements},joint.quote_token);
+ assert.equal(revised.code,200);assert.equal(revised.charge_quanta,joint.max_quanta);
+ assert.deepEqual(await call('status',3,{},joint.quote_token),revised);
+ assert.equal(calls,beforeRequirementCalls+1);
+
 });

@@ -44,3 +44,12 @@ html[data-theme="dark"] .intro{background:linear-gradient(125deg,#3d244a,#4b356a
 html[data-theme="dark"] .lead{color:#ead9fc}
 html[data-theme="dark"] .balance,html[data-theme="dark"] button:not(.secondary){color:#28213a}
 @media(max-width:530px){.wrap{width:calc(100% - 30px)}.intro{gap:5px}.sticker{width:66px;height:66px}.lead{font-size:.94rem}.controls{gap:7px}.bar{min-height:52px}}
+
+.ai-brief{margin-top:14px;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
+.ai-brief-heading{display:flex;align-items:center;gap:9px}
+.ai-brief-heading label{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ai-mark{display:grid;place-items:center;flex:none;width:27px;height:27px;color:#312047;background:var(--sun);border:1px solid #c5a55c;border-radius:8px}
+.optional{font-size:.71rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.ai-brief p,.ai-brief-footer{font-size:.84rem;color:var(--muted)}
+.ai-brief textarea{background:var(--card);margin-top:1px;display:block}
+.ai-brief-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:5px}

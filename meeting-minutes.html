@@ -8,8 +8,8 @@
 <link rel="icon" href="/image/brand/bowen.svg" type="image/svg+xml">
 <script src="/site-theme.js?v=1"></script>
 <link rel="stylesheet" href="/site-theme.css?v=1">
-<link rel="stylesheet" href="/meeting-minutes.css?v=1">
-<script type="module" src="/meeting-minutes.js?v=1"></script>
+<link rel="stylesheet" href="/meeting-minutes.css?v=2">
+<script type="module" src="/meeting-minutes.js?v=2"></script>
 </head>
 <body data-bowen-page="meeting-minutes">
 <header><div class="wrap bar">
@@ -29,15 +29,21 @@
   <label class="picker"><strong>选择音频文件</strong><span>先在本机读入音频，再获取报价</span>
   <input type="file" id="choose" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.webm"></label>
   <p id="file-info" class="muted">尚未选择录音</p>
-  <p class="privacy">只上传你有权处理的录音。确认转写后，音频将提交百度云识别；确认整理后，只将转写文字发送给 DeepSeek。本站不保存原始音频，不创建公开链接。请不要上传涉密录音。</p>
+  <p class="privacy">只上传你有权处理的录音。确认转写后，音频将提交百度云识别；确认整理后，只将逐字稿和你填写的编写要求发送给 DeepSeek。本站不保存原始音频，不创建公开链接。请不要上传涉密录音。</p>
   <div class="controls"><button id="quote-audio" disabled>获取转写报价</button><button id="continue-audio" hidden>继续未完成的段落</button></div>
   <p id="audio-status" class="info" role="status"></p>
  </section>
  <section class="card" id="text-step" aria-labelledby="text-title">
   <h2 id="text-title"><span>02</span> 核对逐字稿</h2>
-  <p>可改人名、专有名词和数字。也可以直接粘贴现成逐字稿，只支付整理费用。</p>
+  <p>先把听错的人名、专有名词和数字改对。也可以直接粘贴现成逐字稿，只支付整理费用。</p>
   <label for="transcript" class="sr-only">可编辑的逐字稿</label>
   <textarea id="transcript" rows="9" maxlength="12000" placeholder="转写文字会显示在这里，也可以直接粘贴…"></textarea>
+  <div class="ai-brief">
+   <div class="ai-brief-heading"><span class="ai-mark" aria-hidden="true">✦</span><label for="minutes-requirements"><strong>给 AI 的编写要求</strong><span class="optional">选填</span></label></div>
+   <p id="requirements-hint">可以补充更正、说明给谁看，或指定重点和篇幅。不填就按标准格式整理。</p>
+   <textarea id="minutes-requirements" rows="3" maxlength="600" aria-describedby="requirements-hint requirements-count" placeholder="例如：把「王力」更正为「王莉」；发给项目组；重点写决议和待办，控制在 300 字内。"></textarea>
+   <div class="ai-brief-footer"><span>和逐字稿一起报价，不单独扣费</span><span id="requirements-count">0 / 600</span></div>
+  </div>
   <div class="controls"><button id="quote-minutes" disabled>获取纪要报价</button><button id="recover-minutes" hidden>查询或重试原任务</button><button class="secondary" id="download-text" disabled>下载逐字稿</button></div>
   <p id="minutes-status" class="info" role="status"></p>
  </section>

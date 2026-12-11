@@ -14,8 +14,8 @@ const textCharacter=360000000n; // 0.01 coins per 1,000 submitted UTF-16 units
 function exactSitePrice(tool,dims){
  if(tool==='baidu'&&Number.isSafeInteger(dims?.[0])&&dims[0]>0)
   return BigInt(dims[0])*audioByte;
- if(tool==='minutes'&&Number.isSafeInteger(dims?.[0])&&dims[0]>0)
-  return BigInt(dims[0])*textCharacter;
+ if(tool==='minutes'&&Array.isArray(dims)&&[1,2].includes(dims.length)&&dims.every(n=>Number.isSafeInteger(n)&&n>0))
+  return BigInt(dims.reduce((a,b)=>a+b,0))*textCharacter;
  if(tool==='translate'&&Array.isArray(dims?.[1])&&dims[1].length&&dims[1].every(n=>Number.isSafeInteger(n)&&n>0))
   return BigInt(dims[1].reduce((a,b)=>a+b,0))*textCharacter;
  throw new TypeError('invalid billing dimensions');
