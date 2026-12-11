@@ -1,0 +1,48 @@
+name: Windows release signing custody
+on:
+  workflow_dispatch:
+    inputs:
+      proof_nonce:
+        description: A random 64-digit hexadecimal nonce used only to verify recovery
+        type: string
+        required: true
+      public_fingerprint:
+        description: Expected SHA-256 fingerprint of the RSA public key in SPKI DER form
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: tongchat-windows-release-signing-v3
+  cancel-in-progress: false
+jobs:
+  recover-key:
+    if: github.repository == 'BaochengDu/Webside_Html' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: windows-signing
+    steps:
+      - name: Recover and check the pinned signing key without exporting it
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.TONGCHAT_WINDOWS_UPDATE_RSA_V3 }}
+          NONCE: ${{ inputs.proof_nonce }}
+          EXPECTED: ${{ inputs.public_fingerprint }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ $NONCE =~ ^[0-9a-f]{64}$ && $EXPECTED =~ ^[0-9a-f]{64}$ ]] || exit 2
+          test -n "$SIGNING_KEY" || { echo "No signing key configured" >&2; exit 1; }
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$work/key.pem"
+          unset SIGNING_KEY
+          openssl pkey -in "$work/key.pem" -check -noout >/dev/null
+          openssl pkey -in "$work/key.pem" -pubout -out "$work/public.pem"
+          actual=$(openssl pkey -pubin -in "$work/public.pem" -outform DER | sha256sum | cut -d ' ' -f1)
+          test "$actual" = "$EXPECTED" || { echo "Public fingerprint does not match; not signing" >&2; exit 1; }
+          printf 'TongChat Windows v3 custody proof: %s\n' "$NONCE" > "$work/challenge"
+          openssl dgst -sha256 -sign "$work/key.pem" -out "$work/signature" "$work/challenge"
+          openssl dgst -sha256 -verify "$work/public.pem" -signature "$work/signature" "$work/challenge"
+          echo "Public fingerprint: $actual"
+          echo "Public proof: $(openssl base64 -A -in "$work/signature")"
