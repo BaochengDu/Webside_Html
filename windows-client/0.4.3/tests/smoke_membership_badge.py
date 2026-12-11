@@ -1,0 +1,82 @@
+"""Actual own-profile Qt entry point with deferred server fixtures."""
+from datetime import datetime,timedelta,timezone
+from threading import Event
+import sys
+import unittest
+from unittest.mock import patch
+
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QLabel
+from main import App
+from smoke_account_ai import API, spin
+
+class MemberAPI(API):
+    def __init__(self,initial):
+        super().__init__();self.members=initial
+        self.member_gate=Event();self.count_gate.set()
+    def rpc(self,action,**args):
+        if action=='membership_status':
+            assert not args,'Membership RPC must query only the authenticated caller.'
+            self.requests.append(('membership',action,args))
+            data=self.members
+            if not self.member_gate.wait(3):raise AssertionError('test gate')
+            return data
+        return super().rpc(action,**args)
+
+class OwnProfileBadge(unittest.TestCase):
+    def setUp(self):
+        self.qt_exceptions=[]
+        hook=patch.object(sys,'excepthook',lambda *error:self.qt_exceptions.append(error))
+        hook.start();self.addCleanup(hook.stop)
+        self.api=MemberAPI({'member':True,'permanent_member':True})
+        self.app=App(self.api,autoplay=False)
+        self.app.timer.stop();self.app.fast_chat_timer.stop()
+        self.app.owner={'username':'owner','nickname':'Own profile','member':True,'permanent_member':True}
+        self.app.avatar=lambda *_:None
+        self.app.show()
+    def tearDown(self):
+        self.api.member_gate.set()
+        spin(lambda:not self.app.jobs and not self.app.pool.activeThreadCount())
+        self.app.hide();self.app.deleteLater();QTest.qWait(10)
+        self.assertEqual(self.qt_exceptions,[])
+    def visible_badges(self):
+        return [w.text() for w in self.app.findChildren(QLabel) if w.isVisible() and w.objectName()=='MembershipBadge']
+
+    def test_own_profile_renders_foreground_membership_after_server(self):
+        self.app.my_page()
+        spin(lambda:any(x[0]=='membership' for x in self.api.requests))
+        self.assertEqual(self.visible_badges(),[])
+        self.api.member_gate.set()
+        spin(lambda:self.visible_badges()==['会员 · 永久'])
+        self.assertTrue('QLabel#MembershipBadge' in self.app.styleSheet())
+
+    def test_finite_membership_and_signed_in_nonmember(self):
+        expires=datetime.now(timezone.utc)+timedelta(days=19)
+        self.api.members={'member':True,'permanent_member':False,'expires_at':expires.isoformat()}
+        self.api.member_gate.set()
+        self.app.my_page()
+        spin(lambda:self.visible_badges()==['会员 · '+expires.astimezone().date().isoformat()+' 到期'])
+        self.api.members={'member':False,'permanent_member':True}
+        self.app.my_page()
+        spin(lambda:not self.app.jobs)
+        self.assertEqual(self.visible_badges(),[])
+
+    def test_other_profile_never_queries_or_renders_membership(self):
+        self.api.member_gate.set()
+        self.app.open_profile('alice')
+        spin(lambda:not self.app.jobs)
+        self.assertFalse(any(x[0]=='membership' for x in self.api.requests))
+        self.assertEqual(self.visible_badges(),[])
+
+    def test_account_change_drops_previous_membership_result(self):
+        self.app.my_page()
+        spin(lambda:any(x[0]=='membership' for x in self.api.requests))
+        self.app.reset()
+        self.app.owner={'username':'tester','nickname':'Different user'}
+        self.api.members={'member':False}
+        self.app.my_page()
+        self.api.member_gate.set()
+        spin(lambda:not self.app.jobs)
+        self.assertEqual(self.visible_badges(),[])
+
+if __name__=='__main__':unittest.main()
