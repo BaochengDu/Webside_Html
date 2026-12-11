@@ -195,14 +195,75 @@ function panel(id){
 }
 for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{if(busy)return;note('');if(b.dataset.panel==='login-card')showLogin();else panel(b.dataset.panel);};
 function passwordLengthValid(p){return new TextEncoder().encode(p).length<=64;}
-$('signup').onsubmit=e=>{e.preventDefault();task(async()=>{
-  const form=$('signup'),email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value;
+const signupPicture=$('signup-captcha-dialog'), pictureForm=$('signup-picture-form');
+const pictureCode=$('signup-picture-code'), pictureMessage=$('signup-picture-status');
+let pictureId=null, pictureBusy=false;
+function pictureButtons() {
+  $('signup-picture-ok').disabled=pictureBusy||!pictureId;
+  $('signup-picture-reload').disabled=pictureBusy;
+}
+async function pictureRequest(body) {
+  const r=await fetch('/api/signup-captcha',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j){const e=new Error(j?.error||'暂时无法载入图形验证。');e.http=r.status;throw e;}
+  return j;
+}
+async function reloadPicture(focus=true) {
+  pictureBusy=true;pictureId=null;pictureButtons();
+  pictureCode.value=''; $('signup-picture-fields').hidden=true;$('signup-picture').removeAttribute('src');
+  pictureMessage.textContent='正在加载图片…';
+  try {
+    const data=await pictureRequest({action:'challenge'});
+    if(!signupPicture.open)return;
+    if(typeof data.id!=='string'||!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/]+=*$/.test(data.image||''))throw new Error('图片暂时无法显示。');
+    $('signup-picture').src=data.image; $('signup-picture-fields').hidden=false;pictureId=data.id;
+    pictureMessage.textContent='';
+    if(focus)pictureCode.focus();
+  }catch(e){pictureMessage.textContent=e.message||'图片暂时无法显示，请点「换一张」。';}
+  finally{pictureBusy=false;pictureButtons();}
+}
+async function sendSignup(form,ticket) {
+  const email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value;
   const username=form.elements.username.value.trim(),nickname=form.elements.nickname.value.trim();
-  if(!nickname){note('请填写昵称。');return;}
-  if(!passwordLengthValid(password)){note('密码过长，请使用 12 至 64 个英文字母、数字或符号。');return;}
-  try{await request('/auth/v1/signup',{method:'POST',body:{email,password}});}finally{form.elements.password.value='';}
+  try{await request('/auth/v1/signup',{method:'POST',body:{email,password,...(ticket?{data:{bowen_signup_ticket:ticket}}:{})}});}
+  finally{form.elements.password.value='';}
   pending={email,type:'email',username,nickname,requestedAt:Date.now()};prepareVerify();
-},'未能发送验证码。请确认是有效邮箱，或稍后重试。');};
+}
+$('signup').onsubmit=e=>{
+  e.preventDefault(); if(busy||pictureBusy||signupPicture.open)return;
+  const form=e.currentTarget;
+  if(!form.elements.nickname.value.trim()){note('请填写昵称。');return;}
+  if(!passwordLengthValid(form.elements.password.value)){note('密码过长，请使用 12 至 64 个英文字母、数字或符号。');return;}
+  task(async()=>{
+    const cfg=await getAccountConfig();
+    if(cfg.signupImageCaptcha!==true){await sendSignup(form);return;}
+    signupPicture.showModal(); await reloadPicture();
+  },'暂时无法继续注册，请稍后重试。');
+};
+$('signup-picture-reload').onclick=()=>{if(!pictureBusy)reloadPicture();};
+$('signup-picture-cancel').onclick=()=>{if(!busy&&!pictureBusy)signupPicture.close();};
+signupPicture.addEventListener('cancel',e=>{if(busy||pictureBusy)e.preventDefault();});
+signupPicture.addEventListener('close',()=>{pictureId=null;pictureCode.value='';$('signup-picture-fields').hidden=true;pictureButtons();});
+pictureForm.onsubmit=async e=>{
+  e.preventDefault();
+  if(busy||pictureBusy||!pictureId)return;
+  const form=$('signup'),code=pictureCode.value,id=pictureId;
+  if(!/^[0-9]{6}$/.test(code))return;
+  pictureBusy=true;pictureButtons();pictureMessage.textContent='正在验证…';
+  let ticket;
+  try {
+    ticket=(await pictureRequest({action:'verify',id,code})).ticket;
+    if(typeof ticket!=='string'||!/^[a-f0-9]{64}$/.test(ticket))throw new Error('图形验证未完成，请重试。');
+  }catch(e){
+    const message=e.message||'图形验证未完成，请重试。';
+    await reloadPicture();
+    if(pictureId)pictureMessage.textContent=message;
+    return;
+  }
+  signupPicture.close();pictureBusy=false;
+  task(()=>sendSignup(form,ticket),'未能发送邮箱验证码。请确认邮箱有效，或稍后重试。');
+};
 $('recover').onsubmit=e=>{e.preventDefault();task(async()=>{
   const email=$('recover').elements.email.value.trim().toLowerCase();
   await request('/auth/v1/recover',{method:'POST',body:{email}});

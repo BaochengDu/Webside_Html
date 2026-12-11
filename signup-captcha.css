@@ -1,0 +1,7 @@
+#signup-captcha-dialog{width:min(25rem,calc(100% - 2rem));border:1px solid var(--line,#b19cc7);border-radius:1rem;padding:1.25rem;background:Canvas;color:CanvasText;color-scheme:inherit}
+#signup-captcha-dialog::backdrop{background:#231337aa}
+#signup-captcha-dialog h2{margin:0 0 .55rem}
+#signup-captcha-dialog img{max-width:100%;width:218px;height:60px;object-fit:contain;display:block;margin:.45rem auto}
+#signup-picture-fields[hidden]{display:none}
+#signup-picture-status{min-height:1.4em;margin:.3rem 0}
+#signup-captcha-dialog .signup-picture-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.65rem}
