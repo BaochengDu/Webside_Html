@@ -1,3 +1,4 @@
+import publicVoice from './_private/avatar-public-voice.mjs';
 import ownerVoice from './_private/owner-voice.mjs';
 import avatarChat from './_private/avatar-context.mjs';
 import {beforeWebSession} from './_private/web-session.mjs';
@@ -69,6 +70,7 @@ const profile=createSocialProfile();
 export default async function social(req,res){
  const path=String(req.url||'').split('?')[0];
  const mode=req.query?.__social_route;
+ if(path==='/api/avatar-voice'||mode==='public_voice')return publicVoice(req,res);
  if(path==='/api/bowen-voice-test'||mode==='owner_voice')return ownerVoice(req,res);
  if(path==='/api/deepseek-avatar'||mode==='avatar_chat')return avatarChat(req,res);
  if(path==='/api/direct-messages'||path==='/api/user-avatar'||mode==='dm'||mode==='avatar'||req.query?.network==='1'){

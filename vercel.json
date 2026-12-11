@@ -11,6 +11,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/avatar-voice",
+      "destination": "/api/social-profile?__social_route=public_voice"
+    },
+    {
       "source": "/api/bowen-voice-test",
       "destination": "/api/social-profile?__social_route=owner_voice"
     },
