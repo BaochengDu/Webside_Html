@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="上传普通话录音，转写并整理会议要点、决议和行动项。">
+<title>转写会议纪要 · Bowen</title>
+<script src="/site-theme.js?v=1"></script>
+<link rel="stylesheet" href="/site-theme.css?v=1">
+<link rel="stylesheet" href="/meeting-minutes.css?v=2">
+<script src="/meeting-bridge.js"></script>
+<script type="module" src="/meeting-minutes.js?v=2"></script>
+</head>
+<body data-bowen-page="meeting-minutes">
+<header><div class="wrap bar">
+</div></header>
+<main class="wrap">
+ <section class="intro" aria-labelledby="title">
+  <div><p class="eyebrow">BOWEN / MEETING NOTES</p><h1 id="title">转写<span>会议纪要</span></h1>
+   <p class="lead">把录音变成一份能用的纪要。先核对逐字稿，再整理讨论要点、决议和待办。</p></div>
+  <svg class="sticker" viewBox="0 0 112 112" width="112" height="112" fill="none" aria-hidden="true"><rect x="25" y="16" width="64" height="80" rx="12" fill="#fffdfa" stroke="#231a36" stroke-width="2.4"/><rect x="41" y="11" width="32" height="15" rx="6" fill="#d9c3ff" stroke="#231a36" stroke-width="2.4"/><path d="M37 41h3l3 4 7-9m-13 24h3l3 4 7-9m-13 24h3l3 4 7-9M58 43h17M58 62h17M58 81h17" stroke="#5733c6" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 29c1-8 5-11 11-12-6-1-10-5-11-12-1 7-5 11-11 12 7 1 10 5 11 12Z" fill="#ffce68" stroke="#231a36" stroke-width="1.5"/></svg>
+ </section>
+ <div class="balance"><span>★ 使用潼币支付</span><span id="current-balance" aria-live="polite">检查登录状态…</span></div>
+ <section class="card" aria-labelledby="audio-title">
+  <h2 id="audio-title"><span>01</span> 选择录音</h2>
+  <p>普通话为主。支持浏览器可播放的 MP3、M4A、WAV、AAC 等音频。单份最多 10 分钟、35 MB；长录音请分段。</p>
+  <label class="picker"><strong>选择音频文件</strong><span>先在本机读入音频，再获取报价</span>
+  <input type="file" id="choose" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.webm"></label>
+  <p id="file-info" class="muted">尚未选择录音</p>
+  <p class="privacy">只上传你有权处理的录音。确认转写后，音频将提交百度云识别；确认整理后，只将逐字稿和你填写的编写要求发送给 DeepSeek。本站不保存原始音频，不创建公开链接。请不要上传涉密录音。</p>
+  <div class="controls"><button id="quote-audio" disabled>获取转写报价</button><button id="continue-audio" hidden>继续未完成的段落</button></div>
+  <p id="audio-status" class="info" role="status"></p>
+ </section>
+ <section class="card" id="text-step" aria-labelledby="text-title">
+  <h2 id="text-title"><span>02</span> 核对逐字稿</h2>
+  <p>先把听错的人名、专有名词和数字改对。也可以直接粘贴现成逐字稿，只支付整理费用。</p>
+  <label for="transcript" class="sr-only">可编辑的逐字稿</label>
+  <textarea id="transcript" rows="9" maxlength="12000" placeholder="转写文字会显示在这里，也可以直接粘贴…"></textarea>
+  <div class="ai-brief">
+   <div class="ai-brief-heading"><span class="ai-mark" aria-hidden="true">✦</span><label for="minutes-requirements"><strong>给 AI 的编写要求</strong><span class="optional">选填</span></label></div>
+   <p id="requirements-hint">可以补充更正、说明给谁看，或指定重点和篇幅。不填就按标准格式整理。</p>
+   <textarea id="minutes-requirements" rows="3" maxlength="600" aria-describedby="requirements-hint requirements-count" placeholder="例如：把「王力」更正为「王莉」；发给项目组；重点写决议和待办，控制在 300 字内。"></textarea>
+   <div class="ai-brief-footer"><span>和逐字稿一起报价，不单独扣费</span><span id="requirements-count">0 / 600</span></div>
+  </div>
+  <div class="controls"><button id="quote-minutes" disabled>获取纪要报价</button><button id="recover-minutes" hidden>查询或重试原任务</button><button class="secondary" id="download-text" disabled>下载逐字稿</button></div>
+  <p id="minutes-status" class="info" role="status"></p>
+ </section>
+ <section class="card" id="result-step" aria-labelledby="result-title" hidden>
+  <h2 id="result-title"><span>03</span> 查看和下载纪要</h2>
+  <p>纪要由 AI 整理。发给其他人之前，建议核对决议、负责人、期限。</p>
+  <div id="result-preview" class="result" aria-label="纪要预览"></div>
+  <details><summary>编辑纪要</summary><label for="result-edit" class="sr-only">可编辑的会议纪要</label><textarea id="result-edit" rows="14" maxlength="18000"></textarea></details>
+  <div class="controls"><button id="download-md">下载 Markdown</button><button id="download-txt" class="secondary">下载 TXT</button><button id="copy-result" class="secondary">复制纪要</button></div>
+  <p id="download-status" class="info" role="status"></p>
+ </section>
+</main>
+<dialog id="payment" aria-labelledby="payment-title"><form method="dialog">
+ <h2 id="payment-title">确认使用潼币</h2>
+ <p id="payment-text"></p><p id="payment-extra" class="muted"></p>
+ <div class="controls"><button value="cancel" class="secondary" autofocus>取消</button><button value="pay">确认并开始</button></div>
+</form></dialog>
+</body>
+</html>
+
