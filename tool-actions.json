@@ -13,6 +13,7 @@
    {"id":"photo-compress","label":"选择图片并压缩","terms":["压缩","变小","减小","缩小","体积","大小","kb"],"query":{"assist":"compress"},"params":"image-compression","hint":"选择图片后在本机生成压缩版本，原文件不动。"},
    {"id":"photo-format","label":"选择图片并转格式","terms":["转格式","转成","转为","改成jpg","改成png","改成webp"],"query":{"assist":"format"},"params":"image-format","hint":"选好图片后转成所需格式。JPG 底色不保留透明。"},
    {"id":"photo-resize","label":"选择图片并改尺寸","terms":["改尺寸","宽度","高度","像素","分辨率"],"query":{"assist":"resize"},"params":"image-resize","hint":"选好图片后按给定尺寸等比缩小，不拉伸、不放大。"}]},
+ {"id":"meeting","title":"转写会议纪要","path":"/meeting-minutes.html","aliases":["会议纪要","会议录音","逐字稿","纪要","会议记录"],"actions":[]},
  {"id":"video","title":"视频字幕","path":"/video-subtitles.html","aliases":["字幕","视频","普通话转写","双语","srt","ass","音频转写","语音转字幕"],"actions":[
    {"id":"video-asr","label":"选择视频并本地转写","terms":["转写","字幕","识别","视频","普通话"],"query":{"assist":"local-subtitles"},"hint":"选择视频后使用本地普通话模型。翻译、百度云端及导出仍由你决定。"}]},
  {"id":"game","title":"小游戏试玩","path":"/games.html","aliases":["小游戏","游戏试玩","雷霆战机","战机"],"actions":[

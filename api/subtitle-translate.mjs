@@ -68,8 +68,9 @@ export function createTranslator({env=process.env,upstream=fetch}={}){
 }
 const precise=createPreciseSubtitle('translate');
 const legacy=createTranslator();
+const minutes=createPreciseSubtitle('minutes');
 export default function route(req,res){
- if(req.query?.billing==='precise')return precise(req,res);
+ if(req.query?.billing==='precise')return req.query?.tool==='minutes'?minutes(req,res):precise(req,res);
  if(process.env.BOWEN_PRECISE_CUTOVER==='1'){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method==='GET')return res.status(200).json({available:false,requires_quote:true});
