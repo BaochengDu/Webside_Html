@@ -1,7 +1,7 @@
 {
-  "version": "0.4.0",
-  "installerRevision": 2,
-  "url": "https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v0.4.0/TongChat-Setup-x64-0.4.0-r2.exe",
-  "sha256": "fcff56671bb48959ad81f170e7a6223a3ff6bf1310b1552bac66bdd5de0542bd",
-  "sizeBytes": 143283493
+  "version": "0.4.1",
+  "installerRevision": 1,
+  "url": "https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v0.4.1/TongChat-Setup-x64-0.4.1.exe",
+  "sha256": "d9a1c62c8ce02fb191a522ec4d00be7aecc06f09ec4ebcbc4b6afb92509cd46a",
+  "sizeBytes": 143271275
 }
