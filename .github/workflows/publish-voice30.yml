@@ -1,0 +1,53 @@
+name: Publish verified TongChat voice builds
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-inputs/windows-installer-voice30.bsdiff'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tongchat-voice-releases
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.repository == 'BaochengDu/Webside_Html' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify base assets and reconstruct release builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/voice30"
+          mkdir -p "$d"
+          curl --proto =https --proto-redir =https -fsSL --retry 2 --max-time 150 --max-filesize 143277019 https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v0.4.5/TongChat-Setup-x64-0.4.5.exe -o "$d/base"
+          python3 .github/release-inputs/rebuild-voice-release.py "$d/base" ".github/release-inputs/windows-installer-voice30.bsdiff" "$d/TongChat-Setup-x64-0.4.6.exe" 143277019 143280823 d76f263929531e02d0f30251bab2002112057ed7bb56807cd08abe87f4670f7a cb48e7e730c5f534d1beb2bd5e246318bd889ea9e8bc9bca3284558003aadf95
+          curl --proto =https --proto-redir =https -fsSL --retry 2 --max-time 150 --max-filesize 146832700 https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v0.4.5/TongChat-Windows-x64-0.4.5.zip -o "$d/base"
+          python3 .github/release-inputs/rebuild-voice-release.py "$d/base" ".github/release-inputs/windows-update-voice30.bsdiff" "$d/TongChat-Windows-x64-0.4.6.zip" 146832700 146836736 a6712ec8abbfadd95d451de6658be42d0a13b31b6b08404704c27fb3c68d710e 18676ed16e9b4f30f1fb5a5a036a4da1c8e58198552b299cfdc1b8786c9a31d2
+          curl --proto =https --proto-redir =https -fsSL --retry 2 --max-time 150 --max-filesize 65955435 https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.29/BowenToolkit-2.0.29.apk -o "$d/base"
+          python3 .github/release-inputs/rebuild-voice-release.py "$d/base" ".github/release-inputs/android-voice30.bsdiff" "$d/BowenToolkit-2.0.30.apk" 65955435 65959531 98297e1eafc39659f1d4ba4636a4dc4adc2ee25e0503bf18638ffa5b13cf17e6 5c40539c9c8fd022a3ee0dbadb0f3cc7e4320b80e1fe86b051e688a0754d2e85
+      - name: Publish the exact verified builds
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/voice30"
+          publish() {
+            local tag="$1" title="$2"; shift 2
+            local a
+            if gh release view "$tag" >/dev/null 2>&1; then
+              mkdir -p "$d/$tag"
+              for a; do
+                gh release download "$tag" --pattern "${a##*/}" --dir "$d/$tag"
+                cmp "$a" "$d/$tag/${a##*/}"
+              done
+            else
+              gh release create "$tag" "$@" --target "$GITHUB_SHA" --latest=false --title "$title" --notes 'Bowen 分身：分条回复、语音彩蛋和语音转文字。'
+            fi
+          }
+          publish tongchat-windows-v0.4.6 '潼Chat Windows 0.4.6' "$d/TongChat-Setup-x64-0.4.6.exe" "$d/TongChat-Windows-x64-0.4.6.zip"
+          publish toolkit-v2.0.30 '潼Chat 安卓 2.0.30' "$d/BowenToolkit-2.0.30.apk"
