@@ -1,0 +1,86 @@
+name: Sign a Windows update manifest
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version of the release ZIP already uploaded on GitHub
+        required: true
+        type: string
+      archive_sha256:
+        description: Independently verified SHA-256 of the official ZIP
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: tongchat-windows-release-signing-v3
+  cancel-in-progress: false
+jobs:
+  sign-manifest:
+    if: github.repository == 'BaochengDu/Webside_Html' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: windows-signing
+    steps:
+      - name: Check the release asset before signing
+        id: verify
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          ARCHIVE_SHA: ${{ inputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE_VERSION =~ ^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$ && $ARCHIVE_SHA =~ ^[0-9a-f]{64}$ ]] || exit 2
+          d="$RUNNER_TEMP/tongchat-v3-verified"
+          mkdir -m 700 "$d"
+          url="https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v$RELEASE_VERSION/TongChat-Windows-x64-$RELEASE_VERSION.zip"
+          curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-time 160 --max-filesize 367001600 -o "$d/package.zip" "$url"
+          printf '%s  %s\n' "$ARCHIVE_SHA" "$d/package.zip" | sha256sum --check --status
+          export VERIFIED_DIR="$d" PACKAGE_URL="$url"
+          python3 - <<'PY'
+          import json, os, pathlib, re, zipfile
+          p=pathlib.Path(os.environ['VERIFIED_DIR'])
+          version=os.environ['RELEASE_VERSION']
+          assert tuple(map(int,version.split('.'))) >= (0,4,2)
+          archive=p/'package.zip'
+          assert 0<archive.stat().st_size<=350*1024*1024
+          with zipfile.ZipFile(archive) as z:
+              assert sum(info.file_size for info in z.infolist())<=1024*1024*1024
+              for needed in ['app/main.py','app/version.txt','app/update_key.py','app/update_core.py','runtime/pythonw.exe']:
+                  assert z.namelist().count(needed)==1
+              assert z.getinfo('app/version.txt').file_size<64
+              assert z.read('app/version.txt').decode().strip()==version
+              assert z.getinfo('app/update_key.py').file_size<4096
+              pin=re.search(rb'^RELEASE_RSA_N\s*=\s*0x([a-fA-F0-9]+)\s*$',z.read('app/update_key.py'),re.MULTILINE)
+              if not pin: raise ValueError('No release key pin')
+              (p/'modulus.txt').write_text(pin[1].decode().lower().lstrip('0'))
+          manifest=dict(product='TongChat Windows x64',version=version,package=os.environ['PACKAGE_URL'],size=archive.stat().st_size,sha256=os.environ['ARCHIVE_SHA'])
+          (p/'manifest.payload').write_bytes(json.dumps(manifest,sort_keys=True,separators=(',',':')).encode())
+          PY
+          echo "dir=$d" >> "$GITHUB_OUTPUT"
+      - name: Sign only the verified official manifest
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.TONGCHAT_WINDOWS_UPDATE_RSA_V3 }}
+          EXPECTED_FINGERPRINT: 91b64827443ea72102d094c56d0b1af9918605bd44750802ac85fb9875bdcab2
+          VERIFIED_DIR: ${{ steps.verify.outputs.dir }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$SIGNING_KEY"
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$d/key.pem"
+          unset SIGNING_KEY
+          openssl pkey -in "$d/key.pem" -pubout -out "$d/public.pem"
+          fp="$(openssl pkey -pubin -in "$d/public.pem" -outform DER | sha256sum | cut -d ' ' -f1)"
+          test "$fp" = "$EXPECTED_FINGERPRINT"
+          actual="$(openssl rsa -in "$d/key.pem" -noout -modulus | sed -E 's/^Modulus=0*//' | tr A-F a-f)"
+          test "$actual" = "$(cat "$VERIFIED_DIR/modulus.txt")"
+          openssl dgst -sha256 -sign "$d/key.pem" -out "$d/manifest.sig" "$VERIFIED_DIR/manifest.payload"
+          openssl dgst -sha256 -verify "$d/public.pem" -signature "$d/manifest.sig" "$VERIFIED_DIR/manifest.payload"
+          python3 - "$VERIFIED_DIR/manifest.payload" "$d/manifest.sig" <<'PY'
+          import base64,json,pathlib,sys
+          def enc(p): return base64.urlsafe_b64encode(pathlib.Path(p).read_bytes()).rstrip(b'=').decode()
+          print('Public signed manifest: '+json.dumps(dict(payload=enc(sys.argv[1]),signature=enc(sys.argv[2])),separators=(',',':')))
+          PY
