@@ -33,6 +33,7 @@ function clear(){
  clearProfileAvatar();
  content.hidden=true;
  $('profile-title').textContent='用户主页';
+ $('profile-site-owner').hidden=true;
  $('profile-signin').hidden=true;
  $('profile-search-section').hidden=true;
 }
@@ -40,6 +41,7 @@ function display(data){
  profile=data;
  showProfileAvatar(data);
  $('profile-title').textContent=data.nickname;
+ $('profile-site-owner').hidden=!(data.is_site_owner===true&&data.username==='bowen');
  $('profile-handle').textContent='@'+data.username;
  $('profile-member').hidden=!data.is_member;
  $('profile-posts').textContent=num.format(data.posts);

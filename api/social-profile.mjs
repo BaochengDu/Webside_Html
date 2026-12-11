@@ -7,6 +7,7 @@ import aiHistory from './_private/ai-history.mjs';
 import directMessages from './_private/direct-messages.mjs';
 import userAvatar from './_private/user-avatar.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
+import {isSiteOwnerProfile} from './_private/site-owner-badge.mjs';
 const handle=value=>{
  if(typeof value!=='string'||value.length>65)return null;
  const clean=value.trim().replace(/^@/,'').toLowerCase();
@@ -53,7 +54,8 @@ export function createSocialProfile({env=process.env,net=fetch}={}){
    if(d.status==='missing')return bad(404,'没有找到这个账号。');
    if(d.status==='invalid')return bad(400,'请输入完整账号 ID。');
    if(d.status!=='ok'||!handle(d.username)||typeof d.nickname!=='string'||!count(d.posts)||!count(d.likes))throw Error();
-   return res.status(200).json({username:d.username,nickname:d.nickname,is_member:d.is_member===true,posts:d.posts,likes:d.likes,liked:d.liked===true,self:d.self===true});
+   const isSiteOwner=await isSiteOwnerProfile(cfg,net,d.username);
+   return res.status(200).json({username:d.username,nickname:d.nickname,is_member:d.is_member===true,is_site_owner:isSiteOwner,posts:d.posts,likes:d.likes,liked:d.liked===true,self:d.self===true});
   }catch{return bad(503,'个人主页暂时无法连接，请稍后再试。');}
  };
 }

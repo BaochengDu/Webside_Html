@@ -51,3 +51,5 @@ html[data-account-logout=native] .account-logout{display:none!important}
 .account-portrait #profile-avatar-form label,.account-portrait #profile-avatar-status{grid-column:1 / -1}
 .account-portrait #profile-avatar-file{min-width:0;font-size:.8rem;padding:6px}
 @media(max-width:450px){.account-portrait #profile-avatar-form{grid-template-columns:minmax(0,1fr)}}
+
+.account-site-owner{display:inline-block;vertical-align:.08em;white-space:nowrap;margin-inline-start:.3rem;border-radius:999px;padding:.24rem .65rem;background:#d60b39;color:#fff;font-size:.9rem;line-height:1.35;font-weight:850;letter-spacing:.05em;box-shadow:0 2px 0 #80001d24}

@@ -1,5 +1,6 @@
 import {createAppNotifications} from './app-notifications.mjs';
 import {cookieName,settings,siteAllowed} from './credits.mjs';
+import {isSiteOwnerProfile} from './site-owner-badge.mjs';
 
 const handle=v=>typeof v==='string'&&/^@?[a-z0-9_]{3,32}$/i.test(v)?v.replace(/^@/,'').toLowerCase():null;
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -81,8 +82,9 @@ export function createProfileNetwork({env=process.env,net=fetch}={}){
    }
    if(!handle(d.username)||typeof d.nickname!=='string'||!count(d.following_count)||!count(d.follower_count)||
     d.thread_id!==null&&!uuid(d.thread_id))throw Error();
+   const isSiteOwner=await isSiteOwnerProfile(cfg,net,d.username);
    return res.status(200).json({
-    username:d.username,nickname:d.nickname,following_count:d.following_count,follower_count:d.follower_count,
+    username:d.username,nickname:d.nickname,is_site_owner:isSiteOwner,following_count:d.following_count,follower_count:d.follower_count,
     following:d.following===true,follows_you:d.follows_you===true,friend:d.friend===true,self:d.self===true,
     blocked:d.blocked===true,thread_id:d.thread_id
    });

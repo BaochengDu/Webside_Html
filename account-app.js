@@ -343,7 +343,14 @@ async function loadAccount(current){
   profile.role=a.role;profile.nickname=a.nickname;$('staff-open').hidden=!isStaff();
   $('greeting').textContent='你好，'+a.nickname+' · '+(roleNames[a.role]||'用户');
   $('nickname-form').elements.nickname.value=a.nickname;
-  $('account-identity').textContent=a.nickname+(a.username?' · @'+a.username:'')+' · '+(roleNames[a.role]||'用户');
+  const identity=$('account-identity');
+  const ownerBadge=a.role==='owner'&&a.username==='bowen';
+  identity.textContent=a.nickname+(a.username?' · @'+a.username:'')+(ownerBadge?'':' · '+(roleNames[a.role]||'用户'));
+  if(ownerBadge){
+    const badge=document.createElement('span');
+    badge.className='account-site-owner';badge.textContent='站长';
+    identity.append(' ',badge);
+  }
   $('coin-balance').textContent=coins(a.balance_cents);
   $('membership-state').textContent=a.permanent_member?'永久会员':a.member?'会员':'普通用户';
   const history=$('coin-history');history.replaceChildren();
