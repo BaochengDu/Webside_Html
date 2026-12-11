@@ -7,7 +7,9 @@ const description=document.querySelector('#windows-client-description');
 
 function safeRelease(data){
  if(typeof data?.version!=='string'||!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(data.version)||!(/^[\da-f]{64}$/i.test(data?.sha256||'')))return null;
- const file='TongChat-Setup-x64-'+data.version+'.exe';
+ const rev=data.installerRevision;
+ if(rev!==undefined&&(!Number.isInteger(rev)||rev<2||rev>99))return null;
+ const file='TongChat-Setup-x64-'+data.version+(rev===undefined?'':'-r'+rev)+'.exe';
  try{
   const u=new URL(data.url,location.origin);
   if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)return null;
@@ -27,7 +29,7 @@ if(onWindows&&typeof dialog?.showModal==='function'&&download&&web){
   const url=safeRelease(data); checked=true;
   if(!url){unavailable();return;}
   if(description)description.textContent=basic;
-  download.href=url;download.hidden=false;download.textContent='下载 Windows x64 安装程序 · '+data.version;
+  download.href=url;download.hidden=false;download.textContent='下载 Windows x64 安装程序 · '+data.version+(data.installerRevision?'（新版安装器）':'');
  }).catch(()=>{checked=true;unavailable();});
  for(const link of entries)link.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
