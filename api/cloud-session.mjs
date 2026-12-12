@@ -59,6 +59,9 @@ function transferOutput(res,body,action){
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
 function operation(action,args){
+  if(action==='travel'&&plain(args)&&args.op==='remove_trip'&&keyset(args,['op','p'])&&
+    plain(args.p)&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
+    return [rpc+'bowen_travel_remove_trip','POST',{p_id:args.p.id}];
   if(action==='travel'&&plain(args)&&typeof args.op==='string'&&
     ['list','create','get','save','delete','code','join','share','role'].includes(args.op)&&
     plain(args.p)&&new TextEncoder().encode(JSON.stringify(args.p)).length<=9000&&keyset(args,['op','p']))
