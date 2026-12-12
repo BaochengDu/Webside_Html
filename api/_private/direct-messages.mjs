@@ -2,8 +2,18 @@ import {cookieName,settings,siteAllowed} from './credits.mjs';
 
 const id=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const date=v=>typeof v==='string'&&v.length<=40&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
+const plain=(v,max)=>typeof v==='string'&&v.trim()&&!v.includes('\u0000')&&Array.from(v.trim()).length<=max;
+const canonical=m=>{
+ if(!m||!id(m.id)||typeof m.body!=='string'||typeof m.mine!=='boolean'||!date(m.created_at))throw Error('Invalid chat row');
+ const {id:mid,body,mine,created_at,reply_to_id,reply_preview,edited_at,recalled_at}=m;
+ const row={id:mid,body,mine,created_at};
+ if(reply_to_id!=null&&id(reply_to_id)){row.reply_to_id=reply_to_id;row.reply_preview=typeof reply_preview==='string'?reply_preview.slice(0,240):null;}
+ if(date(edited_at))row.edited_at=edited_at;
+ if(date(recalled_at)){row.recalled_at=recalled_at;row.body='消息已撤回';delete row.reply_to_id;delete row.reply_preview;}
+ return row;
+};
 const handle=v=>typeof v==='string'&&/^@?[a-z0-9_]{3,32}$/i.test(v);
-const actions=new Set(['request','friend_open','accept','decline','read','block','unblock','send','presence']);
+const actions=new Set(['request','friend_open','accept','decline','read','block','unblock','send','presence','edit','recall']);
 const thread=({id,username,nickname,status,direction,updated_at,unread,can_send,blocked_by_me,online})=>({id,username,nickname,status,direction,updated_at,unread,can_send,blocked_by_me,online:online===true});
 
 export function createDirectMessages({env=process.env,net=fetch}={}){
@@ -45,6 +55,17 @@ export function createDirectMessages({env=process.env,net=fetch}={}){
      if(!id(b.message)||typeof b.body!=='string')return fail(400,'私信请求不正确。');
      const body=b.body.trim();if(!body||Array.from(body).length>1000||body.includes('\u0000'))return fail(400,'私信需填写 1–1000 字的文字。');
      p.message=b.message;p.body=body;
+     if(b.reply_to_id!=null){
+      if(!id(b.reply_to_id)||b.reply_to_id===b.message)return fail(400,'引用消息不正确。');
+      p.reply_to_id=b.reply_to_id;
+     }
+    }else if(op==='edit'||op==='recall'){
+     if(!id(b.message_id))return fail(400,'消息位置不正确。');
+     p.message_id=b.message_id;
+     if(op==='edit'){
+      if(!plain(b.body,1000)||b.body.trim().startsWith('[['))return fail(400,'只能修改为 1–1000 字的文字。');
+      p.body=b.body.trim();
+     }
     }else if(op==='read'&&b.message!==undefined&&b.message!==null){
      if(!id(b.message))return fail(400,'私信位置不正确。');
      p.message=b.message;
@@ -61,7 +82,8 @@ export function createDirectMessages({env=process.env,net=fetch}={}){
   if(!config)return fail(503,'私信暂时无法连接。');
   try{
    const isPresence=op==='presence';
-   const r=await net(config.host+'/rest/v1/rpc/'+(isPresence?'bowen_direct_message_presence':'bowen_direct_message_op'),{
+   const revised=['send','thread','edit','recall'].includes(op);
+   const r=await net(config.host+'/rest/v1/rpc/'+(isPresence?'bowen_direct_message_presence':revised?'bowen_direct_message_actions':'bowen_direct_message_op'),{
     method:'POST',headers:{apikey:config.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify(isPresence?{}:{op,p}),cache:'no-store',signal:AbortSignal.timeout(8000)
    });
@@ -83,13 +105,13 @@ export function createDirectMessages({env=process.env,net=fetch}={}){
    }
    if(op==='thread'){
     if(!data.thread||!Array.isArray(data.messages))throw Error();
-    return out(200,{thread:thread(data.thread),messages:data.messages.slice(0,30).map(
-      ({id,body,mine,created_at})=>({id,body,mine,created_at})
-    ),has_more:data.has_more===true});
+    return out(200,{thread:thread(data.thread),messages:data.messages.slice(0,30).map(canonical),
+      ...(Array.isArray(data.changes)?{changes:data.changes.slice(0,60).map(canonical)}:{}),has_more:data.has_more===true});
    }
    if(!id(data.id))throw Error();
-   return out(200,{status:'ok',id:data.id});
+   return out(200,{status:'ok',id:data.id,...(data.message&&revised?{message:canonical(data.message)}:{})});
   }catch{return fail(503,'私信暂时无法连接，请稍后重试。');}
  };
 }
 export default createDirectMessages();
+
