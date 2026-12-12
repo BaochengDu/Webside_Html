@@ -111,6 +111,7 @@
         }
     </style>
 <link rel="stylesheet" href="/avatar-conversation-voice.css?v=3">
+<link rel="stylesheet" href="/chat-message-actions.css?v=1">
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
 <script type="module" src="/site-help-widget.js?v=6"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
@@ -206,7 +207,8 @@
         let avatarChatEpoch = 0;
         let currentAvatarAudio;
         const avatarAudioURLs = new Set();
-        const avatarVoiceUI = import('/avatar-conversation-voice.mjs?v=1').catch(() => null);
+        let readyVoiceUI=null;
+        const avatarVoiceUI = import('/avatar-conversation-voice.mjs?v=2').then(ui=>(readyVoiceUI=ui)).catch(() => null);
         function clearAvatarAudio() {
             currentAvatarAudio?.pause();
             currentAvatarAudio = null;
@@ -252,6 +254,13 @@
         const voiceButton = document.getElementById('voiceButton');
         const voiceStatus = document.getElementById('voiceStatus');
         const voiceHint = document.getElementById('voiceHint');
+        const messageActionsReady=import('/chat-ai-message-actions.js?v=1').then(({installAiMessageActions})=>
+            installAiMessageActions({peer:'avatar',root:messagesContainer,input:messageInput,
+                composer:messageInput.closest('.sticky')||messageInput.parentElement,
+                render:row=>addMessage(row.body,row.mine?'user':'ai',false,null,false,null,row.created_at),
+                busy:()=>sending,assistant:'Bowen 分身',note:m=>{voiceHint.textContent=m;}})).catch(()=>null);
+        let messageActions=null;
+        void messageActionsReady.then(api=>{messageActions=api;});
         
         document.addEventListener('DOMContentLoaded', initVoiceRecognition);
 
@@ -493,11 +502,13 @@
             clearAvatarAudio();
             
             // 清除消息区域
-            messagesContainer.innerHTML = '';
+            messageActions?.resetView();
+            messagesContainer.replaceChildren();
+            void messageActionsReady.then(api=>api?.ready());
             
             // 添加欢迎消息（符合角色设定）
             const welcomeMessage = `嗨，我是${aiName}。网上聊天我比较自在，有什么想聊的吗？`;
-            addMessage(welcomeMessage, 'ai');
+            addMessage(welcomeMessage, 'ai',false,null,false);
             
             // 添加欢迎消息到历史记录
             messageHistory.push({
@@ -546,10 +557,18 @@
                 addMessage('每条消息最多 1,500 字符。', 'ai');
                 return;
             }
-            const user = {role: 'user', content: message};
             sending = btnSend.disabled = messageInput.disabled = true;
+            const features=await messageActionsReady;
+            let quote='';
+            try {
+                const draft=await features?.submit(message);
+                if(draft?.handled){sending=btnSend.disabled=messageInput.disabled=false;messageInput.focus();return;}
+                quote=draft?.quote||'';
+            }catch(e){voiceHint.textContent=e.message;sending=btnSend.disabled=messageInput.disabled=false;messageInput.focus();return;}
+            const previous=features?.context()??messageHistory.slice(1).slice(-8);
+            const user = {role: 'user', content: quote&&message.length<1490?'[引用：'+quote.slice(0,1490-message.length)+']\n'+message:message};
             messageInput.value = '';
-            addMessage(message, 'user');
+            addMessage(message, 'user',false,null,true);
             const turnEpoch = avatarChatEpoch;
             const stillCurrent = () => turnEpoch === avatarChatEpoch;
             const speechPlan = avatarVoiceUI.then(ui => ui?.voicePlan(message));
@@ -557,7 +576,7 @@
                 const rules=await siteHelpReferral;
                 if(rules?.siteToolQuestion(message)){
                     const reply='本站工具的用法可以问右下角的网站 AI 客服，它比我更熟。';
-                    addMessage(reply,'ai',true);
+                    addMessage(reply,'ai',true,null,true);
                     sending=btnSend.disabled=messageInput.disabled=false;
                     messageInput.focus();
                     return;
@@ -565,17 +584,19 @@
             } catch { /* Ordinary avatar chat still works if the helper failed to load. */ }
             const loadingId = showLoading();
             try {
-                const history = messageHistory.slice(1).slice(-8);
+                const history = previous;
                 const data = await callBackend('chat', JSON.stringify({messages: [...history, user]}));
                 removeLoading(loadingId);
                 if (!stillCurrent()) return;
                 if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('聊天暂不可用，请重试。');
                 messageHistory.push(user, {role: 'assistant', content: data.reply});
-                const ui = await avatarVoiceUI;
                 if (!stillCurrent()) return;
-                if (!ui) { addMessage(data.reply, 'ai'); return; }
-                void ui.addBubbles(ui.splitReply(data.reply), (part, anchor) =>
-                    addMessage(part, 'ai', false, anchor), stillCurrent).then(async () => {
+                const ui=readyVoiceUI;
+                if (!ui) { addMessage(data.reply,'ai',false,null,true); return; }
+                const parts=ui.splitReply(data.reply), first=addMessage(parts[0],'ai',false,null,true);
+                let shown=first;
+                void ui.addBubbles(parts.slice(1), (part, anchor) =>
+                    shown=addMessage(part,'ai',false,anchor||shown,true), stillCurrent,undefined,true).then(async () => {
                     await ui.releaseVoice(await speechPlan, stillCurrent, addAvatarVoice);
                 }).catch(() => {});
             } catch (error) {
@@ -629,7 +650,7 @@
             }
         }
         
-        function addMessage(text, sender, helpLink=false, anchor=null) {
+        function addMessage(text, sender, helpLink=false, anchor=null, log=false, actionText=null, sentAt=null) {
             const messageDiv = document.createElement('div');
             messageDiv.className = sender === 'user' ? 'message-bubble message-bubble-user' : 'message-bubble message-bubble-ai';
             
@@ -645,7 +666,7 @@
             
             const timestampDiv = document.createElement('div');
             timestampDiv.className = 'message-timestamp';
-            timestampDiv.textContent = getCurrentTime();
+            timestampDiv.textContent = sentAt?new Date(sentAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):getCurrentTime();
             messageDiv.appendChild(timestampDiv);
             
             if (anchor?.parentNode === messagesContainer) anchor.after(messageDiv);
@@ -653,6 +674,7 @@
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
             messageDiv.classList.add('animate-slide-up');
+            if(log||actionText)messageActions?.add(text,sender==='user',messageDiv,{localOnly:!log,actionText});
             return messageDiv;
         }
 
@@ -663,7 +685,7 @@
             const audio = new Audio();
             audio.preload = 'none';
             audio.src = url;
-            const node = addMessage('', 'ai');
+            const node = addMessage('', 'ai',false,null,false,clip.transcript);
             node.classList.add('avatar-voice-message');
             const content = node.querySelector('p');
             const row = document.createElement('div');

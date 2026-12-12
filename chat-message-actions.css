@@ -1,0 +1,18 @@
+.msg-menu{position:fixed;z-index:5000;display:flex;gap:4px;max-width:calc(100vw - 12px);padding:7px;background:#343239;color:#fff;border-radius:13px;border:1px solid #ffffff24;box-shadow:0 9px 35px #1a151b52;font:600 .8rem/1.25 system-ui,sans-serif;isolation:isolate}
+.msg-menu button{appearance:none;border:0;background:transparent;color:inherit;display:grid;justify-items:center;align-content:center;gap:4px;padding:4px 7px;min-width:3.05rem;min-height:44px;border-radius:7px;font:inherit;cursor:pointer;white-space:nowrap}
+.msg-menu button:first-child span:first-child{letter-spacing:-.15em}
+.msg-menu button span:first-child{font-weight:800;font-size:1.1rem;line-height:1}
+.msg-menu button:focus-visible,.msg-menu button:hover{outline:1px solid #ffffff71;background:#ffffff14}
+.msg-quote{display:block;max-width:100%;margin:0 0 .3rem;padding:.3rem .55rem;border:0;border-inline-start:3px solid currentColor;border-radius:6px;background:#8d819322;color:inherit;opacity:.82;text-align:start;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font:inherit;font-size:.78rem;cursor:pointer}
+.msg-edited{display:block;margin-top:.14rem;text-align:right;font-size:.69rem!important;opacity:.7}
+.msg-recalled{max-width:none!important;align-self:center!important;justify-self:center!important;text-align:center;width:100%!important;margin:.35rem 0!important;padding:.15rem!important;background:none!important;border:none!important;box-shadow:none!important;color:var(--muted,#756e80)!important;font-size:.77rem!important;animation:none!important}
+.msg-recalled button,.msg-draft button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.msg-recalled button{text-decoration:underline;color:var(--accent,#5957ca);margin-inline-start:.3rem}
+.msg-draft{display:flex;align-items:center;gap:.6rem;grid-column:1/-1;flex:1 1 100%;min-width:0;border-inline-start:3px solid currentColor;padding:.2rem .4rem .2rem .55rem;margin:.2rem 0;font-size:.78rem;background:#8d819322;border-radius:7px}
+.msg-draft[hidden]{display:none!important}
+.msg-draft span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg-draft button{margin-inline-start:auto;font-size:1.25rem;line-height:1;padding:.4rem .5rem}
+.msg-found{animation:msg-find 1s ease-out 1;outline:2px solid #be9bfa;outline-offset:2px}
+@keyframes msg-find{from{outline-offset:6px}to{outline-offset:2px}}
+.msg-copy-helper{position:fixed!important;left:-100vw!important;top:0!important}
+@media (prefers-reduced-motion:reduce){.msg-found{animation:none}}

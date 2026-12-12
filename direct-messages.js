@@ -1,4 +1,5 @@
-import {createTransferReader,drawTransferCard,mergeChatTimeline} from '/web-transfer-cards.js?v=1';
+import {drawMessageMeta,markRecalled,findMessage,installMessageActions,isRecalled} from '/chat-message-actions.js?v=1';
+import {createTransferReader,drawTransferCard,mergeChatTimeline,compareChatRows} from '/web-transfer-cards.js?v=1';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {isChatId as uuid, isHandle, portrait, profileName} from '/chat-identity.js?v=1';
 import {installPhotoChat} from '/chat-photo-web.js?v=4';
@@ -27,16 +28,23 @@ const buttons=$('dm-thread-controls'),format=new Intl.DateTimeFormat('zh-CN',{da
 let threads=[],thread=null,loaded=[],seen=new Set(),scoped=0,inboxMore=false,running=false,viewer=null;
 let sendRetry=null, olderMore=false,inboxSerial=0,readBusy=false;
 const transferCards=createTransferReader();let historyEpoch=null;
-let lastPresence=0,renderedInbox='',renderedThread='',opening=false;
+let lastPresence=0,renderedInbox='',renderedThread='',opening=false,liveSerial=0;
+const recalledBodies=new Map(),mutating=new Set();
 const note=m=>{status.textContent=m;};
 const voice=installLocalChatVoice({button:$('dm-voice'),input:body,status:$('dm-voice-status'),
   canRecord:()=>!workspace.hidden&&!conversation.hidden&&!send.hidden&&thread?.can_send===true,
   target:()=>thread?.id||null});
+const findRow=id=>loaded.find(row=>row.id===id);
+const dmAuthor=row=>row.mine?'你':thread?.nickname||thread?.username||'对方';
+const msgActions=installMessageActions({root:messages,input:body,composer:send,lookup:findRow,author:dmAuthor,
+ canCompose:()=>!running&&thread?.can_send===true,
+ canMutate:row=>row.mine===true&&!row.pending&&row.body!=='[照片]'&&!mutating.has(row.id),
+ change:mutateMessage,note:m=>{$('dm-thread-status').textContent=m;}});
 function auth(authenticated,pending=false){
   $('dm-login').hidden=authenticated||pending;workspace.hidden=!authenticated;
   if(!authenticated){
     if(!pending)notify({type:'bowen-dm-logout'});
-    voice.cancel();
+    voice.cancel();msgActions.reset();recalledBodies.clear();
     inboxSerial++;scoped++;transferCards.clear();photos?.reset();threads=[];loaded=[];thread=null;seen=new Set();sendRetry=null;
     list.replaceChildren();messages.replaceChildren();conversation.hidden=true;renderedInbox='';renderedThread='';lastPresence=0;
     workspace.dataset.open='false';send.hidden=true;body.value='';
@@ -160,7 +168,10 @@ function showMessages(isOlder=false,newThread=false,forceBottom=false){
   const nodes=mergeChatTimeline(loaded,transferCards.rows,olderMore,transferCards.more).map(m=>{
     if(m.kind==='credit-transfer')return drawTransferCard(m,time(m.created_at),make);
     const li=make('li');li.className='dm-message';li.dataset.messageId=m.id;li.dataset.mine=String(m.mine===true);
-    li.append(photos?.bubble(m)||make('p',m.body),make('small',(m.mine?'我 · ':'')+time(m.created_at)));return li;
+    if(isRecalled(m)){markRecalled(li,m,{author:dmAuthor,original:recalledBodies.get(m.id),onRecover:msgActions.recover});return li;}
+    const photo=photos?.bubble(m);
+    li.append(photo||make('p',m.body),make('small',(m.mine?'我 · ':'')+time(m.created_at)));
+    drawMessageMeta(li,m,{lookup:findRow,author:dmAuthor,onFind:id=>{if(!findMessage(messages,id))$('dm-thread-status').textContent='原消息未加载，可先查看更早的记录。';}});return li;
   });
   messages.replaceChildren(...nodes);older.hidden=!(olderMore||transferCards.more);
   if(isOlder)scroller.scrollTop=top+scroller.scrollHeight-height;
@@ -168,8 +179,8 @@ function showMessages(isOlder=false,newThread=false,forceBottom=false){
   observeRead();
 }
 async function reloadThread({previous=false,fresh=false,forceBottom=false,quiet=false}={}){
-  if(!thread||historyEpoch===scoped)return;
-  const id=thread.id,epoch=scoped,last=previous?loaded.at(-1):null;
+  if(!thread||(previous&&historyEpoch===scoped))return;
+  const id=thread.id,epoch=scoped,last=previous?loaded.at(-1):null,serial=previous?null:++liveSerial;
   if(previous)historyEpoch=epoch;
   try{
     if(previous){
@@ -178,17 +189,20 @@ async function reloadThread({previous=false,fresh=false,forceBottom=false,quiet=
       const data=await request({thread:id,...(last?{before:last.created_at,prior:last.id}:{})});
       await cards;
       if(epoch!==scoped||data.thread?.id!==id)return;
-      thread=data.thread;showThread();
-      loaded=joined(loaded,Array.isArray(data.messages)?data.messages:[]);olderMore=data.has_more===true;
+      loaded=joined(loaded,Array.isArray(data.messages)?data.messages:[]).sort((a,b)=>compareChatRows(b,a));olderMore=data.has_more===true;
       showMessages(true);photos?.sync(thread,loaded);return;
     }
     const data=await request({thread:id});
-    if(epoch!==scoped||data.thread?.id!==id)return;
+    if(epoch!==scoped||serial!==liveSerial||data.thread?.id!==id)return;
     const updates=Array.isArray(data.messages)?data.messages:[],previousId=loaded[0]?.id;
+    const prior=JSON.stringify(loaded.map(x=>[x.id,x.body,x.reply_to_id,x.reply_preview,x.edited_at,x.recalled_at]));
+    const amendments=Array.isArray(data.changes)?data.changes.filter(x=>findRow(x.id)).map(x=>({...findRow(x.id),...x})):[];
     thread=data.thread;showThread();if(fresh)notify({type:'bowen-dm-peer',id,username:thread.username,nickname:thread.nickname});
     if(fresh){loaded=joined([],updates);olderMore=data.has_more===true;}
-    else{loaded=joined(updates,loaded);if(updates.length&&!previousId)olderMore=data.has_more===true;}
-    if(fresh||forceBottom||previousId!==loaded[0]?.id)showMessages(false,fresh,forceBottom);else observeRead();
+    else{loaded=joined([...amendments,...updates],loaded).sort((a,b)=>compareChatRows(b,a));if(updates.length&&!previousId)olderMore=data.has_more===true;}
+    const newTail=loaded[0]?.id!==previousId;
+    const changed=prior!==JSON.stringify(loaded.map(x=>[x.id,x.body,x.reply_to_id,x.reply_preview,x.edited_at,x.recalled_at]));
+    if(fresh||forceBottom||changed)showMessages(false,fresh,forceBottom||newTail);else observeRead();
     photos?.sync(thread,loaded);
     void transferCards.refresh(id,{force:fresh}).then(changed=>{if(changed&&epoch===scoped)showMessages();});
   }catch(e){if(epoch===scoped&&!quiet)$('dm-thread-status').textContent=e.message;}
@@ -198,11 +212,24 @@ async function openThread(id){
   if(thread?.id!==id){voice.cancel();$('dm-voice-status').textContent='';}
   if(!uuid(id)||thread?.id===id)return;
   notify({type:'bowen-dm-active',id});
-  scoped++;transferCards.clear(id);photos?.reset();thread={id};renderedThread='';loaded=[];olderMore=false;sendRetry=null;body.value='';viewer?.disconnect();
+  msgActions.reset();recalledBodies.clear();scoped++;transferCards.clear(id);photos?.reset();thread={id};renderedThread='';loaded=[];olderMore=false;sendRetry=null;body.value='';viewer?.disconnect();
   conversation.hidden=false;workspace.dataset.open='true';buttons.replaceChildren();messages.replaceChildren();
   $('dm-peer').textContent='';$('dm-thread-status').textContent='正在读取…';send.hidden=true;older.hidden=true;showInbox();
   const epoch=scoped;opening=true;
   try{await reloadThread({fresh:true});}finally{if(epoch===scoped)opening=false;}
+}
+async function mutateMessage(action,row,value){
+  if(!thread||thread.can_send!==true||!row?.mine||isRecalled(row)||row.pending||row.body==='[照片]'||mutating.has(row.id))throw new Error('只能修改自己发出的消息。');
+  const id=thread.id,epoch=scoped;
+  let result;mutating.add(row.id);
+  try{result=await request({},{id,action,message_id:row.id,...(action==='edit'?{body:value}:{})});}finally{mutating.delete(row.id);}
+  if(epoch!==scoped)return;
+  if(action==='recall'){recalledBodies.set(row.id,row.body);if(recalledBodies.size>20)recalledBodies.delete(recalledBodies.keys().next().value);}
+  liveSerial++;
+  const evidence=result.message??{...row,...(action==='edit'?{body:value,edited_at:new Date().toISOString()}:{body:'消息已撤回',recalled_at:new Date().toISOString()})};
+  loaded=loaded.map(x=>x.id===row.id?{...x,...evidence}:x);
+  if(msgActions.draft?.id===row.id&&action==='recall')msgActions.clear();
+  showMessages();void reloadThread({quiet:true});
 }
 async function act(kind,button){
   if(running||!thread)return;
@@ -230,19 +257,30 @@ send.addEventListener('submit',async e=>{
   e.preventDefault();
   const value=body.value.trim();
   if(running||thread?.can_send!==true||!value||Array.from(value).length>1000)return;
-  voice.cancel();const id=thread.id,epoch=scoped;
-  if(!sendRetry||id!==sendRetry.id||value!==sendRetry.body)sendRetry={action:'send',id,body:value,message:crypto.randomUUID()};
+  voice.cancel();const id=thread.id,epoch=scoped,draft=msgActions.draft;
+  const replyId=draft?.kind==='reply'?draft.id:null;
+  if(!sendRetry||id!==sendRetry.id||value!==sendRetry.body||replyId!==(sendRetry.reply_to_id??null))
+    sendRetry={action:'send',id,body:value,message:crypto.randomUUID(),...(replyId?{reply_to_id:replyId}:{})};
   running=true;const button=send.querySelector('button[type=submit]');button.disabled=true;
   try{
-    await request({},sendRetry);
-    if(epoch===scoped){sendRetry=null;if(body.value.trim()===value)body.value='';await reloadThread({forceBottom:true});}
+    if(draft?.kind==='edit')await mutateMessage('edit',findRow(draft.id),value);
+    else{
+      const ack=await request({},sendRetry);
+      if(epoch===scoped){
+        liveSerial++;
+        const row=ack.message??{id:sendRetry.message,body:value,mine:true,created_at:new Date().toISOString(),reply_to_id:replyId};
+        if(uuid(row.id)&&typeof row.body==='string')loaded=joined([row],loaded).sort((a,b)=>compareChatRows(b,a));
+        showMessages(false,false,true);void reloadThread({forceBottom:true});
+      }
+    }
+    if(epoch===scoped){sendRetry=null;if(body.value.trim()===value)body.value='';if(msgActions.draft===draft)msgActions.clear();}
     void inbox(false,true);
   }catch(err){if(epoch===scoped)$('dm-thread-status').textContent=err.message;}
   finally{running=false;button.disabled=false;}
 });
 $('dm-back').addEventListener('click',()=>{
   if(managed){notify({type:'bowen-dm-menu'});return;}
-  voice.cancel();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
+  voice.cancel();msgActions.reset();recalledBodies.clear();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();
 });
 older.addEventListener('click',()=>void reloadThread({previous:true}));
 $('dm-more-threads').addEventListener('click',()=>void inbox(true));
@@ -269,10 +307,10 @@ window.addEventListener('message',e=>{
   if(e.data?.type==='bowen-dm-select'&&uuid(e.data.id)){
     startPending=false;void openThread(e.data.id);
   }else if(e.data?.type==='bowen-dm-inbox'){
-    voice.cancel();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();requestAnimationFrame(()=>{void inbox(false,true);});
+    voice.cancel();msgActions.reset();recalledBodies.clear();scoped++;transferCards.clear();photos?.reset();thread=null;conversation.hidden=true;workspace.dataset.open='false';loaded=[];sendRetry=null;body.value='';viewer?.disconnect();showInbox();requestAnimationFrame(()=>{void inbox(false,true);});
   }else if(e.data==='bowen-dm-wake'){
     requestAnimationFrame(()=>{lastInbox=0;void pulse();});
   }
 });
-window.setInterval(()=>void pulse(),2300);
+window.setInterval(()=>void pulse(),1450);
 void inbox();

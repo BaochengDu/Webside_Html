@@ -78,10 +78,10 @@ export async function releaseVoice(plan, stillCurrent, addVoice) {
     } catch { /* Voice never interrupts text. */ }
 }
 
-export async function addBubbles(parts, insert, stillCurrent, pause = sleep) {
+export async function addBubbles(parts, insert, stillCurrent, pause = sleep, waitBeforeFirst=false) {
     let anchor = null;
     for (const part of parts) {
-        if (anchor) await pause(random(2000, 5000));
+        if (anchor || waitBeforeFirst) await pause(random(2000, 5000));
         if (!stillCurrent()) return;
         anchor = insert(part, anchor);
     }
