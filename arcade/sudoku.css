@@ -1,0 +1,55 @@
+html:not([data-arcade="sudoku"]) #sudoku-app { display:none; }
+html[data-arcade="sudoku"]:not([data-arcade="play"]):not([data-arcade="thunder"]) .arc-back { display:inline-flex; }
+.arc-card.arc-sudoku { background:#e8defc; }
+#sudoku-app { display:block; max-width:592px; width:100%; margin-inline:auto; }
+.sudoku-room {
+  --sdk-surface:#fffdfd; --sdk-quiet:#fbf8ff; --sdk-ink:#34274d; --sdk-muted:#62547a;
+  --sdk-line:#e1d5ef; --sdk-grid:#6d568c; --sdk-accent:#6943a9; --sdk-peer:#f2eafe;
+  --sdk-match:#e5d6f8; --sdk-focus:#d9bff8; --sdk-error:#ffe0e9; --sdk-error-ink:#922540;
+  background:var(--sdk-surface);color:var(--sdk-ink);border:1px solid var(--sdk-line);
+  box-shadow:0 14px 34px #4c297416;border-radius:20px;
+  padding:clamp(11px,3vw,23px);display:grid;gap:11px;min-width:0;
+}
+:is(html[data-theme="dark"],html[data-site-theme="dark"]) .sudoku-room {
+  --sdk-surface:#2b233a; --sdk-quiet:#352a46; --sdk-ink:#f3e8ff; --sdk-muted:#d2bfe8;
+  --sdk-line:#514369; --sdk-grid:#a38abf; --sdk-accent:#dbbfff; --sdk-peer:#433253;
+  --sdk-match:#514067; --sdk-focus:#674a89; --sdk-error:#66354c; --sdk-error-ink:#ffd0df;
+}
+.sudoku-room [hidden] { display:none!important; }
+.sudoku-head,.sudoku-toolbar,.sudoku-topline,.sudoku-keyhead,.sudoku-actions {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.sudoku-head h1 {margin:2px 0 3px;font-size:clamp(1.65rem,5vw,2.25rem);line-height:1.15;}
+.sudoku-head .eyebrow {color:var(--sdk-accent);}
+.sudoku-head p,.sudoku-help,.sudoku-foot {margin:0;color:var(--sdk-muted);font-size:.83rem;}
+.sudoku-best {display:grid;gap:2px;flex:none;text-align:center;border:1px solid var(--sdk-line);border-radius:12px;background:var(--sdk-quiet);padding:6px 10px;color:var(--sdk-muted);font-size:.72rem;}
+.sudoku-best strong {font-variant-numeric:tabular-nums;font-size:1.15rem;color:var(--sdk-accent);}
+.sudoku-toolbar,.sudoku-actions,.sudoku-keyhead {flex-wrap:wrap;}
+.sudoku-toolbar label {display:flex;align-items:center;gap:6px;color:var(--sdk-muted);font-size:.83rem;}
+.sudoku-toolbar select {background:var(--sdk-quiet);border:1px solid var(--sdk-line);color:var(--sdk-ink);border-radius:9px;min-height:40px;padding:5px 9px;}
+.sudoku-room .btn:not(.primary) {background:var(--sdk-quiet);color:var(--sdk-ink);border-color:var(--sdk-line);}
+.sudoku-room .btn:not(.primary):hover:not(:disabled) {background:var(--sdk-peer);}
+.sudoku-body {display:grid;gap:8px;justify-self:center;width:min(100%,432px);min-width:0;}
+.sudoku-topline {font-size:.8rem;color:var(--sdk-muted);}
+.sudoku-grid {overflow:hidden;border:2px solid var(--sdk-grid);border-radius:9px;background:var(--sdk-surface);width:100%;touch-action:manipulation;}
+.sudoku-row {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));}
+.sudoku-row:not(:last-child) {border-bottom:1px solid var(--sdk-line);}
+.sudoku-row:nth-child(3n):not(:last-child) {border-bottom:2px solid var(--sdk-grid);}
+.sudoku-cell {
+  display:grid;place-items:center;min-width:0;aspect-ratio:1;padding:0;color:var(--sdk-accent);
+  background:var(--sdk-surface);border:0;border-right:1px solid var(--sdk-line);
+  font-size:clamp(1rem,4vw,1.42rem);font-weight:640;line-height:1;font-variant-numeric:tabular-nums;
+  cursor:pointer;touch-action:manipulation;
+}
+.sudoku-cell:nth-child(3n):not(:last-child) {border-right:2px solid var(--sdk-grid);}
+.sudoku-cell:last-child {border-right:0;}
+.sudoku-cell.sudoku-given {color:var(--sdk-ink);font-weight:850;}
+.sudoku-cell.sudoku-related {background:var(--sdk-peer);}
+.sudoku-cell.sudoku-match {background:var(--sdk-match);}
+.sudoku-cell[aria-selected="true"] {background:var(--sdk-focus);box-shadow:inset 0 0 0 2px var(--sdk-accent);}
+.sudoku-cell.sudoku-conflict {color:var(--sdk-error-ink);background:var(--sdk-error);text-decoration:underline;}
+.sudoku-cell:focus-visible {outline:2px solid var(--sdk-accent);outline-offset:-3px;z-index:1;}
+.sudoku-keyhead .btn {font-size:.78rem;min-height:36px;}
+.sudoku-keys {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;}
+.sudoku-keys .btn {padding:0;min-width:0;min-height:43px;font-size:clamp(.96rem,4vw,1.22rem);font-weight:790;box-shadow:none;touch-action:manipulation;}
+.sudoku-status {margin:0;min-height:1.36em;color:var(--sdk-accent);font-weight:650;font-size:.87rem;}
+.sudoku-actions {justify-content:flex-start;}
+@media(max-width:370px) {.sudoku-room{padding:9px;gap:9px}.sudoku-toolbar select{padding-inline:4px}.sudoku-keyhead .btn{min-height:32px}.sudoku-head p{font-size:.75rem}.sudoku-best{padding-inline:7px}}

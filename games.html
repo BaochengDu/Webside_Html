@@ -13,10 +13,11 @@
 (()=>{
   const q=new URLSearchParams(location.search), id=q.get('game');
   document.documentElement.dataset.arcade=q.get('assist')==='play' || id==='thunder' ? 'thunder' :
-    ['snake','blocks','bricks','merge'].includes(id) ? 'play' : 'lobby';
+    id==='sudoku' ? 'sudoku' : ['snake','blocks','bricks','merge'].includes(id) ? 'play' : 'lobby';
 })();
 </script>
 <link rel="stylesheet" href="/arcade/arcade.css?v=2">
+<link rel="stylesheet" href="/arcade/sudoku.css?v=1">
 <style>
 :root{color-scheme:light;--paper:#f8f6ff;--ink:#211b35;--muted:#645875;--purple:#5733c6;--yellow:#ffed96;--line:#ddd3ee;--mono:ui-monospace,monospace}
 *{box-sizing:border-box}
@@ -97,13 +98,15 @@ dialog::backdrop{background:#211b35a0}
 <body data-bowen-page="games">
 <header class="top tools-account-header"><div class="top-in"><a class="arc-home" href="function.html"><span class="mark" aria-hidden="true">←</span> 功能导航</a><a class="arc-back" href="games.html"><span class="mark" aria-hidden="true">←</span> 选游戏</a><span class="serial">BOWEN / ARCADE</span><a class="personal-center" href="/account.html" title="在新标签页打开个人中心" target="_blank" rel="noopener">个人中心</a></div></header>
 <main id="arc-lobby">
-  <div class="arc-hero"><span class="eyebrow">BOWEN / MINI ARCADE</span><h1>小游戏<span>试玩</span></h1><p>选一局，休息一下。手机和电脑都能玩。</p><div class="arc-sticker" aria-hidden="true">✦<small>05 / GAMES</small></div></div>
+  <div class="arc-hero"><span class="eyebrow">BOWEN / MINI ARCADE</span><h1>小游戏<span>试玩</span></h1><p>选一局，休息一下。手机和电脑都能玩。</p><div class="arc-sticker" aria-hidden="true">✦<small>06 / GAMES</small></div></div>
   <div class="arc-grid"><a class="arc-card arc-thunder" href="?game=thunder"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="#b397ff" d="m32 5 24 48-17-7-7 10-7-10-17 7z"/><path fill="#ffed96" d="m26 52 6 11 6-11"/></svg></span><span class="arc-copy"><span class="eyebrow">01 / THUNDER</span><strong>雷霆战机</strong><span class="arc-desc">穿过星空，守住最后一道防线。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
 <a class="arc-card arc-snake" href="?game=snake"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="none" stroke="#79dcb1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M12 48h22V18h11"/><circle cx="47" cy="18" r="8" fill="#79dcb1"/><circle cx="50" cy="16" r="1.6" fill="#211b35"/><circle cx="50" cy="46" r="6" fill="#ff94a8"/></svg></span><span class="arc-copy"><span class="eyebrow">02 / SNAKE</span><strong>贪吃蛇</strong><span class="arc-desc">吃果子变长，别撞墙或撞到自己。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
 <a class="arc-card arc-blocks" href="?game=blocks"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill="#ffadce" d="M10 9h14v14H10zm16 0h14v14H26zm0 16h14v14H26zm16 0h14v14H42z"/><path fill="#8f8cf8" d="M10 41h14v14H10zm16 0h14v14H26zm16 0h14v14H42z"/></svg></span><span class="arc-copy"><span class="eyebrow">03 / BLOCKS</span><strong>俄罗斯方块</strong><span class="arc-desc">旋转、落下，排满一行就能消除。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
 <a class="arc-card arc-bricks" href="?game=bricks"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="22" height="9" rx="2" fill="#ffb77f"/><rect x="33" y="12" width="22" height="9" rx="2" fill="#ffb77f"/><rect x="15" y="24" width="22" height="9" rx="2" fill="#ffe49b"/><circle cx="40" cy="41" r="4" fill="#fff"/><rect x="16" y="51" width="28" height="6" rx="3" fill="#b397ff"/></svg></span><span class="arc-copy"><span class="eyebrow">04 / BRICKS</span><strong>打砖块</strong><span class="arc-desc">拖动挡板接球，把砖块全部打掉。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
 <a class="arc-card arc-merge" href="?game=merge"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="8" fill="#ffed96"/><text x="32" y="37" text-anchor="middle" fill="#261b43" font-size="17" font-weight="900">2048</text></svg></span><span class="arc-copy"><span class="eyebrow">05 / MERGE</span><strong>2048</strong><span class="arc-desc">滑动合并相同数字，试试拼出 2048。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
+<a class="arc-card arc-sudoku" href="?game=sudoku"><span class="arc-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="9" y="9" width="46" height="46" rx="8" fill="#e1d1ff"/><path d="M24 9v46m16-46v46M9 24h46M9 40h46" stroke="#7653b9" stroke-width="2"/><path d="M12 12h9v9h-9zm30 15h9v10h-9zM27 42h10v9H27z" fill="#7653b9"/></svg></span><span class="arc-copy"><span class="eyebrow">06 / SUDOKU</span><strong>数独</strong><span class="arc-desc">填满九宫格，挑战三档难度。</span></span><span class="arc-arrow" aria-hidden="true">↗</span></a>
 </div></main>
+<main id="sudoku-app"></main>
 <main id="arc-play">
   <section class="arc-machine" aria-labelledby="arc-title">
     <div class="arc-machine-head"><div><span class="eyebrow" id="arc-code">MINI ARCADE</span><h1 id="arc-title">小游戏</h1></div><div class="arc-scores"><div class="stat"><small>得分</small><strong id="arc-score">0</strong></div><div class="stat"><small>纪录</small><strong id="arc-best">0</strong></div></div></div>
@@ -148,7 +151,7 @@ dialog::backdrop{background:#211b35a0}
 <details class="arc-ranking" id="arc-ranking" open>
 <summary>站内排行榜</summary>
 <div class="rank-toolbar"><label for="rank-game">选择榜单</label><select id="rank-game">
-<option value="thunder">雷霆战机</option><option value="snake">贪吃蛇</option><option value="blocks">俄罗斯方块</option><option value="bricks">打砖块</option><option value="merge">2048</option>
+<option value="thunder">雷霆战机</option><option value="snake">贪吃蛇</option><option value="blocks">俄罗斯方块</option><option value="bricks">打砖块</option><option value="merge">2048</option><option value="sudoku">数独</option>
 </select><button type="button" class="btn" id="rank-refresh">刷新</button></div>
 <p>每款游戏展示前 20 名。登录后的有效对局结束会自动提交，只保留个人最高分；同分先达到的排前面。</p>
 <div class="rank-actions"><a href="/account.html" target="_blank" rel="noopener" id="rank-login" hidden>去个人中心登录</a><p id="rank-result" role="status"></p></div>
@@ -156,7 +159,8 @@ dialog::backdrop{background:#211b35a0}
 <table aria-label="站内排名"><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">得分</th></tr></thead><tbody id="rank-rows"></tbody></table>
 </details>
 <script>if(document.documentElement.dataset.arcade!=='lobby')document.getElementById('arc-ranking').removeAttribute('open');</script>
-<script type="module" src="/arcade/rankings.js?v=4"></script>
+<script type="module" src="/arcade/rankings.js?v=5"></script>
+<script type="module" src="/arcade/sudoku.js?v=1"></script>
 <dialog id="settingsModal" aria-labelledby="settingsTitle">
   <div class="dialog-head"><h2 id="settingsTitle">飞行设置</h2><button id="closeSettingsBtn" class="btn" aria-label="关闭设置">关闭</button></div>
   <label class="field">地图大小<select id="mapSize"><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label>

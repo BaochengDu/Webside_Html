@@ -4,7 +4,7 @@ const panel=byId('arc-ranking'), select=byId('rank-game'), rows=byId('rank-rows'
 const boardStatus=byId('rank-status'), result=byId('rank-result'), login=byId('rank-login');
 const endpoint='/api/game-rank';
 const mode=document.documentElement.dataset.arcade;
-const current=mode==='thunder'?'thunder':mode==='play'?new URLSearchParams(location.search).get('game'):null;
+const current=mode==='thunder'?'thunder':mode==='sudoku'?'sudoku':mode==='play'?new URLSearchParams(location.search).get('game'):null;
 let active=null, view=0, queue=Promise.resolve();
 const digits=new Intl.NumberFormat('zh-CN');
 if(current) select.value=current;
@@ -65,6 +65,7 @@ document.addEventListener('bowen-game-end',e=>{
   }
  }).catch(()=>tell(round,'暂时未能更新站内纪录。'));
 });
+document.addEventListener('bowen-sudoku-ranked',()=>{if(panel.open&&select.value==='sudoku')void showBoard();});
 byId('rank-refresh').addEventListener('click',showBoard);
 select.addEventListener('change',showBoard);
 panel.addEventListener('toggle',()=>{if(panel.open)void showBoard();});
