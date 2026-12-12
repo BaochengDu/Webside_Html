@@ -1,3 +1,4 @@
+import {freshPreviewStamp,sweepChatThumbs} from './web-preview-cache.mjs?v=1';
 import {MAX_IMAGE,safeId,openPhoto} from './chat-photo-wire.js?v=1';
 
 const DB='tongchat-web-photos-v1', ENDPOINT='/api/direct-messages?photo_relay=1';
@@ -61,11 +62,13 @@ function clearPending(owner,id){
  });
 }
 const forgetProof=(key,photo)=>put(key,{...photo,proof:null});
+const validThumb=(r,now=Date.now())=>freshPreviewStamp(r?.updatedAt,now);
+const nowThumb=(mine,blob)=>({mine,blob,updatedAt:Date.now()});
 function readVisible(owner,thread,rows){
  return transaction('readonly',(s,done)=>{
   const map=new Map();
   for(const [id,mine] of rows){
-   const r=s.get(tKey(owner,thread,id));r.onsuccess=()=>{const row=r.result;if(row?.mine===mine&&row.blob instanceof Blob&&row.blob.size<10000)map.set(id,row);};
+   const r=s.get(tKey(owner,thread,id));r.onsuccess=()=>{const row=r.result;if(row?.mine===mine&&validThumb(row)&&row.blob instanceof Blob&&row.blob.size<10000)map.set(id,row);};
   }
   done(map);
  });
@@ -170,7 +173,7 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   const thumbnail=cache.get(row.id);
   clearViewer();const selectedView=viewerEpoch,thread=c.thread,attachment=row.id;
   dialog.dataset.zoom='false';zoom.textContent='放大';
-  if(thumbnail){image.src=thumbnail.url;image.hidden=false;}progress.hidden=false;
+  if(thumbnail&&validThumb(thumbnail)){image.src=thumbnail.url;image.hidden=false;}progress.hidden=false;
   if(!dialog.open)dialog.showModal();
   try{
    if(!c.owner)await caps(c,true);
@@ -330,10 +333,10 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   const found=await readVisible(c.owner,c.thread,c.rows);requireCurrent(c);
   let changed=false;
   for(const [id,entry] of [...cache]){
-   if(!c.rows.has(id)||c.rows.get(id)!==entry.mine){URL.revokeObjectURL(entry.url);cache.delete(id);changed=true;}
+   if(!c.rows.has(id)||c.rows.get(id)!==entry.mine||!validThumb(entry)){URL.revokeObjectURL(entry.url);cache.delete(id);changed=true;}
   }
   for(const [id,row] of found){
-   if(!cache.has(id)){cache.set(id,{mine:row.mine,url:URL.createObjectURL(row.blob)});changed=true;}
+   if(!cache.has(id)){cache.set(id,{mine:row.mine,url:URL.createObjectURL(row.blob),updatedAt:row.updatedAt});changed=true;}
   }
   if(changed)onChange();
  }
@@ -371,9 +374,10 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   if(current(c)&&!cache.has(attachment)){
    void localThumbnail(blob).then(async preview=>{
     if(!preview||!current(c))return;
-    await put(tKey(c.owner,thread,attachment),{mine,blob:preview}).catch(()=>{});
+    const thumbnail=nowThumb(mine,preview);
+    await put(tKey(c.owner,thread,attachment),thumbnail).catch(()=>{});
     if(current(c)&&c.rows.get(attachment)===mine&&!cache.has(attachment)){
-     cache.set(attachment,{mine,url:URL.createObjectURL(preview)});onChange();
+     cache.set(attachment,{mine,url:URL.createObjectURL(preview),updatedAt:thumbnail.updatedAt});onChange();
     }
    }).catch(()=>{});
   }
@@ -401,10 +405,11 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
    }
    if(!blob)return;
    requireCurrent(c);
-   await put(tKey(c.owner,thread,attachment),{mine,blob}).catch(()=>{});
+   const thumbnail=nowThumb(mine,blob);
+   await put(tKey(c.owner,thread,attachment),thumbnail).catch(()=>{});
    requireCurrent(c);
    if(c.rows.get(attachment)===mine&&!cache.has(attachment)){
-    cache.set(attachment,{mine,url:URL.createObjectURL(blob)});
+    cache.set(attachment,{mine,url:URL.createObjectURL(blob),updatedAt:thumbnail.updatedAt});
    }
   }));
   requireCurrent(c);if(work.length)onChange();
@@ -412,6 +417,7 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
  const badReceipt=()=>new Error('收图确认格式不正确。');
  function sync(t,rows){
   if(!safeId(t?.id)||!visible())return;
+  void sweepChatThumbs({known:!!database});
   if(ctx?.thread!==t.id){reset();ctx={thread:t.id,controller:new AbortController(),rows:new Map(),allowed:false,cap:null,owner:null,device:null,pending:null,checked:0,nextAccountReceive:0,accountAttempted:new Map(),busy:false};}
   const c=ctx;c.allowed=t.can_send===true;if(!c.allowed&&selected?.c===c)closePreview();
   c.rows=new Map(rows.filter(validRow).map(m=>[m.id,m.mine]));
@@ -433,13 +439,21 @@ export function installPhotoChat({form,available,onChange,onSent,visible}){
   if(!ctx||!validRow(row)||ctx.rows.get(row.id)!==row.mine)return null;
   const photo=cache.get(row.id);
   const b=button('');b.className='dm-chat-photo';b.setAttribute('aria-label','查看聊天照片');
-  if(photo?.mine===row.mine){
+  if(photo?.mine===row.mine&&validThumb(photo)){
    const thumbnail=node('img');thumbnail.src=photo.url;thumbnail.alt='聊天照片缩略图';thumbnail.loading='lazy';thumbnail.draggable=false;
    b.append(thumbnail);
   }else{b.textContent='[照片] 查看';b.classList.add('dm-photo-empty');}
   b.onclick=()=>{const c=ctx;if(c&&c.rows.get(row.id)===row.mine)void openOriginal(c,row);};
   return b;
  }
+ const prune=()=>{
+  void sweepChatThumbs({known:!!database});
+  let changed=false;
+  for(const [id,entry] of cache)if(!validThumb(entry)){URL.revokeObjectURL(entry.url);cache.delete(id);changed=true;}
+  if(changed)onChange();
+ };
+ prune();window.addEventListener('pageshow',prune);window.addEventListener('focus',prune);
+ window.setInterval(prune,60_000);
  return {sync,reset,bubble};
 }
 

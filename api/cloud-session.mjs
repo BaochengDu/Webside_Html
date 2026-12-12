@@ -58,7 +58,35 @@ function transferOutput(res,body,action){
 }
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
+const shareToken=s=>typeof s==='string'&&s.length===32&&/^[A-Za-z0-9_-]{32}$/.test(s);
+async function travelPublic(args,cfg,net,res){
+  if(!plain(args)||!keyset(args,['token'])||!shareToken(args.token))
+    return res.status(200).json({status:'missing'});
+  // This branch is intentionally anonymous, even when the browser has a session.
+  const upstream=await net(cfg.host+rpc+'bowen_travel_link_read',{
+    method:'POST',headers:{apikey:cfg.publicKey,'Content-Type':'application/json'},
+    body:JSON.stringify({p_token:args.token}),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)
+  });
+  if(!upstream.ok)return res.status(503).end();
+  const data=await upstream.json();
+  if(data?.status==='missing')return res.status(200).json({status:'missing'});
+  if(data?.status!=='ok'||typeof data.id!=='string'||!uuid.test(data.id)
+    ||![data.title,data.start,data.end].every(v=>typeof v==='string')
+    ||!Array.isArray(data.events)||data.events.length>300)return res.status(503).end();
+  const events=data.events.map(e=>{
+    if(!plain(e)||typeof e.id!=='string'||!uuid.test(e.id)
+      ||![e.day,e.at,e.place,e.map,e.note].every(v=>typeof v==='string'))throw Error();
+    return {id:e.id,day:e.day,at:e.at,place:e.place,map:e.map,note:e.note};
+  });
+  return res.status(200).json({status:'ok',id:data.id,title:data.title,start:data.start,end:data.end,events});
+}
 function operation(action,args){
+  if(action==='travel'&&plain(args)&&keyset(args,['op','p'])&&plain(args.p)){
+    if(args.op==='link_create'&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
+      return [rpc+'bowen_travel_link_create','POST',{p_id:args.p.id}];
+    if(args.op==='link_join'&&keyset(args.p,['token'])&&shareToken(args.p.token))
+      return [rpc+'bowen_travel_link_join','POST',{p_token:args.p.token}];
+  }
   if(action==='travel'&&plain(args)&&args.op==='remove_trip'&&keyset(args,['op','p'])&&
     plain(args.p)&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
     return [rpc+'bowen_travel_remove_trip','POST',{p_id:args.p.id}];
@@ -147,10 +175,19 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return res.status(415).end();
     if(Number(req.headers['content-length'])>18000)return res.status(413).end();
     try{
+      let body;
+      try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return res.status(400).end();}
+      if(!plain(body)||typeof body.action!=='string')return res.status(400).end();
+      if(body.action==='travel_public')return await travelPublic(body.args,cfg,net,res);
       const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
       if(!tokenValid(prior))return res.status(401).end();
-      const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
-      if(!plain(body)||!plain(body.args??{})||typeof body.action!=='string')return res.status(400).end();
+      if(!plain(body.args??{}))return res.status(400).end();
+      if(body.action==='travel_identity'){
+        if(!keyset(body.args??{},[]))return res.status(400).end();
+        const actor=await identify(cfg,prior,net);
+        if(!actor)return res.status(401).end();
+        return res.status(200).json({id:actor});
+      }
       if(body.action==='membership_status'){
         if(!keyset(body.args??{},[]))return res.status(400).end();
         const actor=await identify(cfg,prior,net);

@@ -1,0 +1,416 @@
+import {uuid,icon} from '/travel-card.js?v=1';
+const $=id=>document.getElementById(id);
+const content=$('content'),status=$('status'),dialog=$('dialog'),form=$('form'),body=$('dialog-body'),actions=$('dialog-actions'),error=$('error');
+const prefix='bowen:travel:v1:',TTL=48*60*60*1000;
+const roles={owner:'创建者',editor:'可编辑',viewer:'仅查看'};
+const flags={missing:'找不到这个行程，或你没有查看权限。',denied:'你没有权限执行此操作。',invalid:'请检查输入的内容。',conflict:'这项安排已由其他人修改，请刷新后重试。',limited:'已超出操作限制，请稍后再试。',login:'请先登录潼Chat。'};
+const dateRx=/^\d{4}-\d{2}-\d{2}$/;
+const handleRx=/^[a-z0-9_]{3,32}$/;
+let actor=null,model=null,live=false,activeDay='',epoch=0,accountEpoch=0,dialogEpoch=0,submitAction=null,menu=null,timer;
+const el=(tag,txt='',cls='')=>{const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;return n;};
+const holder=(cls,...nodes)=>{const n=el('div','',cls);n.append(...nodes);return n;};
+function button(label,fn,cls='',symbol){
+ const n=el('button','','btn '+cls);n.type='button';if(symbol)n.append(icon(symbol));n.append(label);
+ if(fn)n.addEventListener('click',fn);return n;
+}
+function field(label,...nodes){const n=el('label',label,'field');n.append(...nodes);return n;}
+function input(type,value='',max){const i=el('input');i.type=type;i.value=value;if(max)i.maxLength=max;return i;}
+function select(rows,value,size=1){const s=el('select');for(const [key,text] of rows){const o=el('option',text);o.value=key;s.append(o);}s.value=value;if(size>1)s.size=size;return s;}
+function tripId(){const x=new URLSearchParams(location.search).get('trip');return uuid(x)?x.toLowerCase():null;}
+const shareToken=()=>/^#share=([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1]??null;
+const publicView=()=>location.hash.startsWith('#share=');
+function navigate(id){const path=id?'/travel.html?trip='+encodeURIComponent(id):'/travel.html';history.pushState(null,'',path);activeDay='';void refresh();}
+function validSummary(x){return x&&uuid(x.id)&&typeof x.title==='string'&&dateRx.test(x.start)&&dateRx.test(x.end)&&Object.hasOwn(roles,x.role);}
+function validResult(key,data){return key==='list'?Array.isArray(data?.items)&&data.items.every(validSummary):validSummary(data)&&data.id===key&&Array.isArray(data.events);}
+function readCached(key){
+ if(!actor)return null;
+ try{
+  const k=prefix+actor+':'+key, row=JSON.parse(localStorage.getItem(k));
+  if(!row||!(row.until>Date.now())||row.until>Date.now()+TTL||!validResult(key,row.data)){if(row)localStorage.removeItem(k);return null;}
+  return row.data;
+ }catch{return null;}
+}
+function drop(key){if(actor)try{localStorage.removeItem(prefix+actor+':'+key);}catch{}}
+function purge(){
+ let next=Infinity;
+ try{
+  for(const k of Object.keys(localStorage)){
+   if(!k.startsWith(prefix))continue;
+   try{const row=JSON.parse(localStorage.getItem(k));
+    if(!row||!Number.isFinite(row.until)||row.until<=Date.now())localStorage.removeItem(k);
+    else next=Math.min(next,row.until);
+   }catch{localStorage.removeItem(k);}
+  }
+ }catch{}
+ clearTimeout(timer);
+ if(Number.isFinite(next))timer=setTimeout(()=>{purge();if(!live&&model&&!readCached(tripId()??'list')){model=null;draw();say('本机缓存已过期，请联网后重试。');}},Math.max(next-Date.now()+5,20));
+}
+function remember(key,data){
+ if(!actor)return;
+ try{localStorage.setItem(prefix+actor+':'+key,JSON.stringify({until:Date.now()+TTL,data}));}catch{}
+ purge();
+}
+function reconcile(list){
+ const allowed=new Set(list.items.map(row=>row.id));
+ try{for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(prefix+actor+':'))continue;
+   const id=key.slice((prefix+actor+':').length);
+   if(uuid(id)&&!allowed.has(id))drop(id);
+ }}catch{}
+}
+function say(text){status.textContent=text;}
+class RequestError extends Error{constructor(code){super(flags[code]??'暂时无法连接，请稍后再试。');this.code=code;}}
+async function json(path,parameters){
+ const response=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),...(parameters?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(parameters)}:{})});
+ if(response.status===401)throw new RequestError('login');
+ if(response.status===403)throw new RequestError('denied');
+ if(response.status===404)throw new RequestError('missing');
+ if(!response.ok)throw new RequestError('network');
+ return response.json();
+}
+async function operation(op,p={}){
+ const data=await json('/api/cloud-session',{action:'travel',args:{op,p}});
+ if(data?.status!=='ok')throw new RequestError(data?.status??'network');
+ return data;
+}
+function blocked(){
+ accountEpoch++;epoch++;actor=null;model=null;live=false;dialog.close();closeMenu();draw();say('');
+ const id=tripId();$('login-link').href='/account.html?return=travel'+(id?'&trip='+id:'');$('login').hidden=false;
+}
+let accountLoading=null;
+async function identify(){
+ const serial=accountEpoch;
+ accountLoading??=json('/api/cloud-session',{action:'travel_identity',args:{}}).finally(()=>{accountLoading=null;});
+ const response=await accountLoading;
+ if(accountEpoch!==serial)return false;
+ if(!uuid(response?.id))throw new RequestError('network');
+ if(actor&&actor!==response.id){model=null;live=false;dialog.close();closeMenu();draw();}
+ actor=response.id;
+ return true;
+}
+async function refresh({preserve=false,checkAccount=false}={}){
+ if(publicView())return publicRefresh();
+ const serial=++epoch,id=tripId(),key=id??'list';
+ closeMenu();$('login').hidden=true;
+ if(!preserve){model=null;live=false;draw();}
+ say('正在加载行程…');purge();
+ try{
+  if((!actor||checkAccount)&&!await identify())return;
+  if(serial!==epoch)return;
+  const cached=readCached(key);
+  if(cached&&!preserve){model=cached;draw();say('正在刷新 · 当前显示本机缓存');}
+  const data=await operation(id?'get':'list',id?{id}:{});
+  if(serial!==epoch)return;
+  if(!validResult(key,data))throw new RequestError('network');
+  if(!id)reconcile(data);
+  remember(key,data);model=data;live=true;draw();say('');
+ }catch(ex){
+  if(serial!==epoch)return;
+  if(ex.code==='login'){drop(key);blocked();return;}
+  if(ex.code==='missing'||ex.code==='denied'){drop(key);if(id)drop('list');model=null;live=false;draw();}
+  if(!model){
+   content.replaceChildren(holder('panel',el('p',ex.message||flags.missing),holder('actions',button('重试',()=>void refresh({checkAccount:true})),...(id?[button('返回我的旅行',()=>navigate(null))]:[]))));
+   say('');
+  }else{live=false;draw();say('暂未同步 · 当前显示本机缓存');}
+ }
+}
+function hero(title,caption,...buttons){
+ const h=holder('hero',holder('',el('div','潼Chat · 旅行行程','eyebrow'),el('h1',title),el('p',caption)));
+ if(buttons.length)h.append(holder('actions',...buttons));return h;
+}
+const range=(a,b)=>a===b?a:a+' 至 '+b;
+function draw(){
+ if(!model){content.replaceChildren();return;}
+ if(tripId()||publicView()){drawTrip();return;}
+ const add=button('新建行程',createTrip,'primary','plus'),join=button('输入邀请码',joinTrip,'','code');
+ add.disabled=join.disabled=!live;
+ const header=hero('和好友一起出发','把每天的安排、地点和备注放到一条时间线上。',join,add);
+ const list=holder('trips');
+ for(const trip of model.items){
+  const view=button('查看行程 ›',()=>navigate(trip.id),'primary');
+  const controls=holder('actions',view);
+  const card=el('article','','trip-card');card.append(holder('',el('h3',trip.title),el('p',range(trip.start,trip.end)+' · '+roles[trip.role])),controls);
+  if(live&&trip.role==='owner'){
+   controls.prepend(button('分享',()=>shareTrip(trip),'','share'));
+   const more=button('⋯',()=>openMenu(trip,more),'icon');
+   more.setAttribute('aria-label','行程操作：'+trip.title);more.setAttribute('aria-haspopup','true');controls.append(more);
+   card.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(trip,more,e.clientX,e.clientY);});
+   let clock,ox,oy;
+   const cancel=()=>clearTimeout(clock);
+   card.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||e.target.closest('button,a'))return;
+    ox=e.clientX;oy=e.clientY;clock=setTimeout(()=>openMenu(trip,more,ox,oy),500);
+   });
+   card.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-ox,e.clientY-oy)>10)cancel();});
+   for(const event of ['pointerup','pointercancel','pointerleave'])card.addEventListener(event,cancel);
+  }
+  list.append(card);
+ }
+ if(!list.childElementCount)list.append(holder('panel',el('strong','还没有行程'),el('p','新建一个行程，或输入好友的邀请码。')));
+ content.replaceChildren(header,holder('bar',el('h2','我的旅行')),list);
+}
+function localDate(){const d=new Date();return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');}
+function days(trip){
+ const a=Date.parse(trip.start),b=Date.parse(trip.end),all=[];
+ for(let n=a;Number.isFinite(n)&&n<=b&&all.length<90;n+=86400000)all.push(new Date(n).toISOString().slice(0,10));return all;
+}
+const pad=n=>String(n).padStart(2,'0');
+const labelDate=day=>Number(day.slice(5,7))+'月'+Number(day.slice(8,10))+'日';
+function mapProvider(text){
+ if(typeof text!=='string'||text.length>2048||!/^https:\/\//i.test(text)||/[\s\\]/u.test(text))return null;
+ const host=/^https:\/\/([^/]+)(?:\/.*)?$/iu.exec(text)?.[1]?.toLowerCase();
+ if(!host)return null;
+ try{
+  const url=new URL(text),name=host===url.hostname&&!url.username&&!url.password&&!url.port?(
+   /(^|\.)(amap|gaode)\.com$/.test(host)?'高德地图':
+   /(^|\.)(maps?\.baidu\.com|lbsyun\.baidu\.com)$/.test(host)?'百度地图':
+   /(^|\.)map(api)?\.qq\.com$/.test(host)?'腾讯地图':
+   /(^|\.)maps\.apple\.com$/.test(host)?'Apple 地图':
+   /(^|\.)(maps\.app\.goo\.gl|maps\.google\.com)$/.test(host)||
+   /^(www\.)?google\.com$/.test(host)&&/^\/maps(\/|$)/.test(url.pathname)?'Google 地图':null):null;
+  return name?{name,href:url.href}:null;
+ }catch{return null;}
+}
+function mapCard(link){
+ const a=el('a','','map');a.href=link.href;a.target='_blank';a.rel='noopener noreferrer';a.append(icon('pin'),'打开'+link.name+' ↗');return a;
+}
+function drawTrip(){
+ const trip=model,publicMode=publicView(),editable=!publicMode&&live&&(trip.role==='owner'||trip.role==='editor'),all=days(trip);
+ if(!all.includes(activeDay))activeDay=all[0];
+ const top=hero(trip.title,range(trip.start,trip.end)+' · '+(publicMode?'分享链接 · 仅浏览':roles[trip.role]),
+  ...(publicMode?[button('保存到我的旅行',savePublic,'primary','plus')]:[button('返回我的旅行',()=>navigate(null))]),
+  ...(!publicMode&&live&&trip.role==='owner'?[button('分享',()=>shareTrip(trip),'','share')]:[]),
+  ...(editable?[button('添加安排',()=>editEvent(trip),'primary','plus')]:[]));
+ const tabs=holder('day-tabs');tabs.setAttribute('aria-label','按天查看');
+ for(const [i,day] of all.entries()){
+  const b=button('第'+(i+1)+'天 · '+labelDate(day),()=>{activeDay=day;drawTrip();const current=content.querySelector('[aria-pressed=true]');current?.focus({preventScroll:true});current?.scrollIntoView({block:'nearest',inline:'nearest'});});b.setAttribute('aria-pressed',String(day===activeDay));tabs.append(b);
+ }
+ const list=el('ol','','timeline');
+ const events=trip.events.filter(e=>e?.day===activeDay&&uuid(e.id)&&typeof e.at==='string'&&typeof e.place==='string').sort((a,b)=>a.at.localeCompare(b.at));
+ for(const event of events){
+  const row=el('li','','event'),at=el('time',event.at);at.dateTime=event.at;
+  const node=el('div','','node');node.setAttribute('aria-hidden','true');
+  const text=holder('event-body',el('h3',event.place));
+  if(event.note)text.append(el('p',event.note));
+  const link=mapProvider(event.map);if(link)text.append(mapCard(link));
+  if(editable)text.append(holder('actions',button('编辑安排',()=>editEvent(trip,event)),button('删除安排',()=>removeEvent(trip,event),'danger')));
+  row.append(at,node,text);list.append(row);
+ }
+ content.replaceChildren(top,tabs,list.childElementCount?list:holder('panel',el('p','这一天还没有安排。')));
+}
+function closeMenu(){menu?.remove();menu=null;}
+function openMenu(trip,more,x,y){
+ closeMenu();
+ if(!live||trip.role!=='owner')return;
+ menu=holder('menu',button('删除行程',()=>{closeMenu();removeTrip(trip);},'danger'));document.body.append(menu);
+ const m=menu.getBoundingClientRect(),b=more.getBoundingClientRect();
+ menu.style.left=Math.max(4,Math.min(x??b.right-m.width,innerWidth-m.width-4))+'px';
+ menu.style.top=Math.max(4,Math.min(y??b.bottom+6,innerHeight-m.height-4))+'px';
+ menu.firstElementChild.focus({preventScroll:true});
+}
+document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&!e.target.closest('[aria-haspopup=true]'))closeMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+window.addEventListener('resize',closeMenu);
+window.addEventListener('scroll',closeMenu,{passive:true});
+function modal(title,fields,submitLabel,fn,{danger=false}={}){
+ dialogEpoch++;
+ $('dialog-title').textContent=title;body.replaceChildren(...fields);actions.replaceChildren();error.textContent='';
+ submitAction=fn??null;
+ actions.append(button(fn?'取消':'关闭',()=>dialog.close()));
+ if(fn){const submit=button(submitLabel,null,danger?'danger':'primary');submit.type='submit';actions.append(submit);}
+ if(!dialog.open)dialog.showModal();
+}
+dialog.querySelector('.close').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{if(!dialog.open){dialogEpoch++;submitAction=null;error.textContent='';}});
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(!submitAction)return;
+ const serial=dialogEpoch,task=submitAction,trigger=actions.querySelector('[type=submit]');
+ submitAction=null;trigger.disabled=true;error.textContent='';
+ try{await task();}
+ catch(ex){
+  if(ex.code==='login'){blocked();return;}
+  if(serial===dialogEpoch&&dialog.open){error.textContent=ex.message||'操作失败，请重试。';submitAction=task;trigger.disabled=false;}
+  if(ex.code==='conflict')void refresh({preserve:true});
+ }
+});
+function valid(condition,message){if(!condition)throw Error(message);}
+function createTrip(){
+ const title=input('text','',60),a=input('date',localDate()),b=input('date',localDate());
+ title.required=a.required=b.required=true;title.placeholder='例如：深圳周末两日游';b.min=a.value;
+ a.onchange=()=>{b.min=a.value;if(b.value<a.value)b.value=a.value;};
+ modal('新建旅行行程',[field('行程名称',title),field('开始日期',a),field('结束日期',b)],'创建行程',async()=>{
+  valid(title.value.trim()&&a.value&&b.value&&Date.parse(b.value)-Date.parse(a.value)<90*86400000,'请输入行程名称，日期范围最多 90 天。');
+  const result=await operation('create',{title:title.value.trim(),start:a.value,end:b.value});
+  if(!uuid(result.id))throw new RequestError('network');dialog.close();drop('list');navigate(result.id);
+ });
+}
+function joinTrip(){
+ const code=input('text','',6);code.inputMode='numeric';code.pattern='[0-9]{6}';code.required=true;code.placeholder='六位邀请码';
+ modal('输入邀请码',[field('好友发来的六位邀请码',code)],'加入行程',async()=>{
+  let result;
+  try{result=await operation('join',{code:code.value.trim()});}catch(e){if(e.code==='missing')throw Error('邀请码无效或已过期，请让好友重新生成。');throw e;}
+  if(!uuid(result.id))throw new RequestError('network');dialog.close();drop('list');navigate(result.id);
+ });
+}
+function wheel(max,value,label){
+ const s=select(Array.from({length:max},(_,i)=>[pad(i),pad(i)]),value,3);
+ s.setAttribute('aria-label',label);
+ s.addEventListener('wheel',e=>{if(!e.deltaY)return;e.preventDefault();const step=e.deltaY>0?1:-1;
+  s.selectedIndex=(s.selectedIndex+step+max)%max;s.options[s.selectedIndex]?.scrollIntoView({block:'nearest'});
+ },{passive:false});
+ return s;
+}
+function editEvent(trip,event){
+ const daysList=days(trip).map(day=>[day,day]);
+ const date=select(daysList,event?.day??activeDay),place=input('text',event?.place??'',100),link=input('url',event?.map??'',2048),note=el('textarea');
+ const hour=wheel(24,event?.at?.slice(0,2)??'09','小时'),minute=wheel(60,event?.at?.slice(3,5)??'30','分钟');
+ note.maxLength=500;note.value=event?.note??'';note.rows=3;note.placeholder='例如：从哪个入口集合';place.required=true;
+ link.placeholder='粘贴地图分享链接（HTTPS）';
+ const time=holder('field',el('span','时间'),holder('wheel',hour,el('span','：'),minute));time.classList.add('field');
+ modal(event?'编辑安排':'添加安排',[field('日期',date),time,field('目的地名称',place),field('地图分享链接（选填）',link),field('备注（选填）',note)],'保存安排',async()=>{
+  const map=link.value.trim();
+  valid(place.value.trim(),'请填写目的地名称。');
+  valid(!map||mapProvider(map),'请粘贴高德、百度、腾讯、Apple 或 Google 地图的 HTTPS 分享链接。');
+  await operation('save',{id:trip.id,day:date.value,at:hour.value+':'+minute.value,place:place.value.trim(),map,note:note.value.trim(),...(event?{event:event.id,rev:event.rev}:{})});
+  activeDay=date.value;dialog.close();drop(trip.id);await refresh({preserve:true});
+ });
+ requestAnimationFrame(()=>{for(const s of [hour,minute])if(s.selectedIndex>0)s.scrollTop=Math.max(0,(s.selectedIndex-1)*(s.options[0]?.offsetHeight||24));});
+}
+function removeEvent(trip,event){
+ modal('删除安排',[el('p','确定删除「'+event.place+'」这项安排？')],'删除安排',async()=>{
+  await operation('delete',{id:trip.id,event:event.id,rev:event.rev});dialog.close();drop(trip.id);await refresh({preserve:true});
+ },{danger:true});
+}
+function removeTrip(trip){
+ modal('删除行程',[el('p','确定删除「'+trip.title+'」？所有安排、邀请码和好友访问权限都会一并移除，且无法撤销。')],'删除行程',async()=>{
+  try{await operation('remove_trip',{id:trip.id});}
+  catch(e){if(e.code==='missing'){drop(trip.id);drop('list');dialog.close();await refresh();say('行程已不存在，或你没有删除权限。');return;}throw e;}
+  drop(trip.id);drop('list');dialog.close();await refresh();say('行程已删除。');
+ },{danger:true});
+}
+async function peers(){
+ const seen=new Set(),rows=[];let last=null;
+ for(let i=0;i<10;i++){
+  const data=await json('/api/direct-messages'+(last?'?'+new URLSearchParams({before:last.updated_at,prior:last.id}):''));
+  if(!Array.isArray(data.items))throw new RequestError('network');
+  for(const row of data.items)if(uuid(row.id)&&!seen.has(row.id)&&row.status==='accepted'&&row.can_send&&handleRx.test(row.username)){
+   seen.add(row.id);rows.push(row);
+  }
+  last=data.items.at(-1);if(!data.has_more||!last?.updated_at||!uuid(last.id))break;
+ }
+ return rows;
+}
+function shareTrip(trip){
+ const preview=holder('share-card',icon('trip'),el('strong',trip.title),el('span','查看行程 ›'));
+ modal('分享行程',[
+  holder('trip-share-actions',button('发送到聊天',()=>void choosePeer(trip),'primary','chat'),button('生成邀请码',()=>generateCode(trip),'','code'),button('生成分享链接',()=>generateLink(trip),'','share')),
+  button('管理好友查看／编辑权限',()=>void members(trip)),
+  preview
+ ]);
+}
+async function choosePeer(trip){
+ modal('发送到聊天',[el('p','正在加载可发送的私信会话…')]);
+ const serial=dialogEpoch;
+ try{
+  const items=await peers();if(serial!==dialogEpoch||!dialog.open)return;
+  if(!items.length){modal('发送到聊天',[el('p','没有可发送的私信会话。请先在聊天里建立好友会话。')]);return;}
+  const choose=select([['','选择好友'],...items.map(t=>[t.id,(t.nickname||t.username)+' (@'+t.username+')'])],'');
+  choose.required=true;
+  const radios=['仅我可编辑','允许所选好友编辑'].map((label,i)=>{const box=input('radio',String(i));box.name='sharing-role';box.checked=!i;const row=el('label','','role');row.append(box,label);return {box,row};});
+  let idempotent,chosen;
+  modal('发送到聊天',[field('好友私信会话',choose),...radios.map(o=>o.row),el('p','仅我可编辑：本次分享给的新好友只能查看，不影响已经授权的成员。')],'发送行程',async()=>{
+   const peer=items.find(t=>t.id===choose.value);valid(peer,'请选择一个好友。');
+   if(chosen!==peer.id){chosen=peer.id;idempotent=crypto.randomUUID();}
+   await operation('share',{id:trip.id,recipient:peer.username,thread:peer.id,message:idempotent});
+   let report='行程已发送到好友的聊天。';
+   if(radios[1].box.checked){
+    try{await operation('role',{id:trip.id,recipient:peer.username,role:'editor'});}
+    catch{report='行程已发送，但未能授予编辑权限。可到分享里的权限管理重试。';}
+   }
+   dialog.close();drop(trip.id);
+   if(tripId()===trip.id)await refresh({preserve:true});
+   say(report);
+  });
+ }catch(ex){if(serial===dialogEpoch&&dialog.open){if(ex.code==='login')blocked();else error.textContent=ex.message;}}
+}
+function generateCode(trip){
+ modal('生成邀请码',[el('p','邀请码有效期为 24 小时。再次生成会让旧码失效；通过邀请码加入的好友默认仅查看。')],'生成邀请码',async()=>{
+  const {code}=await operation('code',{id:trip.id});valid(/^\d{6}$/.test(code),'未能生成有效邀请码。');
+  modal('行程邀请码',[el('p','请把这六位数字发给你想邀请的好友。有效期为 24 小时。'),el('div',code,'code'),button('复制邀请码',async()=>{
+   try{await navigator.clipboard.writeText(code);error.textContent='邀请码已复制。';}catch{error.textContent='无法自动复制，请选中上方数字手动复制。';}
+  })]);
+ });
+}
+function generateLink(trip){
+ modal('生成分享链接',[el('p','知道链接的任何人都能查看当前行程、地点和备注，但不能编辑。链接 7 天后失效；重新生成会让旧链接失效。')],'生成分享链接',async()=>{
+  const {token,expires_at}=await operation('link_create',{id:trip.id});
+  valid(/^[A-Za-z0-9_-]{32}$/.test(token??''),'未能生成分享链接。');
+  const link=location.origin+'/travel.html#share='+token,fieldValue=input('text',link);
+  fieldValue.readOnly=true;fieldValue.onfocus=()=>fieldValue.select();
+  const expires=Date.parse(expires_at);
+  modal('行程分享链接',[
+   el('p',Number.isFinite(expires)?'有效期至 '+new Date(expires).toLocaleString('zh-CN')+'。':'链接有效期 7 天。'),
+   field('分享链接',fieldValue),
+   button('复制链接',async()=>{
+    try{await navigator.clipboard.writeText(link);error.textContent='链接已复制。';}
+    catch{fieldValue.select();error.textContent='无法自动复制，请手动复制选中的链接。';}
+   })
+  ]);
+ });
+}
+async function publicRefresh(){
+ const serial=++epoch,token=shareToken();closeMenu();$('login').hidden=true;live=false;
+ if(!model||model.publicKey!==token){model=null;draw();}say('正在加载分享行程…');
+ try{
+  if(!token)throw new RequestError('missing');
+  const data=await json('/api/cloud-session',{action:'travel_public',args:{token}});
+  if(serial!==epoch)return;
+  if(data.status!=='ok')throw new RequestError(data.status??'network');
+  if(!uuid(data.id)||typeof data.title!=='string'||!dateRx.test(data.start)||!dateRx.test(data.end)||!Array.isArray(data.events))throw new RequestError('network');
+  model={id:data.id,title:data.title,start:data.start,end:data.end,events:data.events,role:'viewer',publicKey:token};
+  draw();say('');
+ }catch(ex){
+  if(serial!==epoch)return;
+  model=null;draw();say('');
+  content.replaceChildren(holder('panel',el('p',ex.code==='missing'||ex.code==='denied'?'这个行程链接不存在或已失效，请向创建者索取新链接。':'暂时无法加载分享行程，请稍后重试。'),button('重试',()=>void publicRefresh())));
+ }
+}
+function savePublic(){
+ const token=shareToken();if(!token)return;
+ modal('保存到我的旅行',[el('p','登录后可保存行程。保存后默认仅查看，编辑需要创建者授权。')],'保存行程',async()=>{
+  try{
+   const {id}=await operation('link_join',{token});
+   if(!uuid(id))throw new RequestError('network');
+   dialog.close();drop('list');navigate(id);
+  }catch(ex){
+   if(ex.code==='login'){
+    const a=el('a','去登录','btn primary');a.href='/account.html?return=travel-share#share='+token;
+    modal('请先登录潼Chat',[el('p','登录后会回到这个分享行程，再点保存即可。'),a]);return;
+   }
+   if(ex.code==='missing'||ex.code==='denied'){dialog.close();await publicRefresh();return;}
+   throw ex;
+  }
+ });
+}
+async function members(trip){
+ modal('好友权限',[el('p','正在加载…')]);const serial=dialogEpoch;
+ try{
+  const data=await operation('get',{id:trip.id});if(serial!==dialogEpoch||!dialog.open)return;
+  if(data.role!=='owner'){drop(trip.id);throw new RequestError('denied');}
+  const entries=Object.entries(data.members??{}).filter(([u,r])=>handleRx.test(u)&&['editor','viewer'].includes(r));
+  if(!entries.length){modal('好友权限',[el('p','暂无好友加入。可先发送到聊天，或让好友通过邀请码加入。')]);return;}
+  const member=select(entries.map(([u])=>[u,'@'+u]),entries[0][0]),role=select([['viewer','仅查看'],['editor','可编辑']],entries[0][1]);
+  const old=new Map(entries);member.onchange=()=>{role.value=old.get(member.value);};
+  modal('好友权限',[field('好友',member),field('对该好友的权限',role)],'保存权限',async()=>{
+   await operation('role',{id:trip.id,recipient:member.value,role:role.value});dialog.close();drop(trip.id);
+   if(tripId()===trip.id)await refresh({preserve:true});say('好友权限已更新。');
+  });
+ }catch(ex){if(serial===dialogEpoch&&dialog.open){if(ex.code==='login')blocked();else error.textContent=ex.message;}}
+}
+const moved=()=>{activeDay='';dialog.close();void refresh();};
+addEventListener('popstate',moved);addEventListener('hashchange',moved);
+addEventListener('storage',e=>{if(e.key==='bowen:travel:logout'){if(publicView()){actor=null;accountEpoch++;}else blocked();}});
+addEventListener('pageshow',e=>{if(e.persisted)void refresh({checkAccount:true});});
+addEventListener('online',()=>void refresh({checkAccount:true,preserve:live}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dialog.open)void refresh({checkAccount:true,preserve:live});});
+void refresh();

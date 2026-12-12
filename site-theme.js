@@ -24,6 +24,16 @@
     for (const element of document.querySelectorAll(control)) element.value = mode;
   }
   paint();
+  // Once the site is open again, remove old disposable app caches even if
+  // the user opens a different tool. A closed browser cannot run this work.
+  void import('/web-preview-cache.mjs?v=1').catch(()=>{});
+  void import('/model-cache-retention.js?v=1').then(()=>{
+    const purge=()=>globalThis.tongModelCache?.sweep();
+    void purge();
+    window.addEventListener('pageshow',purge);
+    window.addEventListener('focus',purge);
+    window.setInterval(purge,60_000);
+  }).catch(()=>{});
   document.addEventListener('DOMContentLoaded', paint, {once:true});
   document.addEventListener('change', event => {
     const element = event.target;

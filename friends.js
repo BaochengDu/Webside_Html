@@ -1,3 +1,4 @@
+import {previews} from '/web-preview-cache.mjs?v=1';
 import {profileName} from '/chat-identity.js?v=1';
 const $=id=>document.getElementById(id),feed=$('feed'),more=$('more');
 const login=$('needs-login'),writer=$('writer'),form=$('write-form'),textarea=$('post-body');
@@ -103,18 +104,32 @@ async function photoPayload(file){
   throw new Error('照片压缩后仍然太大，请换一张。');
  }finally{bitmap.close();}
 }
+function previewKey(parent,cursor){
+ return 'moments:'+(parent||'feed')+':'+(cursor?.id||'first');
+}
 function read(parent,cursor){
- const q=new URLSearchParams();
+ const q=new URLSearchParams(),started=Date.now();
  if(parent)q.set('parent',parent);
  if(cursor){q.set('before',cursor.created_at);q.set('prior',cursor.id);}
  return fetch('/api/friends'+(q.size?'?'+q:''),{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{
-  const data=await r.json().catch(()=>null);if(!r.ok||!Array.isArray(data?.items))throw Error(data?.error||'暂时没加载出来。');
+  const data=await r.json().catch(()=>null);
+  const key=previewKey(parent,cursor);
+  if(!r.ok||!Array.isArray(data?.items)){
+   if([401,403,404,410].includes(r.status))previews.drop(key);
+   throw Error(data?.error||'暂时没加载出来。');
+  }
+  // bowen_friends_feed only returns published rows. Read permission, the
+  // caller's liked flags, and private moderation never enter offline storage.
+  if(data.media_complete!==false)previews.put(key,{items:data.items.map(row=>({
+   id:row.id,nickname:row.nickname,body:row.body,created_at:row.created_at,
+   likes:row.likes,liked:false,replies:row.replies,photos:row.photos
+  })),has_more:data.has_more},started);
   signedIn=data.signed_in;
   $('who').textContent=signedIn?'聊点什么？':'游客可以浏览，登录后可以互动。';
   return data;
  });
 }
-function card(post,isReply=false){
+function card(post,isReply=false,preview=false){
  const item=newNode('article',isReply?'reply':'post');item.id='post-'+post.id;if(replyTarget===post.id||highlight===post.id)item.classList.add('post-target');
  const meta=newNode('div','post-meta');
  const when=newNode('time','',dt.format(new Date(post.created_at)));when.dateTime=post.created_at;
@@ -131,7 +146,7 @@ function card(post,isReply=false){
   }catch(e){if(e.http===401){signedIn=false;needLogin();}else $('feed-status').textContent=e.message;}
   finally{like.disabled=false;}
  });
- like.setAttribute('aria-pressed',String(post.liked));actions.append(like);
+ like.setAttribute('aria-pressed',String(post.liked));like.disabled=preview;actions.append(like);
  item.append(meta);if(post.body)item.append(newNode('p','post-body',post.body));if(!isReply&&post.photos?.length)item.append(photos(post.photos));item.append(actions);
  if(!isReply){
   const list=newNode('div','replies');list.hidden=true;
@@ -140,37 +155,63 @@ function card(post,isReply=false){
   const open=button('查看回复（'+post.replies+'）',()=>{
    list.hidden=!list.hidden;open.setAttribute('aria-expanded',String(!list.hidden));
    open.textContent=(list.hidden?'查看回复（':'收起回复（')+post.replies+'）';
-   if(!list.hidden&&!loaded)void loadReplies();
+   if(!list.hidden)void loadReplies();
   });
-  open.setAttribute('aria-expanded','false');let cursor=null,loaded=false,repliesBusy=false;
+  open.setAttribute('aria-expanded','false');let cursor=null,repliesBusy=false;
   async function loadReplies(append=false){
    if(repliesBusy)return;
-   repliesBusy=true;note.textContent='加载回复中…';next.disabled=true;
-   try{
-    const v=await read(post.id,append?cursor:null);
+   const prior=append?cursor:null,key=previewKey(post.id,prior),saved=previews.get(key);
+   let painted=[];
+   repliesBusy=true;note.textContent=saved?'显示上次回复，正在刷新…':'加载回复中…';next.disabled=true;
+   if(saved){
     if(!append)output.replaceChildren();
+    painted=saved.items.map(row=>card(row,true,true));output.append(...painted);
+   }
+   try{
+    const v=await read(post.id,prior);
+    if(!append)output.replaceChildren();
+    else painted.forEach(n=>n.remove());
     for(const row of v.items)output.append(card(row,true));
-    cursor=v.items.at(-1)??null;loaded=true;next.hidden=!v.has_more;
+    cursor=v.items.at(-1)??null;next.hidden=!v.has_more;
     note.textContent=output.children.length?'':'还没有回复。';
-   }catch(e){note.textContent=e.message;next.hidden=false;}
+   }catch(e){
+    if(append||!previews.get(key))painted.forEach(n=>n.remove());
+    note.textContent=saved&&painted.some(n=>n.isConnected)?'未能刷新，显示上次回复。':e.message;
+    next.hidden=false;
+   }
    finally{next.disabled=false;repliesBusy=false;}
   }
   if(highlight===post.id&&replyTarget){list.hidden=false;open.setAttribute('aria-expanded','true');open.textContent='收起回复（'+post.replies+'）';void loadReplies().then(()=>document.getElementById('post-'+replyTarget)?.scrollIntoView({block:'center'}));}
   post.refresh=async()=>{post.replies++;list.hidden=false;open.setAttribute('aria-expanded','true');open.textContent='收起回复（'+post.replies+'）';await loadReplies();};
-  actions.append(button('回复',()=>compose(post)),open);
+  const reply=button('回复',()=>compose(post));reply.disabled=preview;
+  actions.append(reply,open);
   list.append(output,note,next);item.append(list);
  }
  return item;
 }
 async function load(append=false){
- if(loading)return;loading=true;more.disabled=true;$('feed-status').textContent='加载中…';
- try{
-  const data=highlight&&!append?await mediaRead('?post='+encodeURIComponent(highlight)).then(result=>{signedIn=result.signed_in;$('who').textContent='正在查看一条动态。';return {items:[result.item],has_more:false};}):await read(null,append?mainCursor:null);
+ if(loading)return;loading=true;more.disabled=true;
+ const prior=append?mainCursor:null,key=previewKey(null,prior),saved=highlight?null:previews.get(key);
+ let painted=[];
+ $('feed-status').textContent=saved?'显示上次动态，正在刷新…':'加载中…';
+ if(saved){
   if(!append)feed.replaceChildren();
+  painted=saved.items.map(row=>card(row,false,true));feed.append(...painted);
+ }
+ try{
+  const data=highlight&&!append?await mediaRead('?post='+encodeURIComponent(highlight)).then(result=>{signedIn=result.signed_in;$('who').textContent='正在查看一条动态。';return {items:[result.item],has_more:false};}):await read(null,prior);
+  if(!append)feed.replaceChildren();
+  else painted.forEach(n=>n.remove());
   for(const row of data.items)feed.append(card(row));
   mainCursor=data.items.at(-1)??null;more.textContent='加载更多动态';more.hidden=!data.has_more;
   $('feed-status').textContent=feed.children.length?'':'还没有动态。来发第一条吧。';
- }catch(e){$('feed-status').textContent=e.message;more.textContent=mainCursor?'重试加载更多':'重新加载';more.hidden=false;}
+ }catch(e){
+  // For a failed append, discard the temporary rows so retry cannot
+  // duplicate them. A cached first page remains available to read.
+  if(append||!previews.get(key))painted.forEach(n=>n.remove());
+  if(!append)mainCursor=null;
+  $('feed-status').textContent=painted.some(n=>n.isConnected)?'未能刷新，显示上次动态。':e.message;more.textContent=append?'重试加载更多':'重新加载';more.hidden=false;
+ }
  finally{more.disabled=false;loading=false;}
 }
 more.onclick=()=>load(Boolean(mainCursor));
@@ -200,7 +241,7 @@ void load();void setupReview();
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
  // Returning via Back can restore the old DOM after a logout on another page.
- signedIn=null;
+ signedIn=null;mainCursor=null;feed.replaceChildren();
  if(login.open)login.close();
  void load();void setupReview();
 });

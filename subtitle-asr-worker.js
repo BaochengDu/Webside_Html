@@ -1,6 +1,10 @@
 /* Mandarin speech-to-text in a dedicated worker with no media network calls. */
 'use strict';
 
+importScripts('./model-cache-retention.js?v=1');
+const retention=self.tongModelCache;
+void retention.sweep();
+
 const RATE = 16000, FEED = 1600;
 const ASSETS = new URL('./vendor/', self.location.href);
 const REV = 'zipformer-ctc-zh-20250401-sherpa203-v3';
@@ -55,18 +59,26 @@ async function asset(name) {
     cache = await self.caches.open(cacheName);
     hit = await cache.match(url);
   } catch (_) { /* Private sessions can disable durable cache. */ }
-  if (hit && hit.ok) return new Uint8Array(await hit.arrayBuffer());
-  const response = await fetch(url, {cache:'force-cache', credentials:remote[name]?'omit':'same-origin',referrerPolicy:'no-referrer'});
-  if (!response.ok) throw new Error('暂时无法下载本地识别组件，请检查网络后重试。');
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if(remote[name]) {
-    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-    if(digest!==remote[name][1])throw new Error('本地模型组件校验失败，请刷新重试。');
+  let bytes;
+  if (retention.valid(hit)) {
+    try { bytes=new Uint8Array(await hit.arrayBuffer()); } catch {}
+    if(bytes&&await validateRemote(name,bytes))return bytes;
   }
-  if (cache) cache.put(url, new Response(bytes, {headers:{
+  if(hit)await cache?.delete(url).catch(()=>{});
+  const response = await fetch(url, {cache:'no-store', credentials:remote[name]?'omit':'same-origin',referrerPolicy:'no-referrer'});
+  if (!response.ok) throw new Error('暂时无法下载本地识别组件，请检查网络后重试。');
+  bytes = new Uint8Array(await response.arrayBuffer());
+  if(!await validateRemote(name,bytes))throw new Error('本地模型组件校验失败，请刷新重试。');
+  if (cache) await cache.put(url, new Response(bytes, {headers:{
     'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
+    [retention.header]:String(Date.now()),
   }})).catch(() => {});
   return bytes;
+}
+async function validateRemote(name,bytes){
+  if(!remote[name])return true;
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  return digest===remote[name][1];
 }
 
 let engine, modulesLoaded = false, running = false;

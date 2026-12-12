@@ -1,3 +1,4 @@
+import {previews,publicPreview} from '/web-preview-cache.mjs?v=1';
 import {profileName} from '/chat-identity.js?v=1';
 let images=[];
 const $=id=>document.getElementById(id);
@@ -81,20 +82,58 @@ function albumSelect(onlySub,initial){
  if([...s.options].some(x=>x.value===initial))s.value=initial;
  return s;
 }
-async function load(){
- $('add-photo').disabled=true;
- try{
- current=await call();
- if(reviewLink&&current.staff){selection='review';reviewLink=false;}
+const ALBUM_PREVIEW='album:public';
+let loadSerial=0;
+function publicAlbum(data){
+ if(data?.signedIn!==false||data.staff!==false||!Array.isArray(data.albums)||!Array.isArray(data.photos))return null;
+ const albums=data.albums.filter(a=>a.visibility==='public').map(({id,title,is_submission,visibility,is_friends})=>({id,title,is_submission,visibility,is_friends}));
+ const ids=new Set(albums.map(a=>a.id));
+ const photos=data.photos.filter(p=>p.status==='published'&&ids.has(p.album_id)).map(({id,album_id,title,caption,status})=>({id,album_id,title,caption,status}));
+ return {albums,photos,signedIn:false,staff:false,canCreate:false};
+}
+function applyAlbum(data,preview=false){
+ const showing=viewer.open?visible[index]?.id:null;
+ current=data;
+ if(!preview&&reviewLink&&current.staff){selection='review';reviewLink=false;}
+ else if(selection==='review'&&!current.staff)selection='all';
  for(const a of current.albums)names[a.id]=a.title;
  images=current.photos.map(p=>({...p,category:p.album_id}));
+ if(selection!=='review'&&selection!=='all'&&!current.albums.some(a=>a.id===selection)){selection='all';page=1;}
  filterBar.replaceChildren(...[{id:'all',title:'全部'},...current.albums].map(a=>button(a.title,()=>pick(a.id),{'data-category':a.id,'aria-pressed':String(selection===a.id)})));
- $('add-album').hidden=!current.canCreate;$('review').hidden=!current.staff;$('add-photo').disabled=false;
- if(selection!=='review'&&selection!=='all'&&!current.albums.some(a=>a.id===selection))selection='all';
- editAlbum.hidden=!current.albums.find(a=>a.id===selection)?.can_rename;
- $('album-note').textContent='';render();
- }catch{
- $('album-note').textContent='相册暂时无法连接。请刷新后重试。';$('add-photo').disabled=true;
+ $('add-album').hidden=preview||!current.canCreate;$('review').hidden=preview||!current.staff;$('add-photo').disabled=preview;
+ editAlbum.hidden=preview||!current.albums.find(a=>a.id===selection)?.can_rename;
+ render();
+ if(viewer.open){
+  const next=visible.findIndex(p=>p.id===showing);
+  if(next<0)viewer.close();
+  else{index=next;drawViewer();}
+ }
+}
+async function load(){
+ const made=++loadSerial,started=Date.now(),stored=previews.get(ALBUM_PREVIEW);
+ $('add-photo').disabled=true;
+ if(stored){applyAlbum(stored,true);$('album-note').textContent='显示上次公开相册，正在刷新…';}
+ try{
+  const live=await call();
+  if(made!==loadSerial)return;
+  if(!Array.isArray(live?.albums)||!Array.isArray(live?.photos))throw Error();
+  applyAlbum(live);$('album-note').textContent='';
+  const publicRows=publicAlbum(live);
+  if(publicRows)previews.put(ALBUM_PREVIEW,publicRows,started);
+  else{
+   // A separate cookie-free fetch is deliberate: the logged-in response may
+   // contain private albums, pending photos, uploader identities or rights.
+   const publicStarted=Date.now();
+   void publicPreview('/api/album').then(result=>{
+    const safe=publicAlbum(result);
+    if(made===loadSerial&&safe)previews.put(ALBUM_PREVIEW,safe,publicStarted);
+   }).catch(error=>{if(made===loadSerial&&[401,403,404,410].includes(error.status))previews.drop(ALBUM_PREVIEW);});
+  }
+ }catch(error){
+  if(made!==loadSerial)return;
+  if([401,403,404,410].includes(error.code)){previews.drop(ALBUM_PREVIEW);applyAlbum({albums:[],photos:[]},true);}
+  $('album-note').textContent=previews.get(ALBUM_PREVIEW)?'未能刷新，显示上次公开相册。':'相册暂时无法连接。请刷新后重试。';
+  $('add-photo').disabled=true;
  }
 }
 function field(title,control){const label=node('label');label.append(node('span','',title),control);return label;}
@@ -163,5 +202,8 @@ $('add-photo').disabled=true;$('add-photo').onclick=()=>{if(!$('add-photo').disa
 editAlbum.onclick=()=>show('edit-friends');
 $('review').onclick=()=>pick(selection==='review'?'all':'review');
 search.oninput=()=>{page=1;render();};
-window.addEventListener('pageshow',e=>{if(e.persisted)load();});
+window.addEventListener('pageshow',e=>{if(e.persisted){
+ if(viewer.open)viewer.close();if(dialog.open)dialog.close();
+ applyAlbum({albums:[],photos:[]},true);load();
+}});
 load();

@@ -96,7 +96,7 @@ export function installLocalChatVoice({button,input,status,canRecord=()=>true,ta
   return new Promise((resolve,reject)=>{
    const signal=j.controller.signal;
    if(signal.aborted){reject(abortError());return;}
-   try{engine??=new Worker(new URL('/subtitle-asr-worker.js?v=3',location.origin));}catch(e){reject(e);return;}
+   try{engine??=new Worker(new URL('/subtitle-asr-worker.js?v=4',location.origin));}catch(e){reject(e);return;}
    const w=engine;
    const dispose=()=>{
     clearTimeout(timer);signal.removeEventListener('abort',onAbort);w.removeEventListener('message',onMessage);w.removeEventListener('error',onFault);

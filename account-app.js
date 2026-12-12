@@ -22,6 +22,14 @@ function returnAfterLogin(){
  const p=new URLSearchParams(location.search),target=p.get('return'),peer=p.get('peer'),thread=p.get('thread');
  const handle=typeof peer==='string'&&/^[a-z0-9_]{3,32}$/i.test(peer);
  if(target==='profile'){location.assign('/profile.html'+(handle?'?user='+encodeURIComponent(peer):''));return;}
+ if(target==='travel-share'){
+  const token=/^#share=([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1];
+  location.assign('/travel.html'+(token?'#share='+token:''));return;
+ }
+ if(target==='travel'){
+  const id=p.get('trip');
+  location.assign('/travel.html'+(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id??'')?'?trip='+id:''));return;
+ }
  if(target==='direct-messages'){
   const valid=typeof thread==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(thread);
   const q=new URLSearchParams();if(valid)q.set('thread',thread);else if(handle)q.set('peer',peer);if(p.get('app')==='1'&&/Android|Bowen/i.test(navigator.userAgent))q.set('app','1');
@@ -185,6 +193,7 @@ $('staff-feedback-refresh').onclick=$('refresh').onclick;
 $('logout').onclick=()=>task(async()=>{
   const response=await fetch('/api/cloud-session',{method:'DELETE',cache:'no-store',signal:AbortSignal.timeout(12000)});
   if(response.status!==204&&response.status!==503)throw Error('logout failed');
+  try{for(const key of Object.keys(localStorage))if(key.startsWith('bowen:travel:v1:'))localStorage.removeItem(key);localStorage.setItem('bowen:travel:logout',String(Date.now()));}catch{}
   showLogin();note(response.ok?'已退出登录。':'本机已退出，服务器端退出未确认。');
 },'退出失败，请稍后再试。');
 

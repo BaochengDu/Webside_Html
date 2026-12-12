@@ -5,7 +5,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest">
 <meta charset="utf-8">
-<script src="/site-theme.js?v=1"></script>
+<script src="/site-theme.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f6ff">
 <meta name="description" content="Bowen 的功能导航：找 AI 分身聊两句、逛相册，或者玩一局小游戏。">
@@ -41,6 +41,13 @@ h1 span{color:var(--purple)}
 .sticker span{font:800 .66rem var(--mono);letter-spacing:.06em}
 .catalog{padding-block:clamp(30px,4vw,57px) clamp(47px,8vw,85px)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+
+.catalog-group{margin-bottom:clamp(26px,5vw,49px)}
+.catalog-heading{display:flex;align-items:center;gap:9px;font-size:clamp(1.13rem,2.5vw,1.53rem);font-weight:820;margin-bottom:12px;letter-spacing:.02em}
+.catalog-heading::before{content:"";width:7px;height:18px;border-radius:5px;background:#9c72d2}
+.catalog-single{grid-template-columns:minmax(0,1fr)}
+.travel{--surface:#eee4ff}
+
 .card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(67px,.36fr);align-items:center;gap:15px;min-height:181px;padding:clamp(17px,3.2vw,28px);border:1.5px solid var(--ink);border-radius:21px;background:var(--surface);box-shadow:4px 4px var(--ink);transition:transform .18s,box-shadow .18s;overflow:hidden}
 .card:hover{transform:translate(-2px,-3px);box-shadow:6px 7px var(--ink)}
 .card:active{transform:translate(2px,2px);box-shadow:2px 2px var(--ink)}
@@ -57,8 +64,8 @@ h1 span{color:var(--purple)}
 .meeting-tool{--surface:#efe2ff}
 .copy,.art{position:relative;z-index:1}
 .label{display:inline-block;color:#4c327e;margin-bottom:8px}
-.card h2{font-size:clamp(1.35rem,3.7vw,2.2rem);line-height:1.12;letter-spacing:-.055em}
-.featured h2{font-size:clamp(1.65rem,5vw,3.35rem)}
+.card h3{font-size:clamp(1.35rem,3.7vw,2.2rem);line-height:1.12;letter-spacing:-.055em}
+.featured h3{font-size:clamp(1.65rem,5vw,3.35rem)}
 .card p{margin-top:7px;color:#534363;font-size:.92rem}
 .tag{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 9px;border:1px solid #2b2045;border-radius:7px;background:#fff8;color:var(--ink);letter-spacing:0;font-size:.73rem}
 .featured .tag{padding:8px 12px;background:var(--purple);border-color:var(--purple);color:#fff;margin-top:17px}
@@ -89,7 +96,7 @@ h1 span{color:var(--purple)}
 @media(max-width:360px){
   .wrap{width:calc(100% - 28px)}.sticker{display:none}.hero-row{grid-template-columns:1fr}
   .featured{grid-template-columns:minmax(0,1fr) 84px}.card{padding:14px;gap:9px}
-  .card h2{font-size:1.3rem}
+  .card h3{font-size:1.3rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 .soon{grid-column:1/-1;display:flex;align-items:center;gap:14px;min-width:0;padding:13px clamp(13px,3vw,22px);border:1px dashed #a996cd;border-radius:15px;background:#f0eafd;color:var(--ink)}
@@ -145,49 +152,88 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
     <div><p class="kicker">BOWEN / PLAYGROUND</p><h1>功能<span>导航</span></h1><p class="lead">聊两句、逛相册，或者玩一局。</p></div>
     <div class="sticker" aria-hidden="true"><b>✷</b><span>MADE BY BOWEN</span></div>
   </div></div>
-  <nav class="wrap catalog" aria-label="功能列表"><div class="grid">
-    <a class="card featured" id="avatar-chat-entry" href="/function.html?chat=avatar">
-      <div class="copy"><span class="label">01 / AI AVATAR</span><h2>杜岳潼的 AI 分身</h2><p>平时找不到站长？那就跟 AI 站长聊两句吧。</p><span class="tag">召唤分身 <span aria-hidden="true">↗</span></span></div>
-      <span class="art avatar-art" aria-hidden="true"><img src="image/touxiang.png" width="178" height="178" alt=""></span>
-    </a>
-    <a class="card friends" href="/friends.html">
-      <div class="copy"><span class="label">02 / FRIENDS</span><h2>我的朋友圈</h2><p>看动态、回两句，给喜欢的文字点个赞。</p><span class="tag">打开朋友圈 <span aria-hidden="true">↗</span></span></div>
+  <nav class="wrap catalog" aria-label="功能列表">
+  <section class="catalog-group" aria-labelledby="social-heading">
+    <h2 class="catalog-heading" id="social-heading">社交</h2>
+    <div class="grid catalog-single">
+      <a class="card friends" href="/friends.html">
+      <div class="copy"><span class="label">01 / FRIENDS</span><h3>我的朋友圈</h3><p>看动态、回两句，给喜欢的文字点个赞。</p><span class="tag">打开朋友圈 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" viewBox="0 0 108 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 45h51a8 8 0 0 1 8 8v19a8 8 0 0 1-8 8H46L33 88v-8H22a8 8 0 0 1-8-8V53a8 8 0 0 1 8-8Z" fill="#acdfc1"/><path d="M39 19h51a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H67L54 70v-9H39a8 8 0 0 1-8-8V27a8 8 0 0 1 8-8Z" fill="#fffbf6"/><path d="M65 49s-12-7-12-13c0-6 8-9 12-3 4-6 12-3 12 3 0 6-12 13-12 13Z" fill="#f4a9cc"/><path d="M13 16v14M6 23h14m72 56v12m-6-6h12"/></svg>
-    </a>
-    <a class="card album" href="album.html" target="_blank" rel="noopener">
-      <div class="copy"><span class="label">03 / ALBUM</span><h2>相册一览</h2><p>翻翻小站里存下的图片。</p><span class="tag">打开相册 <span aria-hidden="true">↗</span></span></div>
+      </a>
+    </div>
+  </section>
+  <section class="catalog-group" aria-labelledby="life-heading">
+    <h2 class="catalog-heading" id="life-heading">生活</h2>
+    <div class="grid">
+      <a class="card travel" href="/travel.html">
+      <div class="copy"><span class="label">02 / TRAVEL</span><h3>旅行行程</h3><p>按天安排时间、地点和备注，把行程发给同行好友。</p><span class="tag">打开行程 <span aria-hidden="true">↗</span></span></div>
+      <svg class="art" viewBox="0 0 108 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 31 39 20 65 30 91 18v60L65 90 39 79l-21 11Z" fill="#fffbf6"/>
+      <path d="M39 21v57m26-46v57" stroke="#a68bd6"/>
+      <path d="M72 42c0 10-16 24-16 24S40 52 40 42a16 16 0 1 1 32 0Z" fill="#d9befd"/>
+      <circle cx="56" cy="41" r="5" fill="#fff1aa"/>
+      </svg>
+      </a>
+      <a class="card album" href="album.html" target="_blank" rel="noopener">
+      <div class="copy"><span class="label">03 / ALBUM</span><h3>相册一览</h3><p>翻翻小站里存下的图片。</p><span class="tag">打开相册 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="28" width="63" height="57" rx="8" fill="#dd93b1"/><rect x="22" y="17" width="63" height="59" rx="8" fill="#fff9fb"/><path d="m27 67 19-22 13 11 9-13 12 24Z" fill="#eda7c3"/><circle cx="65" cy="34" r="6" fill="#ffed96"/><path d="M10 15h11m-5-5v11M86 84h10m-5-5v10"/></svg>
-    </a>
-    <a class="card games" href="games.html">
-      <div class="copy"><span class="label">04 / ARCADE</span><h2>小游戏试玩</h2><p>雷霆战机、贪吃蛇等 5 款小游戏。</p><span class="tag">选个游戏 <span aria-hidden="true">↗</span></span></div>
-      <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 27h36c11 0 17 7 21 22l5 18c2 10-6 16-14 10L67 64H33L20 77C12 83 4 77 6 67l5-18c4-15 10-22 21-22Z" fill="#bca7fa"/><path d="M32 39v18m-9-9h18"/><circle cx="70" cy="43" r="3.7" fill="#ffef97"/><circle cx="79" cy="53" r="3.7" fill="#ffef97"/><path d="M47 52h6m-8-31 6-7 6 7M8 18h13m-6-6v13"/></svg>
-    </a>
-    <a class="card pdf-tool" href="pdf-tools.html">
-      <div><span class="eyebrow">05 / PDF TOOLS</span><h2>PDF 小工具</h2><p>合并、提取页面、图片转 PDF。</p><span class="tag">导入的数据不会被记录</span></div>
-      <svg class="art" viewBox="0 0 108 100" aria-hidden="true"><path d="M20 18h56l14 14v53H20z" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M76 18v14h14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="44" width="85" height="26" rx="6" fill="#ffed96" stroke="currentColor" stroke-width="2"/><text x="53" y="62" text-anchor="middle" font-size="18" font-family="monospace" font-weight="700">PDF</text></svg>
-    </a>
-    <a class="card image-tool" href="image-tools.html">
-      <div><span class="eyebrow">06 / IMAGE TOOLS</span><h2>图片小工具</h2><p>压缩、改尺寸，给人像换底色。证件照还能排版打印。</p><span class="tag">打开工具 ↗</span></div>
+      </a>
+    </div>
+  </section>
+  <section class="catalog-group" aria-labelledby="ai-heading">
+    <h2 class="catalog-heading" id="ai-heading">聊天与 AI</h2>
+    <div class="grid catalog-single">
+      <a class="card featured" id="avatar-chat-entry" href="/function.html?chat=avatar">
+      <div class="copy"><span class="label">04 / AI AVATAR</span><h3>杜岳潼的 AI 分身</h3><p>平时找不到站长？那就跟 AI 站长聊两句吧。</p><span class="tag">召唤分身 <span aria-hidden="true">↗</span></span></div>
+      <span class="art avatar-art" aria-hidden="true"><img src="image/touxiang.png" width="178" height="178" alt=""></span>
+      </a>
+    </div>
+  </section>
+  <section class="catalog-group" aria-labelledby="files-heading">
+    <h2 class="catalog-heading" id="files-heading">处理文件</h2>
+    <div class="grid">
+      <a class="card image-tool" href="image-tools.html">
+      <div><span class="eyebrow">05 / IMAGE TOOLS</span><h3>图片小工具</h3><p>压缩、改尺寸，给人像换底色。证件照还能排版打印。</p><span class="tag">打开工具 ↗</span></div>
       <svg class="art" viewBox="0 0 110 100" aria-hidden="true"><rect x="16" y="17" width="75" height="66" rx="9" fill="#a990e6" stroke="currentColor" stroke-width="2"/><rect x="23" y="10" width="75" height="66" rx="9" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="77" cy="29" r="8" fill="#ffed96" stroke="currentColor" stroke-width="2"/><path d="m30 67 21-24 14 12 9-7 17 19z" fill="#cbb7ff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-    </a>
-    <a class="card meeting-tool" href="/meeting-minutes.html">
-      <div class="copy"><span class="label">TOOL / MEETING NOTES</span><h2>转写会议纪要</h2><p>上传录音，整理讨论要点、决议和待办，编辑后下载。</p><span class="tag">打开纪要工具 <span aria-hidden="true">↗</span></span></div>
+      </a>
+      <a class="card pdf-tool" href="pdf-tools.html">
+      <div><span class="eyebrow">06 / PDF TOOLS</span><h3>PDF 小工具</h3><p>合并、提取页面、图片转 PDF。</p><span class="tag">导入的数据不会被记录</span></div>
+      <svg class="art" viewBox="0 0 108 100" aria-hidden="true"><path d="M20 18h56l14 14v53H20z" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M76 18v14h14" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="44" width="85" height="26" rx="6" fill="#ffed96" stroke="currentColor" stroke-width="2"/><text x="53" y="62" text-anchor="middle" font-size="18" font-family="monospace" font-weight="700">PDF</text></svg>
+      </a>
+      <a class="card scan-tool" href="document-scan.html">
+      <div><span class="eyebrow">07 / DOCUMENT SCAN</span><h3>文档扫描</h3><p>拍照找边、裁正，加滤镜后导出 JPG 或多页 PDF。</p><span class="tag">开始扫描 ↗</span></div>
+      <svg class="art" viewBox="0 0 110 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="31" y="12" width="48" height="73" rx="6" fill="#fffdf7"/><path d="M41 32h27m-27 8h20m-20 23h26m-26 8h18M15 31V17h12m56 0h12v14m0 35v15H83m-56 0H15V66"/><rect x="15" y="48" width="80" height="9" rx="4" fill="#ffdb75"/></svg>
+      </a>
+    </div>
+  </section>
+  <section class="catalog-group" aria-labelledby="media-heading">
+    <h2 class="catalog-heading" id="media-heading">音视频</h2>
+    <div class="grid">
+      <a class="card video-tool" href="video-subtitles.html">
+      <div><span class="eyebrow">08 / VIDEO SUBTITLES</span><h3>视频字幕</h3><p>普通话自动转写，预览样式，添加中英双语字幕。</p><span class="tag">打开字幕工作台 ↗</span></div>
+      <svg class="art" viewBox="0 0 128 112" fill="none" aria-hidden="true"><rect x="17" y="23" width="93" height="66" rx="14" fill="#d3b9fa" stroke="#241c36" stroke-width="4"/><path d="M56 42v22l18-11-18-11Z" fill="#fff1a5" stroke="#241c36" stroke-width="3" stroke-linejoin="round"/><path d="M35 74h24m8 0h24M16 13v14m-7-7h14m89 65v15m-7-7h14" stroke="#241c36" stroke-width="3.5" stroke-linecap="round"/></svg>
+      </a>
+      <a class="card meeting-tool" href="/meeting-minutes.html">
+      <div class="copy"><span class="label">09 / MEETING NOTES</span><h3>转写会议纪要</h3><p>上传录音，整理讨论要点、决议和待办，编辑后下载。</p><span class="tag">打开纪要工具 <span aria-hidden="true">↗</span></span></div>
       <svg class="art" viewBox="0 0 108 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="13" width="62" height="78" rx="12" fill="#fffdfa"/><rect x="40" y="8" width="30" height="15" rx="5" fill="#d7beff"/><path d="M36 40l4 4 8-9m-12 22 4 4 8-9m-12 22 4 4 8-9m10-28h16m-16 17h16m-16 17h16"/><path d="M88 36c1-8 5-11 11-12-6-1-10-5-11-12-1 7-5 11-11 12 7 1 10 5 11 12Z" fill="#ffdb81"/></svg>
-    </a>
-    <a class="card video-tool" href="video-subtitles.html">
-<div><span class="eyebrow">07 / VIDEO SUBTITLES</span><h2>视频字幕</h2><p>普通话自动转写，预览样式，添加中英双语字幕。</p><span class="tag">打开字幕工作台 ↗</span></div>
-<svg class="art" viewBox="0 0 128 112" fill="none" aria-hidden="true"><rect x="17" y="23" width="93" height="66" rx="14" fill="#d3b9fa" stroke="#241c36" stroke-width="4"/><path d="M56 42v22l18-11-18-11Z" fill="#fff1a5" stroke="#241c36" stroke-width="3" stroke-linejoin="round"/><path d="M35 74h24m8 0h24M16 13v14m-7-7h14m89 65v15m-7-7h14" stroke="#241c36" stroke-width="3.5" stroke-linecap="round"/></svg>
-</a>
-<a class="card scan-tool" href="document-scan.html">
-<div><span class="eyebrow">08 / DOCUMENT SCAN</span><h2>文档扫描</h2><p>拍照找边、裁正，加滤镜后导出 JPG 或多页 PDF。</p><span class="tag">开始扫描 ↗</span></div>
-<svg class="art" viewBox="0 0 110 100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="31" y="12" width="48" height="73" rx="6" fill="#fffdf7"/><path d="M41 32h27m-27 8h20m-20 23h26m-26 8h18M15 31V17h12m56 0h12v14m0 35v15H83m-56 0H15V66"/><rect x="15" y="48" width="80" height="9" rx="4" fill="#ffdb75"/></svg>
-</a>
-<aside class="soon" aria-labelledby="soon-title">
+      </a>
+    </div>
+  </section>
+  <section class="catalog-group" aria-labelledby="play-heading">
+    <h2 class="catalog-heading" id="play-heading">休闲</h2>
+    <div class="grid catalog-single">
+      <a class="card games" href="games.html">
+      <div class="copy"><span class="label">10 / ARCADE</span><h3>小游戏试玩</h3><p>雷霆战机、贪吃蛇、数独等 6 款小游戏。</p><span class="tag">选个游戏 <span aria-hidden="true">↗</span></span></div>
+      <svg class="art" aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-width="2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M32 27h36c11 0 17 7 21 22l5 18c2 10-6 16-14 10L67 64H33L20 77C12 83 4 77 6 67l5-18c4-15 10-22 21-22Z" fill="#bca7fa"/><path d="M32 39v18m-9-9h18"/><circle cx="70" cy="43" r="3.7" fill="#ffef97"/><circle cx="79" cy="53" r="3.7" fill="#ffef97"/><path d="M47 52h6m-8-31 6-7 6 7M8 18h13m-6-6v13"/></svg>
+      </a>
+    </div>
+  </section>
+  <aside class="soon" aria-labelledby="soon-title">
       <span class="soon-mark" aria-hidden="true">✦</span>
       <div><h2 id="soon-title">其他应用</h2><p>新玩意儿还在制作中。</p></div>
       <span class="soon-status">待开发</span>
     </aside>
-  </div></nav>
+</nav>
 </main>
 <footer class="footer"><div class="wrap footer-row"><span>© 2025–2026 杜岳潼 / Bowen</span><span class="footer-note">BOWEN.EXE ✶</span></div></footer>
 <dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">

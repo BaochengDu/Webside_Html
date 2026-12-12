@@ -145,7 +145,7 @@ async function cloudReady(){
 }
 function workerTranscribe(pcm,signal,notify){
  return new Promise((resolve,reject)=>{
-  const w=state.worker??=new Worker('./subtitle-asr-worker.js?v=3');
+  const w=state.worker??=new Worker('./subtitle-asr-worker.js?v=4');
   const done=()=>{w.removeEventListener('message',on);w.removeEventListener('error',err);signal.removeEventListener('abort',cancel)};
   const fail=e=>{done();w.terminate();state.worker=null;reject(e)};
   const cancel=()=>fail(new DOMException('已取消','AbortError'));

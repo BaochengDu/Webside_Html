@@ -1,6 +1,6 @@
 import {installAiMessageActions} from '/chat-ai-message-actions.js?v=1';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
-import {installLocalChatVoice} from '/chat-local-voice.js?v=3';
+import {installLocalChatVoice} from '/chat-local-voice.js?v=4';
 let localKnowledge;
 void import('./site-help-knowledge.js?v=6').then(x=>{localKnowledge=x}).catch(()=>{});
 const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);

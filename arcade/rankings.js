@@ -1,3 +1,4 @@
+import {previews} from '/web-preview-cache.mjs?v=1';
 import {profileName} from '/chat-identity.js?v=1';
 const byId=id=>document.getElementById(id);
 const panel=byId('arc-ranking'), select=byId('rank-game'), rows=byId('rank-rows');
@@ -14,23 +15,34 @@ async function call(action,game,more={}){
  if(!r.ok){const e=new Error(data.error||'排行榜暂不可用。');e.http=r.status;throw e;}
  return data;
 }
+function renderBoard(data){
+ rows.replaceChildren();
+ for(const item of data){
+  const tr=document.createElement('tr');
+  const rank=document.createElement('td'),name=document.createElement('td'),score=document.createElement('td');
+  rank.textContent=item.rank;name.append(profileName(item.username,item.nickname,{avatar:!!item.username}));score.textContent=digits.format(item.score);
+  tr.append(rank,name,score);rows.append(tr);
+ }
+}
 async function showBoard(){
- const game=select.value, thisView=++view;
- rows.replaceChildren();boardStatus.textContent='正在加载榜单…';
+ const game=select.value, thisView=++view,started=Date.now(),key='rank:'+game,cached=previews.get(key);
+ renderBoard(cached||[]);
+ boardStatus.textContent=cached?'显示上次榜单，正在刷新…':'正在加载榜单…';
  try{
   const r=await fetch(endpoint+'?game='+encodeURIComponent(game),{cache:'no-store',signal:AbortSignal.timeout(10000)});
   const data=await r.json();
-  if(!r.ok||!Array.isArray(data.rows))throw Error();
+  if(!r.ok||!Array.isArray(data.rows)){const e=new Error();e.status=r.status;throw e;}
+  // Account IDs in live results are login-gated. Keep only the guest projection.
+  previews.put(key,data.rows.map(({rank,nickname,score})=>({rank,nickname,score})),started);
   if(view!==thisView)return;
-  for(const item of data.rows){
-   const tr=document.createElement('tr');
-   const rank=document.createElement('td'),name=document.createElement('td'),score=document.createElement('td');
-   rank.textContent=item.rank;name.append(profileName(item.username,item.nickname,{avatar:!!item.username}));score.textContent=digits.format(item.score);
-   tr.append(rank,name,score);
-   rows.append(tr);
-  }
+  renderBoard(data.rows);
   boardStatus.textContent=rows.children.length?'':'还没有上榜成绩，来拿第一个名次。';
- }catch{if(view===thisView)boardStatus.textContent='暂时加载不了排行榜，可以点刷新再试。';}
+ }catch(error){
+  if([401,403,404].includes(error.status))previews.drop(key);
+  if(view!==thisView)return;
+  if([401,403,404].includes(error.status))renderBoard([]);
+  boardStatus.textContent=previews.get(key)?'暂未更新，显示上次榜单。':'暂时加载不了排行榜，可以点刷新再试。';
+ }
 }
 function tell(round,message,needsLogin=false){
  if(active!==round)return;
