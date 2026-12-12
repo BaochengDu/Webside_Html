@@ -59,6 +59,10 @@ function transferOutput(res,body,action){
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
 function operation(action,args){
+  if(action==='travel'&&plain(args)&&typeof args.op==='string'&&
+    ['list','create','get','save','delete','code','join','share','role'].includes(args.op)&&
+    plain(args.p)&&new TextEncoder().encode(JSON.stringify(args.p)).length<=9000&&keyset(args,['op','p']))
+    return [rpc+'bowen_travel_op','POST',{op:args.op,p:args.p}];
   if(action==='credit_transfer_capabilities'&&keyset(args,[]))
     return [rpc+'bowen_credit_transfer_capabilities','POST',{}];
   if(action==='credit_transfer'&&keyset(args,['recipient','amount','request_id'])&&typeof args.recipient==='string'&&handle.test(args.recipient)
