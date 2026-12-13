@@ -53,3 +53,14 @@ html[data-account-logout=native] .account-logout{display:none!important}
 @media(max-width:450px){.account-portrait #profile-avatar-form{grid-template-columns:minmax(0,1fr)}}
 
 .account-site-owner{display:inline-block;vertical-align:.08em;white-space:nowrap;margin-inline-start:.3rem;border-radius:999px;padding:.24rem .65rem;background:#d60b39;color:#fff;font-size:.9rem;line-height:1.35;font-weight:850;letter-spacing:.05em;box-shadow:0 2px 0 #80001d24}
+
+#staff-users{margin:.8rem 0}
+.staff-row{display:flex;justify-content:space-between;align-items:center;gap:.55rem;margin:0;padding:.68rem .1rem;border:0;border-radius:0;border-bottom:1px solid var(--b-border,#d9c9ec);background:transparent}
+.staff-row strong{margin:0}.staff-identity{min-width:0;overflow-wrap:anywhere}
+.staff-row button,#staff-user-close{flex:none;min-height:42px;min-width:54px}
+#staff-user-dialog{width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 28px);overflow:auto;background:var(--b-surface,#fff9ff);color:var(--b-text,var(--ink));border:1px solid var(--b-border,#c6b7e9);border-radius:17px;padding:clamp(14px,4vw,22px)}
+#staff-user-dialog::backdrop{background:#22153788}
+#staff-user-summary{margin:.3rem 0 .9rem;overflow-wrap:anywhere}
+#staff-user-status{margin:.6rem 0 0}#staff-user-status:empty{display:none}
+.staff-permission{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--b-border,#d9c9ec)}
+.staff-permission span{text-align:right}

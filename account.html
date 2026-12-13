@@ -2,7 +2,7 @@
   <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
-<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=6"><script type="module" src="/account-app.js?v=19"></script><link rel="stylesheet" href="/account-nav.css?v=1">
+<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=7"><script type="module" src="/account-app.js?v=20"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/profile-avatar.css?v=2">
@@ -52,7 +52,8 @@
 <span class="eyebrow">BOWEN / STAFF</span><h1 id="staff-title">管理<span>后台</span></h1>
 <p id="staff-scope"></p>
 <form id="staff-search"><label>搜索帐号或昵称<input name="search" maxlength="40" autocomplete="off"></label><button type="submit">搜索</button></form>
-<div id="staff-users"></div><button id="staff-close" type="button">返回个人主页</button></section>
+<div id="staff-users" role="list" aria-label="账号列表"></div><button id="staff-close" type="button">返回个人主页</button></section>
+<dialog id="staff-user-dialog" aria-labelledby="staff-user-title"><div class="heading"><h2 id="staff-user-title">管理账号</h2><button id="staff-user-close" type="button">关闭</button></div><p id="staff-user-summary"></p><div id="staff-user-settings"></div><p id="staff-user-status" role="status"></p></dialog>
 <details class="card feedback-fold" id="feedback-card" hidden><summary><strong>意见反馈</strong><span>建议、故障或投诉</span></summary><p id="greeting"></p><p>反馈只对你和管理人员可见。请勿填写密码、证件号等隐私信息。</p>
 <form id="feedback"><label>类别<select name="category"><option value="suggestion">功能建议</option><option value="bug">功能故障</option><option value="complaint">投诉</option></select></label>
 <label>标题<input name="subject" required maxlength="100"></label><label>内容<textarea name="body" required maxlength="3000" rows="4"></textarea></label><button class="primary" type="submit">提交反馈</button></form></details>

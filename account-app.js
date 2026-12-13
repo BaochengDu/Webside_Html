@@ -62,7 +62,7 @@ function showLogin(){
   authPanels.forEach(id=>{$(id).hidden=true;$(id).querySelector('form')?.reset();});currentPanel='login-card';
   $('login-card').hidden=false;$('feedback-card').hidden=true;$('inbox').hidden=true;$('logout').hidden=true;
   for(const id of ['account-home','staff-home','staff-open']) $(id).hidden=true;
-  $('staff-users').replaceChildren();$('coin-history').replaceChildren();
+  closeStaffDialog();$('staff-users').replaceChildren();$('coin-history').replaceChildren();
   login.elements.password.type='password';$('show').setAttribute('aria-pressed','false');$('show').textContent='显示';
 }
 function showAccount(){
@@ -367,30 +367,88 @@ async function loadAccount(current){
   for(const h of a.history||[])history.append(elem('li',labels[h.kind]+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
   if(!history.children.length)history.append(elem('li','暂无记录。'));
 }
-function displayStaff(open){$('account-home').hidden=open;$('staff-home').hidden=!open;}
-async function staffList(){
-  const search=$('staff-search').elements.search.value.trim();
-  const data=await rpc('bowen_staff_accounts',{p_search:search});
-  const list=$('staff-users');list.replaceChildren();
+const staffDialog=$('staff-user-dialog');
+const staffDetails=$('staff-user-settings'), staffSummary=$('staff-user-summary'), staffStatus=$('staff-user-status');
+let staffRequest=0,staffSelection=null,staffSaving=false;
+function closeStaffDialog(){
+  staffSelection=null;staffDetails.replaceChildren();staffSummary.textContent='';staffStatus.textContent='';
+  if(staffDialog.open)staffDialog.close();
+}
+$('staff-user-close').onclick=()=>{if(!staffSaving)closeStaffDialog();};
+staffDialog.addEventListener('cancel',e=>{e.preventDefault();if(!staffSaving)closeStaffDialog();});
+function displayStaff(open){
+  if(!open){++staffRequest;closeStaffDialog();}
+  $('account-home').hidden=open;$('staff-home').hidden=!open;
+}
+const roleName=u=>roleNames[u.role]||'用户';
+const accountName=u=>u.nickname+(u.username?' · @'+u.username:'');
+function staffPermissionRow(label,value){
+  const row=elem('div');row.className='staff-permission';row.append(elem('strong',label),elem('span',value));return row;
+}
+async function saveStaffSetting(u,action,args,message){
+  if(staffSaving||!isStaff()||staffSelection!==u.id)return;
+  staffSaving=true;const active=session;staffStatus.textContent='正在保存…';
+  const controls=[...staffDetails.querySelectorAll('input,button'),$('staff-user-close')];
+  for(const c of controls)c.disabled=true;
+  try{
+    await rpc(action,args);
+    if(active!==session)return;
+    closeStaffDialog();
+    try{await staffList();note(message);}
+    catch{note('设置已保存，账号列表暂时没有刷新。');}
+  }catch(e){
+    if(e.http===401){showLogin();note('登录已过期，请重新登录。');}
+    else if(e.http===403){closeStaffDialog();note('当前账号没有权限改这项设置。');}
+    else staffStatus.textContent='设置未保存，请稍后重试。';
+  }finally{staffSaving=false;for(const c of controls)c.disabled=false;}
+}
+function openStaffAccount(u){
+  if(!isStaff()||$('staff-home').hidden||staffSaving)return;
+  staffSelection=u.id;staffStatus.textContent='';
+  staffSummary.textContent=accountName(u);
   const owner=profile.role==='owner';
-  $('staff-scope').textContent=owner?'站长可设置管理员和普通用户，并调整所有已验证账号的潼币。':'管理员可查看普通账号，并处理页面下方的意见反馈。';
-  $('staff-title').textContent=owner?'站长后台':'管理后台';
-  for(const u of data){
-    const article=elem('article');article.className='staff-row';
-    article.append(elem('strong',u.nickname+(u.username?' · @'+u.username:'')+' · '+roleNames[u.role]));
-    if(owner&&u.role!=='owner'){
-      const change=elem('button',u.role==='admin'?'降为用户':'设为管理员');change.type='button';
-      change.onclick=()=>{if(!confirm('确定'+change.textContent+'？'))return;task(async()=>{await rpc('bowen_owner_set_role',{p_user:u.id,p_role:u.role==='admin'?'user':'admin'});await staffList();note('角色已更新。');},'未能更新角色。');};
-      article.append(change);
-    }
-    if(owner&&u.balance_cents!==null){
-      article.append(elem('p','当前：'+coins(u.balance_cents)+' 潼币'));
-      const form=elem('form'),bLabel=elem('label','新额度（潼币）'),rLabel=elem('label','调整原因'),balance=elem('input'),reason=elem('input'),submit=elem('button','保存额度');
-      balance.type='number';balance.min='0';balance.max='10000000000';balance.step='0.01';balance.required=true;balance.value=String(u.balance_cents/100);
-      reason.required=true;reason.maxLength=120;submit.type='submit';bLabel.append(balance);rLabel.append(reason);form.append(bLabel,rLabel,submit);
-      form.onsubmit=e=>{e.preventDefault();if(!reason.value.trim()||!confirm('将该账号的潼币改为 '+balance.value+'？'))return;task(async()=>{await rpc('bowen_owner_set_balance',{p_user:u.id,p_balance:Math.round(Number(balance.value)*100),p_reason:reason.value.trim()});await staffList();note('潼币额度已更新。');},'未能保存额度。');};article.append(form);
-    }
-    list.append(article);
+  staffDetails.replaceChildren(staffPermissionRow('账号角色',roleName(u)),
+    staffPermissionRow('云端聊天同步','由账号本人设置'));
+  if(owner&&u.role!=='owner'){
+    const change=elem('button',u.role==='admin'?'降为普通用户':'设为管理员');change.type='button';
+    change.onclick=()=>{
+      if(!confirm('确定将 '+accountName(u)+(u.role==='admin'?' 降为普通用户？':' 设为管理员？')))return;
+      void saveStaffSetting(u,'bowen_owner_set_role',{p_user:u.id,p_role:u.role==='admin'?'user':'admin'},'角色已更新。');
+    };
+    const row=staffPermissionRow('角色管理','');row.lastElementChild.replaceWith(change);staffDetails.append(row);
+  }
+  if(owner&&typeof u.balance_cents==='number'&&Number.isSafeInteger(u.balance_cents)){
+    staffDetails.append(staffPermissionRow('当前余额',coins(u.balance_cents)+' 潼币'));
+    const form=elem('form'),bLabel=elem('label','新额度（潼币）'),rLabel=elem('label','调整原因');
+    const balance=elem('input'),reason=elem('input'),submit=elem('button','保存额度');
+    balance.type='number';balance.min='0';balance.max='10000000000';balance.step='0.01';balance.required=true;balance.value=String(u.balance_cents/100);
+    reason.required=true;reason.maxLength=120;submit.type='submit';bLabel.append(balance);rLabel.append(reason);form.append(bLabel,rLabel,submit);
+    form.onsubmit=e=>{
+      e.preventDefault();if(!form.reportValidity()||!reason.value.trim()||staffSaving)return;
+      if(!confirm('将 '+accountName(u)+' 的潼币改为 '+balance.value+'？'))return;
+      void saveStaffSetting(u,'bowen_owner_set_balance',{p_user:u.id,p_balance:Math.round(Number(balance.value)*100),p_reason:reason.value.trim()},'潼币额度已更新。');
+    };
+    staffDetails.append(form);
+  }
+  if(!owner)staffDetails.append(elem('p','当前管理权限仅可查看此账号，不可修改角色、余额或同步设置。'));
+  if(!staffDialog.open)staffDialog.showModal();
+}
+async function staffList(){
+  if(!isStaff())throw Error('staff access only');
+  const search=$('staff-search').elements.search.value.trim(), active=session, ticket=++staffRequest;
+  const data=await rpc('bowen_staff_accounts',{p_search:search});
+  if(ticket!==staffRequest||active!==session||!isStaff())return;
+  const list=$('staff-users');list.replaceChildren();
+  $('staff-scope').textContent=profile.role==='owner'?'选中账号右侧的「管理」查看角色和可调整的额度。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
+  $('staff-title').textContent=profile.role==='owner'?'站长后台':'管理后台';
+  for(const u of Array.isArray(data)?data:[]){
+    const article=elem('article');article.className='staff-row';article.setAttribute('role','listitem');
+    const label=elem('div');label.className='staff-identity';
+    label.append(elem('strong',accountName(u)),elem('small',roleName(u)));
+    const manage=elem('button','管理');manage.type='button';
+    manage.setAttribute('aria-label','管理 '+accountName(u));manage.setAttribute('aria-haspopup','dialog');
+    manage.onclick=()=>openStaffAccount(u);
+    article.append(label,manage);list.append(article);
   }
   if(!list.children.length)list.append(elem('p','没有匹配的账号。'));
 }
