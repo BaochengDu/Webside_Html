@@ -8,6 +8,20 @@ export function calendarChatFallback(text){
   if(!prefix.test(text.trim()))return null;
   return '请下载或更新到最新版潼Chat客户端并登录，再发送「提醒：明天 9 点交接」。网页版只能看已上传的云端备忘，不会代写。';
 }
+
+const browserHeaders=['sec-fetch-site','sec-fetch-mode','sec-fetch-dest','sec-fetch-user'];
+export function calendarMayWrite(headers={}){
+  // Browser requests remain read-only, independent of User-Agent and cookies.
+  if(browserHeaders.some(key=>headers[key]!==undefined))return false;
+  const windowsUA=typeof headers['user-agent']==='string'&&/^TongChat-Windows\/[0-9]+\.[0-9]+\.[0-9]+$/.test(headers['user-agent']);
+  const marker=headers['x-bowen-calendar-client'];
+  if(marker!==undefined&&!(marker==='windows'&&windowsUA))return false;
+  // Windows native HTTP has historically received the renewable web cookie set.
+  // Accept that session only for the native protocol; a verified login remains required.
+  if(/(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(headers.cookie||''))return windowsUA;
+  return true;
+}
+
 export async function calendarDB(cfg,actor,args,net){
   if(!cfg?.serviceKey)throw Error('calendar disabled');
   const r=await net(cfg.host+'/rest/v1/rpc/bowen_calendar_cloud',{
@@ -23,8 +37,9 @@ export async function calendarDB(cfg,actor,args,net){
 export async function calendarRpc(req,res,cfg,session,args,net){
   try{
     const actor=await identify(cfg,session,net);
-    if(!actor)return res.status(401).end();
+    if(!actor)return res.status(401).json({status:'login',error:'登录已过期，请重新登录潼Chat。'});
     const result=await calendarDB(cfg,actor,args,net);
     return res.status(200).json(result);
-  }catch{return res.status(503).end();}
+  }catch{return res.status(503).json({status:'service_unavailable',error:'暂时无法确认云备份操作，请先刷新状态。本机记录不受影响。'});}
 }
+

@@ -1,4 +1,4 @@
-import {calendarRpc} from './_private/calendar-bridge.mjs';
+import {calendarMayWrite,calendarRpc} from './_private/calendar-bridge.mjs';
 import {normalizeTravelPhoto,travelPhotoSave,travelPhotoWireLimit} from './_private/travel-photo.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
 
@@ -253,12 +253,10 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       }
       if(body.action==='calendar'){
         const calendar=operation('calendar',body.args);
-        if(!calendar)return res.status(400).end();
+        if(!calendar)return res.status(400).json({status:'invalid',error:'云备份请求格式无效。'});
         // Browser product surfaces are read-only. Guest snooze is not exposed here.
-        if(!['status','get'].includes(body.args.op)&&
-           (req.headers['sec-fetch-site']!==undefined||
-            /(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(req.headers.cookie||'')))
-          return res.status(403).json({error:'网页版只能查看备忘，请在最新版潼Chat客户端操作。'});
+        if(!['status','get'].includes(body.args.op)&&!calendarMayWrite(req.headers))
+          return res.status(403).json({status:'read_only',error:'网页版只能查看备忘，请在最新版潼Chat客户端操作。'});
         return await calendarRpc(req,res,cfg,prior,calendar[2],net);
       }
       let op;
@@ -325,3 +323,4 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
   };
 }
 export default createCloudSession();
+
