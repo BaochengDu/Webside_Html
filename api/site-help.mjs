@@ -1,3 +1,5 @@
+import {calendarChatFallback} from './_private/calendar-bridge.mjs';
+import {calendarSnooze} from './_private/calendar-snooze.mjs';
 import {isComplaintTurn,routeComplaints} from './_private/help-complaints.mjs';
 import {answerAndroidUpdate} from '../site-help-android-update.mjs';
 import {SITE_HELP_GUIDE,pageName} from '../lib/site-help-guide.mjs';
@@ -106,6 +108,10 @@ export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
     if(!permitted(req))return send(res,403,{error:'请从这个网站的客服入口发送问题。'});
     const [status,data]=parse(req);
     if(status!==200)return send(res,status,{error:data});
+    const calendarGuide=calendarChatFallback(data.question);
+    if(calendarGuide!==null)return send(res,200,{answer:calendarGuide});
+    const snoozed=await calendarSnooze(req,res,data.question,{env,net:upstream});
+    if(snoozed!==null)return send(res,200,{answer:snoozed});
     if(!isComplaintTurn(data)){
       if(isRechargeQuestion(data.question))return send(res,200,{answer:'潼币是本站的虚拟货币，不设充值按钮。'});
       const updateHelp=answerAndroidUpdate(data.question);
@@ -143,3 +149,4 @@ export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
   };
 }
 export default createHelp();
+

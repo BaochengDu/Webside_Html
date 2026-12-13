@@ -73,6 +73,114 @@ async function operation(op,p={}){
  if(data?.status!=='ok')throw new RequestError(data?.status??'network');
  return data;
 }
+
+const uploadLimit=20*1024*1024,imageLimit=400*1024;
+let disposePhotoEditor=()=>{},photoViews=[];
+function releasePhotoViews(){for(const dispose of photoViews)dispose();photoViews=[];}
+function photoRequest(trip,event){
+ if(!uuid(trip.id)||!uuid(event?.id)||!uuid(event?.photo_id))return null;
+ const fields={event:event.id,photo_id:event.photo_id};
+ if(publicView()){
+  const token=shareToken();
+  return token&&trip.publicKey===token?{action:'travel_photo_public',args:{token,...fields}}:null;
+ }
+ return {action:'travel_photo',args:{id:trip.id,...fields}};
+}
+function lazyPhoto(trip,event,alt,{timeline=true}={}){
+ const request=photoRequest(trip,event);if(!request)return null;
+ const node=holder('lazy-photo');
+ const state=el('p','图片加载中…','photo-hint');node.append(state);
+ let ev,src='',disposed=false;
+ function dispose(){disposed=true;ev?.disconnect();if(src){URL.revokeObjectURL(src);src='';}}
+ if(timeline)photoViews.push(dispose);
+ const fail=()=>{if(disposed)return;state.textContent='图片暂时无法加载。';node.replaceChildren(state);};
+ async function load(){
+  try{
+   const value=await json('/api/cloud-session',request);
+   if(disposed||!node.isConnected)return;
+   const b64=value?.image_b64;
+   if(value?.status!=='ok'||value.mime!=='image/jpeg'||typeof b64!=='string'||b64.length>1500000||!b64.length||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))throw Error();
+   const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+   src=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+   node.replaceChildren(travelImage(src,alt,fail));
+  }catch{fail();}
+ }
+ if(typeof IntersectionObserver==='function'){
+  ev=new IntersectionObserver(entries=>{if(entries.some(item=>item.isIntersecting)){ev.disconnect();void load();}},{rootMargin:'140px'});
+  ev.observe(node);
+ }else{queueMicrotask(()=>{if(!disposed&&node.isConnected)void load();});}
+ node.disposePhoto=dispose;
+ return node;
+}
+function travelImage(src,alt,onError){
+ const output=el('img','','travel-photo');
+ output.alt=alt;output.decoding='async';output.loading='lazy';output.referrerPolicy='no-referrer';
+ output.addEventListener('error',onError??(()=>output.remove()),{once:true});output.src=src;
+ return output;
+}
+async function makePhoto(file){
+ if(!/^image\/(?:jpeg|png|webp|heic|heif)$/.test(file.type)&&!/\.(?:jpe?g|png|webp|heic|heif)$/i.test(file.name))throw Error('请选择 JPG、PNG、WebP 或手机照片。');
+ if(file.size>uploadLimit)throw Error('请选择 20 MB 以内的图片。');
+ let bmp;
+ try{bmp=await createImageBitmap(file);}catch{throw Error('这张图片无法读取，请换一张，或先转成 JPG。');}
+ try{
+  const canvas=document.createElement('canvas');
+  for(const limit of [1200,1000,800,600]){
+   const scale=Math.min(1,limit/Math.max(bmp.width,bmp.height));
+   canvas.width=Math.max(1,Math.round(bmp.width*scale));canvas.height=Math.max(1,Math.round(bmp.height*scale));
+   const ctx=canvas.getContext('2d',{alpha:false});
+   if(!ctx)throw Error('这个浏览器暂时无法处理图片。');
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));
+   if(blob?.size<=imageLimit)return blob;
+  }
+  throw Error('图片压缩后仍然过大，请换一张。');
+ }finally{bmp.close();}
+}
+function encodedPhoto(blob){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',',2)[1]);reader.onerror=()=>reject(Error('图片读取失败，请重试。'));reader.readAsDataURL(blob);
+ });
+}
+function photoEditor(trip,event){
+ const file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+ const preview=holder('photo-preview'),hint=el('p','图片会随行程分享，请勿添加隐私照片。','photo-hint');
+ const feedback=el('p','','photo-feedback');feedback.setAttribute('role','status');
+ const original=photoRequest(trip,event);
+ let originalNode;
+ let selected,removed=false,previewSource='',busy=false,closed=false,revision=0;
+ const area=holder('photo-field',field('图片（可选）',file),hint,preview,feedback);
+ const remove=button('移除图片',()=>{
+  revision++;busy=false;selected=undefined;removed=true;file.value='';feedback.textContent='';draw();
+ },'danger');
+ function draw(){
+  if(previewSource)URL.revokeObjectURL(previewSource);previewSource='';
+  originalNode?.disposePhoto();originalNode=null;
+  let image=null;
+  if(selected){previewSource=URL.createObjectURL(selected);image=travelImage(previewSource,'安排图片预览',()=>{if(!closed)feedback.textContent='预览暂时不可用。';});}
+  else if(!removed&&original){originalNode=lazyPhoto(trip,event,'原有安排图片',{timeline:false});image=originalNode;}
+  preview.replaceChildren();
+  if(image)preview.append(image,holder('actions',remove));
+  preview.hidden=!image;
+ }
+ file.addEventListener('change',async()=>{
+  const first=file.files?.[0];if(!first)return;
+  const ticket=++revision;busy=true;feedback.textContent='正在处理图片…';
+  try{
+   const blob=await makePhoto(first);
+   if(ticket!==revision||closed)return;
+   selected=blob;removed=false;feedback.textContent='';draw();
+  }catch(ex){if(ticket===revision&&!closed)feedback.textContent=ex.message||'无法读取这张图片。';}
+  finally{if(ticket===revision&&!closed){busy=false;file.value='';}}
+ });
+ draw();
+ return {area,async change(){
+  if(busy)throw Error('图片仍在处理，请稍候再保存。');
+  if(selected)return {mode:'upload',data:await encodedPhoto(selected)};
+  return removed&&original?{mode:'remove'}:null;
+ },dispose(){closed=true;revision++;originalNode?.disposePhoto();if(previewSource)URL.revokeObjectURL(previewSource);}};
+}
+
 function blocked(){
  accountEpoch++;epoch++;actor=null;model=null;live=false;dialog.close();closeMenu();draw();say('');
  const id=tripId();$('login-link').href='/account.html?return=travel'+(id?'&trip='+id:'');$('login').hidden=false;
@@ -120,6 +228,7 @@ function hero(title,caption,...buttons){
 }
 const range=(a,b)=>a===b?a:a+' 至 '+b;
 function draw(){
+ if(!model||!(tripId()||publicView()))releasePhotoViews();
  if(!model){content.replaceChildren();return;}
  if(tripId()||publicView()){drawTrip();return;}
  const add=button('新建行程',createTrip,'primary','plus'),join=button('输入邀请码',joinTrip,'','code');
@@ -175,6 +284,7 @@ function mapCard(link){
  const a=el('a','','map');a.href=link.href;a.target='_blank';a.rel='noopener noreferrer';a.append(icon('pin'),'打开'+link.name+' ↗');return a;
 }
 function drawTrip(){
+ releasePhotoViews();
  const trip=model,publicMode=publicView(),editable=!publicMode&&live&&(trip.role==='owner'||trip.role==='editor'),all=days(trip);
  if(!all.includes(activeDay))activeDay=all[0];
  const top=hero(trip.title,range(trip.start,trip.end)+' · '+(publicMode?'分享链接 · 仅浏览':roles[trip.role]),
@@ -192,6 +302,7 @@ function drawTrip(){
   const node=el('div','','node');node.setAttribute('aria-hidden','true');
   const text=holder('event-body',el('h3',event.place));
   if(event.note)text.append(el('p',event.note));
+  const image=lazyPhoto(trip,event,'「'+event.place+'」的安排图片');if(image)text.append(image);
   const link=mapProvider(event.map);if(link)text.append(mapCard(link));
   if(editable)text.append(holder('actions',button('编辑安排',()=>editEvent(trip,event)),button('删除安排',()=>removeEvent(trip,event),'danger')));
   row.append(at,node,text);list.append(row);
@@ -213,7 +324,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
 window.addEventListener('resize',closeMenu);
 window.addEventListener('scroll',closeMenu,{passive:true});
 function modal(title,fields,submitLabel,fn,{danger=false}={}){
- dialogEpoch++;
+ dialogEpoch++;disposePhotoEditor();disposePhotoEditor=()=>{};
  $('dialog-title').textContent=title;body.replaceChildren(...fields);actions.replaceChildren();error.textContent='';
  submitAction=fn??null;
  actions.append(button(fn?'取消':'关闭',()=>dialog.close()));
@@ -221,7 +332,7 @@ function modal(title,fields,submitLabel,fn,{danger=false}={}){
  if(!dialog.open)dialog.showModal();
 }
 dialog.querySelector('.close').onclick=()=>dialog.close();
-dialog.addEventListener('close',()=>{if(!dialog.open){dialogEpoch++;submitAction=null;error.textContent='';}});
+dialog.addEventListener('close',()=>{if(!dialog.open){dialogEpoch++;disposePhotoEditor();disposePhotoEditor=()=>{};submitAction=null;error.textContent='';}});
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(!submitAction)return;
  const serial=dialogEpoch,task=submitAction,trigger=actions.querySelector('[type=submit]');
@@ -267,13 +378,16 @@ function editEvent(trip,event){
  note.maxLength=500;note.value=event?.note??'';note.rows=3;note.placeholder='例如：从哪个入口集合';place.required=true;
  link.placeholder='粘贴地图分享链接（HTTPS）';
  const time=holder('field',el('span','时间'),holder('wheel',hour,el('span','：'),minute));time.classList.add('field');
- modal(event?'编辑安排':'添加安排',[field('日期',date),time,field('目的地名称',place),field('地图分享链接（选填）',link),field('备注（选填）',note)],'保存安排',async()=>{
+ const photo=photoEditor(trip,event);
+ modal(event?'编辑安排':'添加安排',[field('日期',date),time,field('目的地名称',place),field('地图分享链接（选填）',link),field('备注（选填）',note),photo.area],'保存安排',async()=>{
   const map=link.value.trim();
   valid(place.value.trim(),'请填写目的地名称。');
   valid(!map||mapProvider(map),'请粘贴高德、百度、腾讯、Apple 或 Google 地图的 HTTPS 分享链接。');
-  await operation('save',{id:trip.id,day:date.value,at:hour.value+':'+minute.value,place:place.value.trim(),map,note:note.value.trim(),...(event?{event:event.id,rev:event.rev}:{})});
+  const change=await photo.change();
+  await operation('save',{id:trip.id,day:date.value,at:hour.value+':'+minute.value,place:place.value.trim(),map,note:note.value.trim(),...(event?{event:event.id,rev:event.rev}:{}),...(change?.mode==='upload'?{image_b64:change.data}:change?.mode==='remove'?{remove_image:true}:{})});
   activeDay=date.value;dialog.close();drop(trip.id);await refresh({preserve:true});
  });
+ disposePhotoEditor=photo.dispose;
  requestAnimationFrame(()=>{for(const s of [hour,minute])if(s.selectedIndex>0)s.scrollTop=Math.max(0,(s.selectedIndex-1)*(s.options[0]?.offsetHeight||24));});
 }
 function removeEvent(trip,event){

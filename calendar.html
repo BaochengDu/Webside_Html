@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>日历备忘 · 潼Chat</title><script src="/site-theme.js?v=2"></script><link rel="stylesheet" href="/calendar.css?v=1"><script type="module" src="/calendar.js?v=1"></script>
+</head><body>
+<header class="site-top"><nav class="wrap" aria-label="当前位置"><a href="/function.html#life-heading">‹ 生活</a><span aria-hidden="true">/</span><span aria-current="page">日历备忘</span></nav></header>
+<main class="wrap">
+ <section class="hero"><span class="tag">仅查看</span><h1>日历备忘</h1><p>按日期查看备忘和值班安排。添加备注、设提醒，请用潼Chat客户端。</p></section>
+ <div class="privacy"><strong>只显示已同步到云端的备忘。</strong> 仅保存在手机或电脑上的备忘不会出现在网页。本地功能免费，云同步为 1 潼币一个月。开通时自动备份，续费可在客户端关闭。</div>
+ <div id="cloud-status" class="cloud" role="status"><span id="cloud-message">正在确认同步状态…</span><a id="cloud-login" href="/account.html?return=calendar" hidden>去登录</a><button id="cloud-refresh" type="button">刷新</button></div>
+ <div class="grid">
+  <section class="panel" aria-labelledby="month-title">
+   <div class="topline"><h2 id="month-title"></h2><div class="navigation"><button type="button" id="month-prev" aria-label="上个月">‹</button><button type="button" id="month-today">今天</button><button type="button" id="month-next" aria-label="下个月">›</button></div></div>
+   <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+   <div id="calendar-days" class="calendar-days" aria-label="选择一天"></div>
+   <div class="legend"><span aria-hidden="true"></span> 有备忘</div>
+  </section>
+  <section class="panel agenda" aria-labelledby="agenda-title">
+   <div class="topline"><h2 id="agenda-title">当日备忘</h2><span class="count" id="agenda-count">0 条</span></div>
+   <div id="agenda-items" class="agenda-items"></div>
+  </section>
+ </div>
+ <noscript><p>请启用 JavaScript 后查看日历。</p></noscript>
+</main></body></html>

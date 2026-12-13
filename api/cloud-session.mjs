@@ -1,3 +1,5 @@
+import {calendarRpc} from './_private/calendar-bridge.mjs';
+import {normalizeTravelPhoto,travelPhotoSave,travelPhotoWireLimit} from './_private/travel-photo.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
 
 import {acceptWebHandoff,beforeWebSession,clearWebSession,renewWebSession,refreshOK,clearWebMarkers} from './_private/web-session.mjs';
@@ -59,14 +61,34 @@ function transferOutput(res,body,action){
 const feedback='/rest/v1/feedback';
 const rpc='/rest/v1/rpc/';
 const shareToken=s=>typeof s==='string'&&s.length===32&&/^[A-Za-z0-9_-]{32}$/.test(s);
+const validPhotoId=x=>typeof x==='string'&&uuid.test(x);
+const noPhoto={status:'missing'};
+function travelPhotoOutput(res,data){
+  if(['login','missing'].includes(data?.status))return res.status(200).json({status:data.status});
+  if(data?.status!=='ok'||data.mime!=='image/jpeg'||typeof data.image_b64!=='string'
+    ||data.image_b64.length>546136||!/^[A-Za-z0-9+/]+={0,2}$/.test(data.image_b64))return res.status(503).end();
+  return res.status(200).json({status:'ok',mime:'image/jpeg',image_b64:data.image_b64});
+}
+async function travelPublicPhoto(args,cfg,net,res){
+  if(!plain(args)||!keyset(args,['token','event','photo_id'])||!shareToken(args.token)
+    ||!validPhotoId(args.event)||!validPhotoId(args.photo_id))return res.status(200).json(noPhoto);
+  const r=await net(cfg.host+rpc+'bowen_travel_photo_link_read',{
+    method:'POST',headers:{apikey:cfg.publicKey,'Content-Type':'application/json'},
+    body:JSON.stringify({p_token:args.token,p_event:args.event,p_photo:args.photo_id}),
+    redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)
+  });
+  return r.ok?travelPhotoOutput(res,await r.json()):res.status(503).end();
+}
 async function travelPublic(args,cfg,net,res){
   if(!plain(args)||!keyset(args,['token'])||!shareToken(args.token))
     return res.status(200).json({status:'missing'});
   // This branch is intentionally anonymous, even when the browser has a session.
-  const upstream=await net(cfg.host+rpc+'bowen_travel_link_read',{
+  const request=name=>net(cfg.host+rpc+name,{
     method:'POST',headers:{apikey:cfg.publicKey,'Content-Type':'application/json'},
     body:JSON.stringify({p_token:args.token}),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)
   });
+  let upstream=await request('bowen_travel_photo_link_detail');
+  if(upstream.status===404)upstream=await request('bowen_travel_link_read');
   if(!upstream.ok)return res.status(503).end();
   const data=await upstream.json();
   if(data?.status==='missing')return res.status(200).json({status:'missing'});
@@ -76,12 +98,28 @@ async function travelPublic(args,cfg,net,res){
   const events=data.events.map(e=>{
     if(!plain(e)||typeof e.id!=='string'||!uuid.test(e.id)
       ||![e.day,e.at,e.place,e.map,e.note].every(v=>typeof v==='string'))throw Error();
-    return {id:e.id,day:e.day,at:e.at,place:e.place,map:e.map,note:e.note};
+    return {id:e.id,day:e.day,at:e.at,place:e.place,map:e.map,note:e.note,...(validPhotoId(e.photo_id)?{photo_id:e.photo_id}:{})};
   });
   return res.status(200).json({status:'ok',id:data.id,title:data.title,start:data.start,end:data.end,events});
 }
 function operation(action,args){
+  if(action==='calendar'&&plain(args)&&keyset(args,['op','p'])&&plain(args.p)){
+    const {op,p}=args;
+    if(['status','get'].includes(op)&&keyset(p,[])||
+      op==='activate'&&keyset(p,['request','accepted','auto_renew','remind_expiry','data'])&&typeof p.request==='string'&&v4.test(p.request)&&p.accepted===true&&typeof p.auto_renew==='boolean'&&typeof p.remind_expiry==='boolean'&&plain(p.data)||
+      op==='renewal'&&keyset(p,['auto_renew'])&&typeof p.auto_renew==='boolean'||
+      op==='reminders'&&keyset(p,['remind_expiry'])&&typeof p.remind_expiry==='boolean'||
+      op==='put'&&keyset(p,['rev','data'])&&Number.isSafeInteger(p.rev)&&p.rev>=0&&plain(p.data))
+        return [rpc+'bowen_calendar_cloud','POST',{op,p}];
+    return null;
+  }
+  if(action==='travel_photo'&&plain(args)&&keyset(args,['id','event','photo_id'])&&
+    [args.id,args.event,args.photo_id].every(validPhotoId))
+      return [rpc+'bowen_travel_photo_read','POST',{p_trip:args.id,p_event:args.event,p_photo:args.photo_id}];
+
   if(action==='travel'&&plain(args)&&keyset(args,['op','p'])&&plain(args.p)){
+    if(args.op==='get'&&keyset(args.p,['id'])&&validPhotoId(args.p.id))
+      return [rpc+'bowen_travel_photo_detail','POST',{p:args.p}];
     if(args.op==='link_create'&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
       return [rpc+'bowen_travel_link_create','POST',{p_id:args.p.id}];
     if(args.op==='link_join'&&keyset(args.p,['token'])&&shareToken(args.p.token))
@@ -173,11 +211,17 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
     if(req.method!=='PUT'){res.setHeader('Allow','POST, PUT, DELETE');return res.status(405).end();}
     if(!cfg)return res.status(503).end();
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return res.status(415).end();
-    if(Number(req.headers['content-length'])>18000)return res.status(413).end();
+    const declaredSize=Number(req.headers['content-length']);
+    if(declaredSize>travelPhotoWireLimit)return res.status(413).end();
     try{
       let body;
       try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return res.status(400).end();}
       if(!plain(body)||typeof body.action!=='string')return res.status(400).end();
+      const actualSize=Buffer.byteLength(typeof req.body==='string'?req.body:JSON.stringify(body));
+      const ceiling=travelPhotoSave(body)?travelPhotoWireLimit:
+        body.action==='calendar'&&['put','activate'].includes(body.args?.op)?470000:18000;
+      if(Math.max(declaredSize||0,actualSize)>ceiling)return res.status(413).end();
+      if(body.action==='travel_photo_public')return await travelPublicPhoto(body.args,cfg,net,res);
       if(body.action==='travel_public')return await travelPublic(body.args,cfg,net,res);
       const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
       if(!tokenValid(prior))return res.status(401).end();
@@ -207,7 +251,31 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
         if(!date(expires)||Date.parse(expires)<=Date.parse(asOf))return res.status(503).end();
         return res.status(200).json({member:true,permanent_member:false,expires_at:new Date(expires).toISOString()});
       }
-      const op=operation(body.action,body.args??{});
+      if(body.action==='calendar'){
+        const calendar=operation('calendar',body.args);
+        if(!calendar)return res.status(400).end();
+        // Browser product surfaces are read-only. Guest snooze is not exposed here.
+        if(!['status','get'].includes(body.args.op)&&
+           (req.headers['sec-fetch-site']!==undefined||
+            /(^|;\s*)__Host-bowen-web(?:-generation)?=/.test(req.headers.cookie||'')))
+          return res.status(403).json({error:'网页版只能查看备忘，请在最新版潼Chat客户端操作。'});
+        return await calendarRpc(req,res,cfg,prior,calendar[2],net);
+      }
+      let op;
+      const args=body.args;
+      if(body.action==='travel'&&plain(args)&&args.op==='save'&&plain(args.p)&&
+          (Object.hasOwn(args.p,'image_b64')||Object.hasOwn(args.p,'remove_image'))){
+        const {image_b64,remove_image,...fields}=args.p, hasImage=Object.hasOwn(args.p,'image_b64');
+        if(!keyset(args,['op','p'])||Buffer.byteLength(JSON.stringify(fields))>9000||
+          !validPhotoId(fields.id)||hasImage===Object.hasOwn(args.p,'remove_image')||
+          (!hasImage&&remove_image!==true))return res.status(200).json({status:'invalid'});
+        if(!await identify(cfg,prior,net))return res.status(401).end();
+        let photo=null;
+        if(hasImage)try{photo=await normalizeTravelPhoto(image_b64);}
+          catch{return res.status(200).json({status:'invalid',error:'图片无法读取或体积过大。'});}
+        op=[rpc+'bowen_travel_photo_save','POST',{p:fields,p_image:photo,p_remove:!hasImage}];
+      }else op=operation(body.action,body.args??{});
+
       if(!op)return transferAction(body.action)?res.status(400).json({code:'invalid',error:errors.invalid[2]}):res.status(400).end();
       const transferEnabled=env.BOWEN_TRANSFER_ENABLED==='1';
       const availability=body.action==='credit_transfer_capabilities';
@@ -221,7 +289,11 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       if(body.action==='credit_transfer'&&!transferEnabled)
         return res.status(503).json({code:'disabled',error:'好友转账暂未开放。'});
       const [path,method,payload,prefer]=op;
-      const upstream=await net(cfg.host+path,{method,headers:{...headers(prior),...(payload===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},body:payload===undefined?undefined:JSON.stringify(payload),...(transferAction(body.action)?{redirect:'error'}:{}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+      const fetchOp=(target,bodyPayload)=>net(cfg.host+target,{method,headers:{...headers(prior),...(bodyPayload===undefined?{}:{'Content-Type':'application/json'}),...(prefer?{Prefer:prefer}:{})},body:bodyPayload===undefined?undefined:JSON.stringify(bodyPayload),...(transferAction(body.action)||target.includes('bowen_travel_photo_')?{redirect:'error'}:{}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+      let upstream=await fetchOp(path,payload);
+      if(upstream.status===404&&path===rpc+'bowen_travel_photo_detail')
+        upstream=await fetchOp(rpc+'bowen_travel_op',{op:'get',p:payload.p});
+
       if(upstream.status===401&&!refresh)res.setHeader('Set-Cookie',cookie('',0));
       if(!upstream.ok){
         if(availability&&upstream.status!==401&&upstream.status!==403)
@@ -234,6 +306,7 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
         if(data?.status==='login'&&!refresh)res.setHeader('Set-Cookie',cookie('',0));
         return transferOutput(res,data,body.action);
       }
+      if(body.action==='travel_photo')return travelPhotoOutput(res,raw?JSON.parse(raw):null);
       if(body.action==='complaint_results'){
         const rows=raw?JSON.parse(raw):null;
         if(!Array.isArray(rows)||rows.length>50)return res.status(503).end();

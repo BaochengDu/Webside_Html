@@ -1,3 +1,4 @@
+import {calendarChatFallback} from './calendar-bridge.mjs';
 import {identify,settings,siteAllowed,cookieName} from './credits.mjs';
 import {beforeWebSession} from './web-session.mjs';
 
@@ -73,6 +74,8 @@ export function createAvatarChat({env=process.env,net=fetch,now=Date.now}={}){
   if(!Array.isArray(list)||!list.length||list.length>9||list.at(-1)?.role!=='user'||list.some(m=>!['user','assistant'].includes(m?.role)||typeof m.content!=='string'||!m.content.trim()||(m.role==='user'&&m.content.length>1500)))
    return reply(400,{error:'对话内容无效。'});
   let messages=list.map(({role,content})=>({role,content}));
+  const calendarGuide=calendarChatFallback(messages.at(-1)?.content);
+  if(calendarGuide!==null)return reply(200,{reply:calendarGuide});
   const stamp=Math.floor(now()/60000);
   if(stamp!==minute){minute=stamp;total=0;per.clear();}
   const ip=String(req.headers['x-vercel-forwarded-for']||req.socket?.remoteAddress||'anonymous').split(',')[0].trim().slice(0,80);
@@ -122,3 +125,4 @@ export function createAvatarChat({env=process.env,net=fetch,now=Date.now}={}){
  };
 }
 export default createAvatarChat();
+
