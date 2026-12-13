@@ -1,3 +1,4 @@
+import {answerCoinHelp} from './site-help-coins.mjs';
 import {answerAndroidUpdate} from './site-help-android-update.mjs';
 export const tools = Object.freeze({
   scan:{name:'文档扫描',path:'document-scan.html'},
@@ -16,7 +17,7 @@ const topics=[
   [null,'反馈和提醒','个人中心 → 展开「意见反馈」并填写。提交后到「我的反馈」看状态和处理回复，只有你和管理人员能看到。未读提醒在个人中心显示红点。',/意见反馈|反馈|投诉|处理回复|红点|消息提醒/u],
   [null,'语音输入','客服、分身和真人私信都可录普通话，最长 20 秒。转写先填输入框，不会自动发送。电脑网页的三个聊天都用百度语音，不需要下载模型；安卓 App 继续本机识别。',/语音输入|麦克风|录音.*(?:转写|发)|语音转文字/u],
   [null,'登录和账户','个人中心可用注册邮箱或账号 ID 登录。昵称可改，账号 ID 不可改；忘记密码可使用邮箱验证，不要把密码或验证码发到客服。',/忘记密码|找回密码|账号\s*ID|邮箱登录|改昵称|修改昵称|怎么登录/u],
-  [null,'潼币充值','潼币是本站的虚拟货币，不设充值按钮。',/充值|充潼币|买潼币/u],
+  [null,'潼币充值','目前没有充值渠道。如果潼币不够，可以联系站长。',/潼币.*(?:充值|不足|不够)/u],
   [null,'查看潼币','到「个人中心」看余额和最近的潼币记录。云端识别和翻译在确认前显示预计消耗，按成功处理的部分扣；免费本地识别不扣。',/潼币余额|潼币(?:记录|明细)|扣(?:潼币|费)/u],
   ['game','贪吃蛇和 2048 计分','贪吃蛇每颗球前 2 秒得 10 分，此后每满 0.5 秒减 1 分，7 秒起 0 分；2048 按合出的数字累加，只计合并。登录后开局，符合条件的成绩结束便自动上榜。',/贪吃蛇|2048|榜单|排行榜|自动上榜|自动提交|游戏.*得分/u],
   ['scan','扫描证件','扫描不是文字识别。打开「文档扫描」，拍照或从相册导入，自动找纸张四角。拖动四角修正，再开启扫描预览。证件和印章建议保留原色。可导出 JPG，或将多张照片排序后导出 A4 PDF；原图不会上传。',/扫描|拍歪|四角|找边|扫证件|纸质|桌面杂物|透视|证件.*拍/u],
@@ -36,6 +37,8 @@ const guard=/(?:密码|口令|验证码|密钥|身份证号码?|银行卡号|api
 export function asksSensitive(question){return guard.test(question)}
 export function answerLocal(question){
   if(asksSensitive(question))return {answer:'请不要在客服里填写身份证号、密码、验证码或 API 密钥。只要描述你想完成的操作，我就可以提供步骤。',tool:null};
+  const coins=answerCoinHelp(question);
+  if(coins!==null)return {answer:coins,tool:null};
   const updateHelp=answerAndroidUpdate(question);
   if(updateHelp)return {answer:updateHelp,tool:null};
   // A named feature wins over broad words like 图片 or PDF.
@@ -44,3 +47,4 @@ export function answerLocal(question){
   return hit?{answer:hit[2],tool:hit[0]}:null;
 }
 export const examples=Object.freeze(['怎么扫描纸质文件？','怎么给证件照换底？','怎么调换 PDF 页序？','怎么做双语字幕？']);
+

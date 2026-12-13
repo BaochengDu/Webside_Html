@@ -1,3 +1,4 @@
+import {answerCoinHelp} from '../site-help-coins.mjs';
 import {calendarChatFallback} from './_private/calendar-bridge.mjs';
 import {calendarSnooze} from './_private/calendar-snooze.mjs';
 import {isComplaintTurn,routeComplaints} from './_private/help-complaints.mjs';
@@ -77,7 +78,6 @@ function safeReply(answer){
   return text?Array.from(text).slice(0,320).join(''):null;
 }
 
-const isRechargeQuestion=q=>/^(?:请问[，, ]*)?(?:本站的?|这个网站的?|这个|网站的?)?(?:潼币)?[，, ]*(?:(?:怎么|如何|在哪(?:儿|里)?|哪里|能不能|可不可以|可以|能|支持|有没有|有|没)(?:给(?:潼币|余额))?(?:充值(?:潼币|入口|按钮)?|购买潼币|买潼币|充潼币|充币|充钱)|怎么买|如何购买|买不了|充值(?:入口|按钮)?(?:在哪(?:里|儿)?|怎么弄|在哪里)?)[吗呢呀啊？?。！! ]*$/u.test(q);
 
 export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
   const complaint=routeComplaints({env,net:upstream,now,hasSecret,summarize:async (detail,prior)=>{
@@ -113,7 +113,8 @@ export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
     const snoozed=await calendarSnooze(req,res,data.question,{env,net:upstream});
     if(snoozed!==null)return send(res,200,{answer:snoozed});
     if(!isComplaintTurn(data)){
-      if(isRechargeQuestion(data.question))return send(res,200,{answer:'潼币是本站的虚拟货币，不设充值按钮。'});
+      const coins=answerCoinHelp(data.question);
+      if(coins!==null)return send(res,200,{answer:coins});
       const updateHelp=answerAndroidUpdate(data.question);
       if(updateHelp)return send(res,200,{answer:updateHelp});
       if(!available)return send(res,503,{error:'AI 客服暂不可用，你仍可参考本站的常见问题。'});
@@ -149,4 +150,5 @@ export function createHelp({env=process.env,upstream=fetch,now=Date.now}={}){
   };
 }
 export default createHelp();
+
 
