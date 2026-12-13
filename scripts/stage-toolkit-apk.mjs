@@ -19,8 +19,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version) || pin.version !== version || release.url !
 const homepage = await readFile('index.html', 'utf8');
 const repoUrls = homepage.match(/https:\/\/github\.com\/BaochengDu\/Webside_Html\/releases\/download\/toolkit-v[^"\s]+\.apk/g);
 const sameOriginUrls = homepage.match(/\/android-release\/BowenToolkit-[^"\s]+\.apk/g);
-if (repoUrls?.length !== 2 || repoUrls.some(url => url !== origin) ||
-    sameOriginUrls?.length !== 2 || sameOriginUrls.some(url => url !== '/' + folder + '/' + name)) {
+// Download options may appear in one or more places. Validate each link against the release pin.
+if (!repoUrls?.length || repoUrls.some(url => url !== origin) ||
+    !sameOriginUrls?.length || sameOriginUrls.some(url => url !== '/' + folder + '/' + name)) {
   throw new Error('Homepage choices do not match the pinned APK');
 }
 const tmp = await mkdtemp(join(folder, '.toolkit-apk-'));
