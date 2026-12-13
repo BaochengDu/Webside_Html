@@ -15,7 +15,9 @@ const photoSizes = {
  one:{mm:[25,35],px:[295,413],dpi:300,suggested:'#ffffff',note:'标准一寸：25 × 35 mm，295 × 413 px。底色和大小上限按报名要求选择。'},
  two:{mm:[35,49],px:[413,579],dpi:300,note:'常用二寸：35 × 49 mm，413 × 579 px。和护照用的小二寸不同。'}
 };
-const state = {mode:'batch',batch:[],batchOutputs:[],batchBusy:false,photo:null,photoBusy:false,masking:false,background:'original',crop:{x:.5,y:.5,zoom:1},pointer:null,result:null};
+const portraitPalette={blue:'#438edb',red:'#db2735',white:'#ffffff',original:'original'};
+const requestedColor=assistMode==='portrait'&&Object.hasOwn(portraitPalette,assistQuery.get('color'))?portraitPalette[assistQuery.get('color')]:'original';
+const state = {mode:'batch',batch:[],batchOutputs:[],batchBusy:false,photo:null,photoBusy:false,masking:false,background:requestedColor,crop:{x:.5,y:.5,zoom:1},pointer:null,result:null};
 const pCanvas = $('portraitPreview');
 const tick = () => new Promise(r => setTimeout(r,0));
 const between = (n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -336,15 +338,16 @@ function spec(strict=false){
  return null;
 }
 function resetCrop(){state.crop={x:.5,y:.5,zoom:1};$('zoom').value='100';$('vertical').value='50';}
+const correctBackground=()=>state.background==='original'||Boolean(state.photo?.cutout);
 function syncPhoto(){
  const size=spec(), busy=state.photoBusy||state.masking;
  $('spec').textContent=size?.note||($('preset').value==='custom'?'填好毫米宽、高后即可排版。':'保留照片宽高比例；要生成 A4 排版，请选择证件照规格。');
  $('customDimensions').hidden=$('preset').value!=='custom';
  $('printField').hidden=$('preset').value==='original';
- $('exportA4').disabled=busy||!state.photo||!size;
+ $('exportA4').disabled=busy||!state.photo||!size||!correctBackground();
  $('cancelMask').hidden=!state.masking;
  pCanvas.setAttribute('aria-busy',String(busy));
- $('exportPhoto').disabled=busy||!state.photo||($('preset').value==='custom'&&!size);
+ $('exportPhoto').disabled=busy||!state.photo||!correctBackground()||($('preset').value==='custom'&&!size);
  for(const id of ['portraitPick','preset','customW','customH','zoom','vertical','resetCrop','portraitLimit','copies'])$(id).disabled=busy;
  for(const b of palette){b.disabled=busy;b.setAttribute('aria-pressed',String(b.dataset.color===state.background));}
 }
@@ -367,14 +370,13 @@ async function makeCutout(){
    if(signal.aborted)throw new DOMException('取消换底色','AbortError');
    mask=plainMask(p.source);p.method='plain';
   }
-  if(!mask){state.background='original';note('portrait','这次没能完成自动换底，已保留原背景，可以继续导出。也可以换张背景简单的照片再试。',true);return;}
+  if(!mask){note('portrait','未能识别人像，无法导出所选底色。可重试、换张照片，或明确选择「原背景」再导出。',true);return;}
   const c=raster(p.source,p.source.width,p.source.height,'image/png'),ctx=c.getContext('2d');
   ctx.globalCompositeOperation='destination-in';ctx.imageSmoothingQuality='high';ctx.drawImage(mask,0,0,c.width,c.height);ctx.globalCompositeOperation='source-over';
   disposeCanvas(mask);p.cutout=c;
   note('portrait',p.method==='model'?'已换底色，请检查发丝和肩膀边缘。':'已用纯色背景模式处理，请仔细检查边缘。');
  }catch(e){
-  state.background='original';
-  note('portrait',signal.aborted?'已取消换底色，保留原背景。可继续导出。':'换底色未完成，已保留原背景，可以继续导出。',!signal.aborted);
+  note('portrait',signal.aborted?'已取消换底。请重试或明确选择原背景再导出。':'换底未完成，请重试或明确选择原背景再导出。',!signal.aborted);
  }finally{maskJob=null;state.masking=false;syncPhoto();drawPreview();}
 }
 function dimensions(){
@@ -388,7 +390,7 @@ function cropGeometry(w,h){
 function paint(c,w,h){
  if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;
  const ctx=c.getContext('2d',{alpha:false}), {sw,sh,dx,dy}=cropGeometry(w,h);
- ctx.fillStyle=state.background==='original'?'#fff':state.background;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle=state.photo.cutout&&state.background!=='original'?state.background:'#fff';ctx.fillRect(0,0,w,h);
  ctx.imageSmoothingQuality='high';ctx.drawImage(state.background==='original'?state.photo.source:(state.photo.cutout||state.photo.source),dx,dy,sw,sh);
  return c;
 }
@@ -432,7 +434,7 @@ function result(blob,name,description){
  try{$('portraitShare').hidden=!navigator.canShare?.({files:[new File([blob],name,{type:blob.type})]});}catch(_){}
 }
 async function exportPhoto(){
- if(state.masking||state.photoBusy||!state.photo)return;
+ if(state.masking||state.photoBusy||!state.photo||!correctBackground())return;
  state.photoBusy=true;syncPhoto();clearPhotoResult();note('portrait','正在生成电子照…');
  try{
   const size=spec(true), dims=dimensions(), limit=intInput('portraitLimit',5,20000,'大小上限');
@@ -447,7 +449,7 @@ async function exportPhoto(){
  finally{state.photoBusy=false;syncPhoto();}
 }
 async function exportA4(){
- if(!state.photo||state.masking||state.photoBusy)return;
+ if(!state.photo||state.masking||state.photoBusy||!correctBackground())return;
  state.photoBusy=true;syncPhoto();clearPhotoResult();note('portrait','正在生成 A4 排版…');
  let surface;
  try{
@@ -517,7 +519,7 @@ for(const button of palette)button.onclick=async()=>{
  if(state.masking||state.photoBusy)return;
  state.background=button.dataset.color;photoOptionsChanged();
  if(state.background==='original'){note('portrait','已保留原背景。');return;}
- try{await makeCutout();}catch(_){state.background='original';note('portrait','换底色失败，已保留原背景。',true);}
+ try{await makeCutout();}catch(_){note('portrait','换底色失败，请重试或明确选择原背景再导出。',true);}
  syncPhoto();drawPreview();
 };
 pCanvas.addEventListener('pointerdown',e=>{
@@ -542,5 +544,8 @@ $('portraitShare').onclick=async()=>{
  catch(e){if(e.name!=='AbortError')note('portrait','分享未打开，可以直接下载。',true);}
 };
 renderSelected();syncPhoto();
-if(assistMode==='portrait'){pickMode('portrait');$('portraitTitle').textContent='客服代办：人像换底或证件照';}
+if(assistMode==='portrait'){
+ pickMode('portrait');$('portraitTitle').textContent='AI 小助手 · 证件照';
+ if(requestedColor!=='original')note('portrait','已预选证件照底色。选择照片后在本机生成预览，不会自动导出。');
+}
 })();

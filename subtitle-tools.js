@@ -1,3 +1,4 @@
+import {getSubtitleQuotes,assistantAudioAvailable} from './assistant-subtitle-paid.mjs';
 import {asrCents,displayCoins} from './credit-prices.mjs';
 import {walletStatus} from './wallet-balance.mjs?v=1';
 import {quoteTranslation} from './subtitle-cloud-translate.js?v=2';
@@ -35,10 +36,22 @@ const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.platfo
 const FILE_LIMIT=(mobile?260:1200)*1024*1024;
 const LANGUAGE_LABELS={en:'英语',ja:'日语',ko:'韩语',es:'西班牙语',fr:'法语'};
 const language=()=>$('target-language').value;
-const state={language:'en',file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,worker:null,fileSeq:0};
+const state={language:'en',file:null,url:'',duration:0,cues:[],page:0,style:'outline',job:null,render:null,cloud:false,audioUnresolved:false,translationUnresolved:false,worker:null,fileSeq:0};
 const mode=()=>document.querySelector('[name=model]:checked').value;
 // The assist route is an opt-in preset, not permission to read files or use cloud tools.
-const localAssist=new URLSearchParams(location.search).get('assist')==='local-subtitles';
+const assistQuery=new URLSearchParams(location.search);
+const assistantMode=window.parent!==window&&assistQuery.get('from')==='assistant'&&assistQuery.get('widget')==='1';
+const localAssist=assistQuery.get('assist')==='local-subtitles';
+if(assistantMode){
+ document.documentElement.classList.add('assistant-media');
+ const target=assistQuery.get('target');
+ if(Object.hasOwn(LANGUAGE_LABELS,target)){$('target-language').value=target;state.language=target;}
+ if(assistQuery.get('dual')==='1')$('bilingual').checked=true;
+ if(assistQuery.get('mode')==='baidu')document.querySelector('[name=model][value=baidu]').checked=true;
+ const next=assistQuery.get('output');
+ if(next==='srt'||next==='video')$((next==='srt'?'export-srt':'export-video')).classList.add('assistant-preferred');
+ if(assistQuery.get('mode')==='srt')requestAnimationFrame(()=>$('editor-title').scrollIntoView());
+}
 const assistHint='客服已选好本地模式。选择普通话视频后自动生成中文字幕，视频和录音不上传。';
 let autoLocal=localAssist;
 if(localAssist)document.querySelector('[name=model][value=local]').checked=true;
@@ -55,12 +68,17 @@ const enabled=()=>state.duration>0&&state.duration<=MAX_DURATION;
 function refresh(){
  const busy=!!(state.job||state.render);
  $('file').disabled=busy;$('target-language').disabled=busy;$('cancel').hidden=!state.job;$('cancel-export').hidden=!state.render;
- $('recognize').disabled=busy||!enabled()||(mode()==='baidu'&&!state.cloud);
+ $('recognize').disabled=busy||!enabled()||(mode()==='baidu'&&(!state.cloud||state.audioUnresolved));
  const valid=state.cues.some(x=>x.text.trim()&&x.end>x.start);
  for(const id of ['srt','en-srt','add','translate','export-srt','export-ass','export-video'])$(id).disabled=busy||(['translate','export-srt','export-ass','export-video'].includes(id)&&!valid)||(id==='export-video'&&!enabled());
+ if(state.translationUnresolved)$('translate').disabled=true;
  $('cues').inert=busy; $('mode').disabled=busy;
+ if(assistantMode){
+  $('assistant-cue-editor').hidden=!state.cues.length;
+  $('assistant-cue-editor').inert=busy;
+ }
  $('quote').hidden=mode()!=='baidu';
- $('quote-price').textContent=enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))):'选择视频后显示潼币估算。';
+ $('quote-price').textContent=assistantMode?'确认前按实际音频大小获取报价。':enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))):'选择视频后显示潼币估算。';
  $('cloud-state').textContent=state.cloud?'': '云端试用暂不可用，请先用免费模型。';
 }
 function renderOverlay(){
@@ -111,6 +129,54 @@ function rows(){
  }
  refresh();renderOverlay();
 }
+let cueDraft=null;
+function abandonCueDraft(){
+ cueDraft=null;$('assistant-cue-apply').hidden=true;$('assistant-cue-cancel').hidden=true;
+}
+if(assistantMode){
+ addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==parent||event.data?.type!=='tongchat-subtitle-cue-preview')return;
+  const e=event.data.edit;
+  if(!e||!Number.isFinite(e.seconds)||e.seconds<0||e.seconds>=MAX_DURATION||
+    typeof e.before!=='string'||e.before.length<1||e.before.length>50||typeof e.after!=='string'||e.after.length<1||e.after.length>60||
+    state.job||state.render)return;
+  abandonCueDraft();
+  const result=$('assistant-cue-result');
+  if(!state.cues.length){say('请先导入或生成字幕，再发来时间和原词。',true);return;}
+  const matches=state.cues.flatMap((cue,index)=>cue.start<=e.seconds&&e.seconds<cue.end?[{cue,index}]:[]);
+  if(matches.length!==1){result.textContent='这个时间没有唯一对应的字幕。请核对时间，或用字幕编号。';$('assistant-cue-editor').scrollIntoView({block:'nearest'});return;}
+  const {cue,index}=matches[0],before=cue.text||'';
+  const parts=before.split(e.before);
+  if(parts.length!==2){result.textContent='这条字幕里的原词不存在或出现不止一次，未做更改。';$('assistant-cue-editor').scrollIntoView({block:'nearest'});return;}
+  cueDraft={cue,index,key:'text',before,after:parts.join(e.after),language:state.language};
+  result.textContent='第 '+(index+1)+' 条 · '+stamp(cue.start,'.')+'\n原文：'+before+'\n改为：'+cueDraft.after;
+  $('assistant-cue-apply').hidden=false;$('assistant-cue-cancel').hidden=false;
+  $('assistant-cue-editor').scrollIntoView({block:'nearest'});
+ });
+ $('assistant-cue-command').oninput=()=>{abandonCueDraft();$('assistant-cue-result').textContent='';};
+ $('assistant-cue-review').onclick=()=>{
+  abandonCueDraft();
+  const result=$('assistant-cue-result'),m=/^第\s*([1-9]\d{0,4})\s*条\s*(?:字幕\s*)?(?:(译文)\s*)?(?:改成|改为|修改为)[：:\s]*(.+)$/u.exec($('assistant-cue-command').value.trim());
+  const index=m?Number(m[1])-1:-1,cue=state.cues[index];
+  if(!cue||!m[3].trim()||state.job||state.render){result.textContent='请输入有效编号和新文字，例如「第3条改成 明早九点开会」。';return;}
+  const key=m[2]?'en':'text';
+  cueDraft={cue,index,key,before:cue[key]||'',after:m[3].trim(),language:state.language};
+  result.textContent='第 '+(index+1)+' 条 · '+stamp(cue.start,'.')+'\n原文：'+(cueDraft.before||'（空）')+'\n改为：'+cueDraft.after;
+  $('assistant-cue-apply').hidden=false;$('assistant-cue-cancel').hidden=false;
+ };
+ $('assistant-cue-apply').onclick=()=>{
+  const d=cueDraft;
+  if(!d)return;
+  abandonCueDraft();
+  if(state.job||state.render||state.cues[d.index]!==d.cue||(d.cue[d.key]||'')!==d.before||state.language!==d.language){
+   $('assistant-cue-result').textContent='字幕已变化，请重新预览这处修改。';return;
+  }
+  d.cue[d.key]=d.after;
+  state.page=Math.floor(d.index/PAGE);rows();
+  $('assistant-cue-result').textContent='已更新第 '+(d.index+1)+' 条，时间轴和其他字幕没有改变。';
+ };
+ $('assistant-cue-cancel').onclick=()=>{abandonCueDraft();$('assistant-cue-result').textContent='已取消，字幕未改变。';};
+}
 function parseSrt(data){
  const ts=s=>{const p=s.replace(',','.').split(':').map(Number);return p[0]*3600+p[1]*60+p[2]};
  return cleaned(data.replace(/^\uFEFF/,'').replace(/\r/g,'').trim().split(/\n(?:[ \t]*\n)+/).map(block=>{
@@ -138,6 +204,7 @@ function exportText(format){
  download(new Blob(['\uFEFF',head,out,'\n'],{type:'text/plain;charset=utf-8'}),sourceName('ass'));
 }
 async function cloudReady(){
+ if(assistantMode){state.cloud=await assistantAudioAvailable();refresh();return;}
  try{
   const r=await fetch('/api/subtitle-baidu',{cache:'no-store',signal:AbortSignal.timeout(6000)});
   state.cloud=r.ok&&(await r.json()).available===true;
@@ -165,27 +232,33 @@ function toPcm(pcm){
  for(let i=0;i<pcm.length;i++)view.setInt16(i*2,Math.max(-32768,Math.min(32767,Math.round(pcm[i]*32768))),true);
  return bytes;
 }
-async function sendBaidu(pcm, signal){
+async function sendBaidu(pcm, signal,quotes){
  const n=Math.ceil(pcm.length/CLOUD_CHUNK), cues=[];
  for(let i=0;i<n;i++){
   const start=i*CLOUD_CHUNK, end=Math.min(start+CLOUD_CHUNK,pcm.length);signal.throwIfAborted();
   say(`云端识别音频：第 ${i+1} / ${n} 段。视频画面不上传。`);
-  const r=await fetch('/api/subtitle-baidu',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Bowen-Request':crypto.randomUUID()},body:toPcm(pcm.subarray(start,end)),signal});
-  const data=await r.json().catch(()=>({}));if(!r.ok||!Array.isArray(data.cues))throw new Error(data.error||'云端识别暂不可用，请用免费模型。');
+  const payload=toPcm(pcm.subarray(start,end));
+  let data;
+  if(quotes)data=await quotes.run(i,payload);
+  else{
+   const r=await fetch('/api/subtitle-baidu',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Bowen-Request':crypto.randomUUID()},body:payload,signal});
+   data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'云端识别暂不可用。');
+  }
+  if(!Array.isArray(data?.cues))throw Error('云端识别暂不可用，请用免费模型。');
   const shift=start/ASR_RATE;for(const c of data.cues)cues.push({start:shift+c.start,end:Math.min(end/ASR_RATE,shift+c.end),text:c.text});
   $('progress').value=(i+1)/n;
  }
  return cues;
 }
-function confirmCloud(sampleCount){
+function confirmCloud(sampleCount,quotes){
  return new Promise(resolve=>{
-  const dlg=$('cloud-confirm');$('dialog-quote').textContent='预计消耗 '+quoteAudio(sampleCount)+'。仅扣除成功识别的部分。';
+  const dlg=$('cloud-confirm');$('dialog-quote').textContent=(quotes?'本次最多扣除 '+quotes.maximum:'预计消耗 '+quoteAudio(sampleCount))+'。仅扣除成功识别的部分。';
   dlg.returnValue='cancel';dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});dlg.showModal();
  });
 }
 async function transcribe(localOnly=false){
  if(!enabled()||state.job||state.render)return;
- const m=localOnly?'local':mode(); if(m==='baidu'&&!state.cloud)return;
+ const m=localOnly?'local':mode(); if(m==='baidu'&&(!state.cloud||state.audioUnresolved))return;
  if(state.cues.length&&!window.confirm('新识别的字幕会替换当前字幕，继续吗？'))return;
  const controller=new AbortController();state.job=controller;refresh();$('progress').hidden=false;$('progress').removeAttribute('value');
  try{
@@ -195,20 +268,26 @@ async function transcribe(localOnly=false){
     $('progress').value=fraction;say('正在读取音轨 · '+Math.round(fraction*100)+'%');
   });
   controller.signal.throwIfAborted();$('progress').removeAttribute('value');
-  if(m==='baidu'&&!await confirmCloud(pcm.length)){say('已取消，未上传音频。');return;}
-  const cues=await (m==='baidu'?sendBaidu(pcm,controller.signal):(expectsNativeSubtitleASR?nativeSubtitleTranscribe:workerTranscribe)(pcm,controller.signal,({phase,progress})=>{
+  let quotes;
+  if(m==='baidu'&&assistantMode){
+   say('正在获取云端报价，尚未上传音频…');
+   const dims=Array.from({length:Math.ceil(pcm.length/CLOUD_CHUNK)},(_,i)=>({counts:[2*Math.min(CLOUD_CHUNK,pcm.length-i*CLOUD_CHUNK)]}));
+   quotes=await getSubtitleQuotes('audio',dims,controller.signal);
+  }
+  if(m==='baidu'&&!await confirmCloud(pcm.length,quotes)){say('已取消，未上传音频。');return;}
+  const cues=await (m==='baidu'?sendBaidu(pcm,controller.signal,quotes):(expectsNativeSubtitleASR?nativeSubtitleTranscribe:workerTranscribe)(pcm,controller.signal,({phase,progress})=>{
    if(phase==='recognize'){$('progress').value=progress;say((expectsNativeSubtitleASR?'手机正在识别 · ':'本机识别普通话 · ')+Math.round(progress*100)+'%')}
    else {$('progress').removeAttribute('value');say(expectsNativeSubtitleASR?'正在准备手机识别，无需下载…':phase==='download'?'正在准备本地模型，首次可能需要下载…':'正在启动本地识别…')}
   }));
   const items=cleaned(cues);if(!items.length)throw new Error('没有识别到普通话，可以检查视频音轨或导入 SRT。');
   state.cues=items;state.page=0;rows();say(`生成了 ${items.length} 条中文字幕，请预览校对。`);
- }catch(e){say(controller.signal.aborted?'已取消，已有字幕未改变。': e.message||'识别失败。')}
+ }catch(e){if(e.unresolved)state.audioUnresolved=true;say(e.unresolved?e.message:controller.signal.aborted?'已取消，已有字幕未改变。': e.message||'识别失败。')}
  finally{if(state.job===controller)state.job=null;$('progress').hidden=true;refresh();if(m==='baidu')void refreshWallet()}
 }
-function askTranslation(pending,target){
+function askTranslation(pending,target,quotes){
  return new Promise(resolve=>{
   const dlg=$('translation-confirm');
-  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。预计消耗 '+displayCoins(quoteTranslation(pending.map(x=>x.text)))+'。仅扣除翻译成功的部分。';
+  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。'+(quotes?'本次最多扣除 '+quotes.maximum:'预计消耗 '+displayCoins(quoteTranslation(pending.map(x=>x.text))))+'。仅扣除翻译成功的部分。';
   dlg.returnValue='cancel';
   dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
   dlg.showModal();
@@ -218,6 +297,7 @@ async function translate(){
  if(state.job||state.render)return;
  const target=language(), pending=state.cues.filter(c=>c.text.trim()&&!c.en.trim());
  if(!pending.length){if(state.cues.length)say('已有译文，可以直接预览和导出。',true);return}
+ if(assistantMode){await translateAssistant(target);return;}
  if(!await askTranslation(pending,target)||state.job||state.render||target!==language())return;
  const controller=new AbortController();state.job=controller;refresh();say('正在翻译为'+LANGUAGE_LABELS[target]+'…',true);
  try{
@@ -229,6 +309,30 @@ async function translate(){
   if(!controller.signal.aborted)say('已补齐 '+count+' 条'+LANGUAGE_LABELS[target]+'译文。',true);
  }catch(e){say(controller.signal.aborted?'已取消，翻好的译文仍在。':(e.message||'云端翻译未完成。')+' 也可手填或导入译文 SRT。',true)}
  finally{state.job=null;refresh();void refreshWallet()}
+}
+async function translateAssistant(target){
+ const {translationBatches}=await import('./subtitle-cloud-translate.js?v=2');
+ if(state.job||state.render||state.translationUnresolved||target!==language())return;
+ const eligible=state.cues.flatMap((cue,i)=>cue.text.trim()&&!cue.en.trim()?[{i,text:cue.text.trim()}]:[]);
+ if(eligible.some(x=>x.text.length>600)||eligible.length>1500||eligible.reduce((n,x)=>n+x.text.length,0)>60000){
+  say('这次字幕量超限。每条不超过 600 字，每次不超过 1,500 条或 60,000 字。',true);return;
+ }
+ if(!eligible.length)return;
+ const batches=translationBatches(eligible),controller=new AbortController();state.job=controller;refresh();
+ try{
+  say('正在获取文字翻译报价，尚未上传字幕…',true);
+  const quotes=await getSubtitleQuotes('translation',batches.map(batch=>({target,counts:[batch.map(c=>c.text.length)]})),controller.signal);
+  if(!await askTranslation(eligible,target,quotes)){say('已取消，未上传字幕。',true);return;}
+  let done=0;
+  for(const [i,batch] of batches.entries()){
+   const reply=await quotes.run(i,{target,texts:batch.map(x=>x.text)});
+   if(!Array.isArray(reply?.translations)||reply.translations.length!==batch.length||reply.translations.some(x=>typeof x!=='string'||!x.trim()))throw Error('云端译文格式不正确。');
+   batch.forEach((item,j)=>{state.cues[item.i].en=reply.translations[j].trim();});
+   $('bilingual').checked=true;done+=batch.length;rows();say('已翻译 '+done+' / '+eligible.length+' 条…',true);
+  }
+  say('已补齐 '+done+' 条译文，请校对后导出。',true);
+ }catch(e){if(e.unresolved)state.translationUnresolved=true;say(e.unresolved?e.message:controller.signal.aborted?'已取消，现有译文保留。':(e.message||'云端翻译未完成。'),true);}
+ finally{state.job=null;refresh();void refreshWallet();}
 }
 $('target-language').onchange=()=>{
  const next=language();

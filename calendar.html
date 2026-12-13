@@ -2,16 +2,16 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <title>日历备忘 · 潼Chat</title>
-<script src="/site-theme.js?v=2"></script><link rel="stylesheet" href="/calendar.css?v=2"><script type="module" src="/calendar.js?v=2"></script>
+<script src="/site-theme.js?v=2"></script><link rel="stylesheet" href="/calendar.css?v=4"><script type="module" src="/calendar.js?v=4"></script>
 </head><body>
 <header class="site-top"><nav class="wrap" aria-label="当前位置">
  <a class="back-link" href="/function.html#life-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>生活</a><span class="crumb" aria-hidden="true">/</span><span aria-current="page">日历备忘</span>
 </nav></header>
 <main class="wrap">
  <section class="hero" aria-labelledby="page-title">
-  <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4m8-4v4M4 10h16m-11 5h1m4 0h1m-6 3h1m4 0h1"/></svg></div>
+  <div class="hero-icon" aria-hidden="true"><img src="/image/brand/calendar-memo-mark.svg" alt="" width="54" height="54"></div>
   <div><h1 id="page-title">日历备忘</h1><p>值班安排和日常待办，按日期查看。</p></div>
   <span class="tag">网页只读</span>
  </section>
@@ -24,7 +24,7 @@
   <section class="panel calendar" aria-labelledby="month-title">
    <div class="topline"><div><span class="overline">月份视图</span><h2 id="month-title"></h2></div><div class="navigation"><button class="button icon" type="button" id="month-prev" aria-label="上个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="button today" type="button" id="month-today">今天</button><button class="button icon" type="button" id="month-next" aria-label="下个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
    <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-   <div id="calendar-days" class="calendar-days" role="group" aria-label="选择日期"></div>
+   <div id="calendar-viewport" class="calendar-viewport"><div id="calendar-days" class="calendar-days" role="group" aria-label="选择日期"></div></div>
    <div class="legend"><span><i class="day-dot" aria-hidden="true"></i> 有备忘</span><span><i class="today-sample" aria-hidden="true"></i> 今日</span></div>
   </section>
   <section class="panel agenda" aria-labelledby="agenda-title">

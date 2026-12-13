@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "panels": {
+    "subtitles.mode": {
+      "title": "字幕怎么转写？",
+      "message": "本机转写不上传音视频。选云端后，会先说明上传内容，并显示报价。",
+      "choices": [
+        {"id": "local", "label": "本机转写"},
+        {"id": "cloud", "label": "云端转写"}
+      ]
+    },
+    "subtitles.output": {
+      "title": "想拿到什么文件？",
+      "message": "SRT 是带时间轴的字幕文件；带字幕的视频会把字幕显示在画面上。",
+      "choices": [
+        {"id": "srt", "label": "SRT 字幕"},
+        {"id": "video", "label": "带字幕的视频"}
+      ]
+    },
+    "minutes.source": {
+      "title": "用什么素材整理会议纪要？",
+      "message": "有逐字稿的话，可以直接粘贴。用会议录音的话，转写后先核对人名和数字。",
+      "choices": [
+        {"id": "recording", "label": "选择会议录音"},
+        {"id": "transcript", "label": "粘贴逐字稿"}
+      ]
+    }
+  }
+}

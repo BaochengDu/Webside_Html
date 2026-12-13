@@ -1,5 +1,18 @@
 import {walletCoins,walletStatus} from './wallet-balance.mjs?v=1';
 const $=id=>document.getElementById(id);
+const search=new URLSearchParams(location.search);
+const assistantMode=parent!==window&&search.get('from')==='assistant'&&search.get('widget')==='1';
+if(assistantMode){
+ document.documentElement.classList.add('assistant-media');
+ $('assistant-reviewed').hidden=false;
+ if(search.get('mode')==='text')requestAnimationFrame(()=>$('text-step').scrollIntoView());
+ let received=false;
+ addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==parent||received||event.data?.type!=='tongchat-meeting-brief'||typeof event.data?.value!=='string')return;
+  received=true;
+  if(!$('minutes-requirements').value){$('minutes-requirements').value=event.data.value.slice(0,180);$('minutes-requirements').dispatchEvent(new Event('input'));}
+ });
+}
 const RATE=16000, MIN_BYTES=RATE*2, MAX_SECONDS=600, MAX_BYTES=35*1024*1024;
 const webPrice='site_fixed_v1', signed='X-Bowen-Quote', reqHeader='X-Bowen-Request';
 let account=false,busy=false,audioFile=null,audioJob=null,minutesJob=null,transcribing=false;
@@ -56,7 +69,7 @@ function confirm(cap,units,title,details){
 function render(){
  $('choose').disabled=busy||Boolean(audioJob&&!audioJob.complete&&audioJob.started);
  $('quote-audio').disabled=busy||!audioFile||Boolean(audioJob&&!audioJob.complete&&audioJob.started);
- $('quote-minutes').disabled=busy||!$('transcript').value.trim()||Boolean(minutesJob?.attempted&&!minutesJob.done);
+ $('quote-minutes').disabled=busy||(assistantMode&&!$('transcript-reviewed').checked)||!$('transcript').value.trim()||Boolean(minutesJob?.attempted&&!minutesJob.done);
  $('download-text').disabled=!$('transcript').value.trim();
  $('transcript').readOnly=transcribing;
  $('minutes-requirements').readOnly=busy||Boolean(minutesJob?.attempted&&!minutesJob.done);
@@ -127,7 +140,7 @@ function stamp(s){
 }
 function updateTranscript(job){
  const saved=job.pieces.filter(x=>x.receipt?.cues).flatMap(x=>x.receipt.cues.map(c=>'['+stamp(x.offset+c.start)+'] '+String(c.text).trim()));
- if(saved.length)$('transcript').value=[job.introTranscript.trim(),saved.join('\n')].filter(Boolean).join('\n\n').slice(0,12000);
+ if(saved.length){$('transcript-reviewed').checked=false;$('transcript').value=[job.introTranscript.trim(),saved.join('\n')].filter(Boolean).join('\n\n').slice(0,12000);}
 }
 function receipts(job){
  const used=job.pieces.filter(s=>s.receipt?.charge_quanta);
@@ -234,6 +247,7 @@ async function minutesResult(job){
  }
 }
 $('quote-minutes').onclick=()=>wrapped('minutes-status',async()=>{
+ if(assistantMode&&!$('transcript-reviewed').checked)throw new Error('请先核对逐字稿。');
  const text=$('transcript').value.trim(),requirements=$('minutes-requirements').value.trim();
  if(!text||text.length>12000)throw new Error('请输入不超过 12000 字的逐字稿。');
  if(requirements.length>600)throw new Error('编写要求最多 600 字。');
@@ -260,7 +274,8 @@ $('copy-result').onclick=async()=>{
  try{await navigator.clipboard.writeText($('result-edit').value.trim());say('download-status','已复制。');}
  catch{say('download-status','无法访问剪贴板，请下载文件。');}
 };
-$('transcript').addEventListener('input',render);
+$('transcript').addEventListener('input',()=>{$('transcript-reviewed').checked=false;render();});
+$('transcript-reviewed').addEventListener('change',render);
 $('minutes-requirements').addEventListener('input',e=>{
  say('requirements-count',e.target.value.length+' / 600');
 });

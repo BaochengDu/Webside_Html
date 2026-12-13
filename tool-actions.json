@@ -16,6 +16,8 @@
  {"id":"meeting","title":"转写会议纪要","path":"/meeting-minutes.html","aliases":["会议纪要","会议录音","逐字稿","纪要","会议记录"],"actions":[]},
  {"id":"video","title":"视频字幕","path":"/video-subtitles.html","aliases":["字幕","视频","普通话转写","双语","srt","ass","音频转写","语音转字幕"],"actions":[
    {"id":"video-asr","label":"选择视频并本地转写","terms":["转写","字幕","识别","视频","普通话"],"query":{"assist":"local-subtitles"},"hint":"选择视频后使用本地普通话模型。翻译、百度云端及导出仍由你决定。"}]},
+ {"id":"calendar","title":"日历备忘","path":"/calendar.html","aliases":["日历","备忘录"],"actions":[{"id":"calendar-view","label":"打开只读日历","terms":["查看","打开","备忘","日历"],"query":{},"hint":"网页版只能查看云端备忘；添加、编辑或设置提醒请使用客户端。"}]},
+ {"id":"travel","title":"旅行行程","path":"/travel.html","aliases":["旅行行程","旅行","行程"],"actions":[]},
  {"id":"game","title":"小游戏试玩","path":"/games.html","aliases":["小游戏","游戏试玩","雷霆战机","战机"],"actions":[
    {"id":"game-start","label":"打开并开始雷霆战机","terms":["开始","来一局","玩","进入","打开"],"query":{"assist":"play"},"hint":"点击后开始一局；游戏操作由你控制。"}]},
  {"id":"album","title":"相册一览","path":"/album.html","aliases":["相册","公开照片","照片墙"],"actions":[

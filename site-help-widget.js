@@ -12,7 +12,7 @@ function init(){
   const supportOnly=onMobile();
   const box=document.createElement('div');box.id='bowen-help-widget';box.dataset.page=location.pathname;
   const button=document.createElement('button');button.type='button';button.id='bowen-help-launch';
-  const hubName=supportOnly?'网站 AI 客服':'消息中心';
+  const hubName=supportOnly?'AI 小助手':'消息中心';
   button.title=hubName;button.setAttribute('aria-label','打开'+hubName);button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','bowen-help-panel');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -32,7 +32,7 @@ function init(){
   standalone.textContent='↗';standalone.target='_blank';standalone.rel='noopener';
   standalone.title='在新页面打开';standalone.setAttribute('aria-label',standalone.title);
   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,standalone,close);
-  const defs=[['网站客服 · AI','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
+  const defs=[['AI 小助手','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
   let active=!supportOnly&&query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
   window.addEventListener('pageshow',event=>{if(event.persisted&&!supportOnly){peers=[];lastList=0;void refreshPeers();}});
   const peerList=document.createElement('div');peerList.className='bowen-help-real';
@@ -53,7 +53,7 @@ function init(){
     if(index!==2)menu.append(option);
     const view=document.createElement('div');view.className='bowen-help-view';
     const frame=document.createElement('iframe');frame.title=name;frame.referrerPolicy='same-origin';
-    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'+(index===1?' allow-downloads':index===2?' allow-modals':''));
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'+(index===0?' allow-downloads allow-modals':index===1?' allow-downloads':index===2?' allow-modals':''));
     frame.allow="microphone 'self'";
     const url=new URL(path,location.origin);if(index===0)url.searchParams.set('page',location.pathname);
     const external=index===1?'/function.html?chat=avatar':url.pathname+url.search;

@@ -8,9 +8,10 @@
 <script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>视频字幕工作台 · BOWEN.EXE</title>
 <link rel="stylesheet" href="subtitle-tools.css?v=3">
-<script type="module" src="subtitle-tools.js?v=11"></script>
+<link rel="stylesheet" href="/assistant-media-embed.css?v=2">
+<script type="module" src="subtitle-tools.js?v=12"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
-<script type="module" src="/site-help-widget.js?v=6"></script>
+<script type="module" src="/site-help-widget.js?v=8"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
@@ -53,6 +54,12 @@
 <div class="actions"><label class="filebutton">导入中文 SRT<input id="srt" type="file" accept=".srt"></label><label class="filebutton">导入译文 SRT<input id="en-srt" type="file" accept=".srt"></label><button id="add">＋ 加一条</button><button id="translate" disabled>自动翻译</button></div>
 <div class="actions"><label for="target-language">译文语言</label><select id="target-language"><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="fr">法语</option></select></div>
 <small>云端翻译只发送字幕文字，不发送视频、音频或时间轴。也可手动添加译文。</small>
+<section id="assistant-cue-editor" class="assistant-edit" aria-label="按编号修改字幕" hidden>
+ <label for="assistant-cue-command">快捷改一条字幕（不会重新转写）</label>
+ <input id="assistant-cue-command" type="text" maxlength="1000" autocomplete="off" placeholder="例如：第3条改成 明早九点开会">
+ <div class="actions"><button id="assistant-cue-review" type="button">预览这处修改</button><button id="assistant-cue-apply" type="button" hidden>应用这一处</button><button id="assistant-cue-cancel" type="button" hidden>取消修改</button></div>
+ <p id="assistant-cue-result" role="status" aria-live="polite"></p>
+</section>
 <div id="cues"></div>
 <div class="pager"><button id="prev" disabled>上一页</button><span id="pager-info">暂无字幕</span><button id="next" disabled>下一页</button></div>
 <div class="actions"><button id="export-srt" disabled>导出 SRT</button><button id="export-ass" disabled>导出带样式 ASS</button><button class="primary" id="export-video" disabled>导出带字幕视频</button><button id="cancel-export" hidden>取消导出</button></div>
@@ -61,6 +68,6 @@
 </section>
 </main>
 <footer>© BOWEN.EXE · 视频字幕试用版 · <a href="subtitle-third-party.md">组件与数据说明</a></footer>
-<dialog id="cloud-confirm"><form method="dialog"><h2>确认云端识别</h2><p id="dialog-quote"></p><p>仅将提取的普通话音频交由外部云端识别服务处理，不上传视频画面。请确认素材可以用于云端处理。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">确认识别</button></div></form></dialog>
+<dialog id="cloud-confirm"><form method="dialog"><h2>确认云端识别</h2><div class="assistant-dialog-copy"><p id="dialog-quote"></p><p>仅将提取的普通话音频交由外部云端识别服务处理，不上传视频画面。请确认素材可以用于云端处理。</p></div><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">确认识别</button></div></form></dialog>
 <dialog id="translation-confirm"><form method="dialog"><h2>确认云端翻译</h2><p id="translation-quote"></p><p>仅将要翻译的字幕文字交由外部云端翻译服务，不发送视频或录音。</p><div class="actions"><button value="cancel">返回</button><button class="primary" value="ok">确认翻译</button></div></form></dialog>
 </body></html>

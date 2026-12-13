@@ -19,7 +19,13 @@ function select(rows,value,size=1){const s=el('select');for(const [key,text] of 
 function tripId(){const x=new URLSearchParams(location.search).get('trip');return uuid(x)?x.toLowerCase():null;}
 const shareToken=()=>/^#share=([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1]??null;
 const publicView=()=>location.hash.startsWith('#share=');
-function navigate(id){const path=id?'/travel.html?trip='+encodeURIComponent(id):'/travel.html';history.pushState(null,'',path);activeDay='';void refresh();}
+function navigate(id,{assistEdit=false}={}){
+ const query=new URLSearchParams();
+ if(id)query.set('trip',id);
+ if(assistEdit)query.set('assist','edit');
+ history.pushState(null,'','/travel.html'+(query.size?'?'+query:''));
+ activeDay='';void refresh({checkAccount:assistEdit});
+}
 function validSummary(x){return x&&uuid(x.id)&&typeof x.title==='string'&&dateRx.test(x.start)&&dateRx.test(x.end)&&Object.hasOwn(roles,x.role);}
 function validResult(key,data){return key==='list'?Array.isArray(data?.items)&&data.items.every(validSummary):validSummary(data)&&data.id===key&&Array.isArray(data.events);}
 function readCached(key){
@@ -212,6 +218,7 @@ async function refresh({preserve=false,checkAccount=false}={}){
   if(!validResult(key,data))throw new RequestError('network');
   if(!id)reconcile(data);
   remember(key,data);model=data;live=true;draw();say('');
+  openAssistantEdit();
  }catch(ex){
   if(serial!==epoch)return;
   if(ex.code==='login'){drop(key);blocked();return;}
@@ -345,8 +352,8 @@ form.addEventListener('submit',async e=>{
  }
 });
 function valid(condition,message){if(!condition)throw Error(message);}
-function createTrip(){
- const title=input('text','',60),a=input('date',localDate()),b=input('date',localDate());
+function createTrip(draft){
+ const title=input('text',draft?.title||'',60),a=input('date',draft?.start||localDate()),b=input('date',draft?.end||localDate());
  title.required=a.required=b.required=true;title.placeholder='例如：深圳周末两日游';b.min=a.value;
  a.onchange=()=>{b.min=a.value;if(b.value<a.value)b.value=a.value;};
  modal('新建旅行行程',[field('行程名称',title),field('开始日期',a),field('结束日期',b)],'创建行程',async()=>{
@@ -363,6 +370,48 @@ function joinTrip(){
   if(!uuid(result.id))throw new RequestError('network');dialog.close();drop('list');navigate(result.id);
  });
 }
+const mayEdit=trip=>trip.role==='owner'||trip.role==='editor';
+function openAssistantEdit(){
+ const q=new URLSearchParams(location.search);
+ if(!live||publicView()||dialog.open||q.get('assist')!=='edit')return;
+ const clean=new URL(location.href);
+ clean.searchParams.delete('assist');history.replaceState(history.state,'',clean);
+ const id=tripId();
+ if(!id){
+  const trips=model.items.filter(mayEdit);
+  if(!trips.length){
+   modal('没有可编辑的旅行行程',[el('p','只能编辑自己创建的行程，或好友已授权你编辑的行程。')]);return;
+  }
+  const choice=select([['','请选择一个行程'],...trips.map(t=>[t.id,t.title+' · '+range(t.start,t.end)])],'');
+  choice.required=true;choice.id='assist-trip';
+  modal('选择要编辑的行程',[el('p','以下是你的可编辑行程。选择后不会修改数据。'),field('旅行行程',choice)],'选择安排',()=>{
+   valid(trips.some(t=>t.id===choice.value),'请选择可编辑的行程。');
+   dialog.close();navigate(choice.value,{assistEdit:true});
+  });
+  return;
+ }
+ const trip=model;
+ if(!mayEdit(trip)){
+  modal('这个行程仅可查看',[el('p','你没有编辑权限。请联系行程创建者。')]);return;
+ }
+ const items=trip.events.filter(e=>e&&uuid(e.id)&&dateRx.test(e.day)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(e.at)&&typeof e.place==='string'&&Number.isSafeInteger(e.rev)&&e.rev>=0)
+  .sort((a,b)=>a.day.localeCompare(b.day)||a.at.localeCompare(b.at)||a.place.localeCompare(b.place));
+ if(!items.length){
+  modal('没有可编辑的安排',[el('p','「'+trip.title+'」还没有可以编辑的安排。')]);return;
+ }
+ const choice=select([['','请选择一项安排'],...items.map(e=>[e.id,e.day+' '+e.at+' · '+e.place])],'');
+ choice.required=true;choice.id='assist-event';
+ const preview=el('p','选好后可预览原安排。');preview.setAttribute('aria-live','polite');
+ choice.onchange=()=>{
+  const event=items.find(e=>e.id===choice.value);
+  preview.textContent=event?[event.day+' '+event.at+' · '+event.place,event.note].filter(Boolean).join(' / '):'选好后可预览原安排。';
+ };
+ modal('选择要编辑的安排',[el('p','行程：'+trip.title),field('已有安排',choice),preview],'打开编辑',()=>{
+  const event=items.find(e=>e.id===choice.value);
+  valid(event&&live&&model===trip&&mayEdit(trip),'行程已更新或权限已变化，请刷新后再试。');
+  activeDay=event.day;drawTrip();editEvent(trip,event,{assistant:true});
+ });
+}
 function wheel(max,value,label){
  const s=select(Array.from({length:max},(_,i)=>[pad(i),pad(i)]),value,3);
  s.setAttribute('aria-label',label);
@@ -371,7 +420,7 @@ function wheel(max,value,label){
  },{passive:false});
  return s;
 }
-function editEvent(trip,event){
+function editEvent(trip,event,{assistant=false}={}){
  const daysList=days(trip).map(day=>[day,day]);
  const date=select(daysList,event?.day??activeDay),place=input('text',event?.place??'',100),link=input('url',event?.map??'',2048),note=el('textarea');
  const hour=wheel(24,event?.at?.slice(0,2)??'09','小时'),minute=wheel(60,event?.at?.slice(3,5)??'30','分钟');
@@ -379,7 +428,7 @@ function editEvent(trip,event){
  link.placeholder='粘贴地图分享链接（HTTPS）';
  const time=holder('field',el('span','时间'),holder('wheel',hour,el('span','：'),minute));time.classList.add('field');
  const photo=photoEditor(trip,event);
- modal(event?'编辑安排':'添加安排',[field('日期',date),time,field('目的地名称',place),field('地图分享链接（选填）',link),field('备注（选填）',note),photo.area],'保存安排',async()=>{
+ modal(event?'编辑安排':'添加安排',[...(assistant?[el('p','正在编辑「'+trip.title+'」中的安排。请核对修改，只在点击「保存安排」后同步。')]:[]),field('日期',date),time,field('目的地名称',place),field('地图分享链接（选填）',link),field('备注（选填）',note),photo.area],'保存安排',async()=>{
   const map=link.value.trim();
   valid(place.value.trim(),'请填写目的地名称。');
   valid(!map||mapProvider(map),'请粘贴高德、百度、腾讯、Apple 或 Google 地图的 HTTPS 分享链接。');
@@ -527,4 +576,12 @@ addEventListener('storage',e=>{if(e.key==='bowen:travel:logout'){if(publicView()
 addEventListener('pageshow',e=>{if(e.persisted)void refresh({checkAccount:true});});
 addEventListener('online',()=>void refresh({checkAccount:true,preserve:live}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!dialog.open)void refresh({checkAccount:true,preserve:live});});
-void refresh();
+void refresh().then(()=>{
+ const q=new URLSearchParams(location.search);
+ if(!live||publicView()||tripId()||dialog.open||q.get('assist')!=='create')return;
+ const title=(q.get('title')||'').trim(),start=q.get('start')||'',end=q.get('end')||'';
+ const ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
+ if(!title||title.length>60||!ok(start)||!ok(end)||end<start||Date.parse(end)-Date.parse(start)>=90*86400000)return;
+ history.replaceState(null,'',location.pathname);
+ createTrip({title,start,end});
+});

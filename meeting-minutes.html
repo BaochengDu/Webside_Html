@@ -9,7 +9,8 @@
 <script src="/site-theme.js?v=2"></script>
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/meeting-minutes.css?v=2">
-<script type="module" src="/meeting-minutes.js?v=2"></script>
+<link rel="stylesheet" href="/assistant-media-embed.css?v=2">
+<script type="module" src="/meeting-minutes.js?v=3"></script>
 </head>
 <body data-bowen-page="meeting-minutes">
 <header><div class="wrap bar">
@@ -44,6 +45,7 @@
    <textarea id="minutes-requirements" rows="3" maxlength="600" aria-describedby="requirements-hint requirements-count" placeholder="例如：把「王力」更正为「王莉」；发给项目组；重点写决议和待办，控制在 300 字内。"></textarea>
    <div class="ai-brief-footer"><span>和逐字稿一起报价，不单独扣费</span><span id="requirements-count">0 / 600</span></div>
   </div>
+  <label id="assistant-reviewed" hidden><input id="transcript-reviewed" type="checkbox"> 已核对逐字稿，可以按报价整理</label>
   <div class="controls"><button id="quote-minutes" disabled>获取纪要报价</button><button id="recover-minutes" hidden>查询或重试原任务</button><button class="secondary" id="download-text" disabled>下载逐字稿</button></div>
   <p id="minutes-status" class="info" role="status"></p>
  </section>
@@ -58,7 +60,7 @@
 </main>
 <dialog id="payment" aria-labelledby="payment-title"><form method="dialog">
  <h2 id="payment-title">确认使用潼币</h2>
- <p id="payment-text"></p><p id="payment-extra" class="muted"></p>
+ <div class="assistant-dialog-copy"><p id="payment-text"></p><p id="payment-extra" class="muted"></p></div>
  <div class="controls"><button value="cancel" class="secondary" autofocus>取消</button><button value="pay">确认并开始</button></div>
 </form></dialog>
 </body>

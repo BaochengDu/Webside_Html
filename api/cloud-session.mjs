@@ -105,6 +105,9 @@ async function travelPublic(args,cfg,net,res){
 function operation(action,args){
   if(action==='calendar'&&plain(args)&&keyset(args,['op','p'])&&plain(args.p)){
     const {op,p}=args;
+    if((op==='sync_pull'&&keyset(p,['ids'])&&plain(p.ids))||
+       (op==='sync_push'&&keyset(p,['rev','data','deleted'])&&Number.isSafeInteger(p.rev)&&p.rev>=0&&plain(p.data)&&plain(p.deleted)))
+      return [rpc+'bowen_calendar_auto','POST',{op,p}];
     if(['status','get'].includes(op)&&keyset(p,[])||
       op==='activate'&&keyset(p,['request','accepted','auto_renew','remind_expiry','data'])&&typeof p.request==='string'&&v4.test(p.request)&&p.accepted===true&&typeof p.auto_renew==='boolean'&&typeof p.remind_expiry==='boolean'&&plain(p.data)||
       op==='renewal'&&keyset(p,['auto_renew'])&&typeof p.auto_renew==='boolean'||
@@ -219,6 +222,7 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       if(!plain(body)||typeof body.action!=='string')return res.status(400).end();
       const actualSize=Buffer.byteLength(typeof req.body==='string'?req.body:JSON.stringify(body));
       const ceiling=travelPhotoSave(body)?travelPhotoWireLimit:
+        body.action==='calendar'&&['sync_pull','sync_push'].includes(body.args?.op)?660000:
         body.action==='calendar'&&['put','activate'].includes(body.args?.op)?470000:18000;
       if(Math.max(declaredSize||0,actualSize)>ceiling)return res.status(413).end();
       if(body.action==='travel_photo_public')return await travelPublicPhoto(body.args,cfg,net,res);

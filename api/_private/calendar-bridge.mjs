@@ -24,7 +24,8 @@ export function calendarMayWrite(headers={}){
 
 export async function calendarDB(cfg,actor,args,net){
   if(!cfg?.serviceKey)throw Error('calendar disabled');
-  const r=await net(cfg.host+'/rest/v1/rpc/bowen_calendar_cloud',{
+  const rpc=['sync_pull','sync_push'].includes(args.op)?'bowen_calendar_auto':'bowen_calendar_cloud';
+  const r=await net(cfg.host+'/rest/v1/rpc/'+rpc,{
     method:'POST',headers:{apikey:cfg.serviceKey,
       ...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{}),
       'Content-Type':'application/json'},

@@ -10,6 +10,8 @@
     images: {title:'把手机照片整理成 PDF', hint:'每张图片一页，支持调整顺序。A4 模式会按照片自动选横版或竖版。', pick:'选择照片或图片', help:'支持 JPG、PNG、WebP；HEIC 取决于浏览器。最多 30 张，共 60 MB。', run:'生成 PDF', name:'图片转PDF.pdf', min:1}
   };
   const params = new URLSearchParams(location.search);
+
+
   const requested = params.get('assist');
   const assist = Object.hasOwn(modes,requested) ? requested : null;
   const pagePreset = params.get('pages') || '';
@@ -31,7 +33,56 @@
     $('status').textContent = text;
     $('status').dataset.error = String(error);
   }
+  let previewDoc=null, previewRender=null, previewVersion=0, previewPage=1;
+  let previewFrame=0;
+  function clearPdfPreview(){
+    ++previewVersion; ++previewFrame;
+    if(previewRender){previewRender.cancel();previewRender=null;}
+    if(previewDoc){void previewDoc.destroy().catch(()=>{});previewDoc=null;}
+    const canvas=$('local-preview-canvas');
+    canvas.hidden=true;canvas.width=1;canvas.height=1;
+    $('local-preview-nav').hidden=true;
+    $('local-preview-status').textContent='';
+  }
+  async function drawPdfPage(requested) {
+    if(!previewDoc)return;
+    const current=previewDoc,frame=++previewFrame;
+    previewPage=Math.max(1,Math.min(requested,current.numPages));
+    if(previewRender){previewRender.cancel();try{await previewRender.promise;}catch(_){}}
+    if(frame!==previewFrame||current!==previewDoc)return;
+    try{
+      const page=await current.getPage(previewPage);
+      if(frame!==previewFrame||current!==previewDoc)return;
+      const natural=page.getViewport({scale:1});
+      const ratio=Math.min(1.6,1080/natural.width,1440/natural.height);
+      const viewport=page.getViewport({scale:ratio});
+      const canvas=$('local-preview-canvas');
+      canvas.width=Math.max(1,Math.floor(viewport.width));canvas.height=Math.max(1,Math.floor(viewport.height));
+      previewRender=page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport});
+      await previewRender.promise;
+      if(frame!==previewFrame||current!==previewDoc)return;
+      canvas.hidden=false;$('local-preview-status').textContent='第 '+previewPage+' / '+current.numPages+' 页';
+      $('local-preview-prev').disabled=previewPage===1;$('local-preview-next').disabled=previewPage===current.numPages;
+      $('local-preview-nav').hidden=current.numPages<2;
+    }catch(err){if(frame===previewFrame&&err?.name!=='RenderingCancelledException')$('local-preview-status').textContent='这一页暂时无法预览；生成的 PDF 文件没有改动。';}
+  }
+  async function displayPdfPreview(blob){
+    const mark=previewVersion;
+    $('local-preview-status').textContent='正在本机绘制 PDF 预览…';
+    try{
+      const lib=await import('/vendor/local-pdf-preview/pdf.min.mjs');
+      lib.GlobalWorkerOptions.workerSrc='/vendor/local-pdf-preview/pdf.worker.min.mjs';
+      const source=lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,
+        useSystemFonts:true,enableXfa:false,disableAutoFetch:true,disableStream:true,disableRange:true});
+      const result=await source.promise;
+      if(mark!==previewVersion){void result.destroy();return;}
+      previewDoc=result;await drawPdfPage(1);
+    }catch(_){if(mark===previewVersion)$('local-preview-status').textContent='当前设备无法绘制预览，PDF 已生成；可以手动保存查看。';}
+  }
+  $('local-preview-prev').onclick=()=>void drawPdfPage(previewPage-1);
+  $('local-preview-next').onclick=()=>void drawPdfPage(previewPage+1);
   function clearResult() {
+    clearPdfPreview();
     if (readyUrl) URL.revokeObjectURL(readyUrl);
     readyUrl = ''; readyFile = null;
     $('result').hidden = true;
@@ -265,7 +316,8 @@
         } catch (_) { readyFile = null; }
       }
       $('result').hidden = false;
-      message('已生成，可以下载。');
+      message('已生成，可先预览，再手动保存。');
+      void displayPdfPreview(blob);
     } catch (err) {
       clearResult();
       message(err instanceof Error && /[\u4e00-\u9fff]/.test(err.message) ? err.message : '生成失败。请检查文件，或减少文件数后重试。',true);
@@ -322,4 +374,5 @@
   }
   render();
   if (!window.PDFLib) message('PDF 组件没有载入，请刷新页面重试。',true);
+
 })();
