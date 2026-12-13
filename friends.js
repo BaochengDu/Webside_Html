@@ -66,33 +66,73 @@ async function mediaRead(path,ms=12000){
  if(!res.ok){const e=new Error(data?.error||'暂时没加载出来。');e.http=res.status;throw e;}
  return data;
 }
-const stateLabel={pending:'待审核',published:'已公开',rejected:'未通过',hidden:'已隐藏'};
-async function loadReview(open=true){
- review.hidden=!open;reviewOpen.setAttribute('aria-expanded',String(open));
- if(!open)return;
- const box=$('friend-review-items'),note=$('friend-review-status');note.textContent='正在加载待审核动态…';
+const reviewMore=$('friend-review-more');
+const reviewNote=$('friend-review-status'),reviewItems=$('friend-review-items');
+let reviewRun=0,accessRun=0,reviewCursor=null,reviewBusy=false;
+function closeReview(){
+ ++reviewRun;
+ review.hidden=true;reviewOpen.setAttribute('aria-expanded','false');
+ reviewMore.hidden=true;reviewItems.replaceChildren();reviewNote.textContent='';reviewCursor=null;
+}
+function denyReview(){reviewOpen.hidden=true;closeReview();}
+async function loadReview(append=false){
+ if(reviewOpen.hidden || append&&!reviewCursor)return;
+ review.hidden=false;reviewOpen.setAttribute('aria-expanded','true');
+ const run=++reviewRun;
+ const q=new URLSearchParams({mode:'pending_review'});
+ if(append){q.set('before',reviewCursor.created_at);q.set('prior',reviewCursor.id);}
+ else {reviewItems.replaceChildren();reviewCursor=null;}
+ reviewMore.disabled=true;
+ reviewNote.textContent='正在加载待审核动态…';
  try{
-  const {items}=await mediaRead('?mode=review');box.replaceChildren();
-  for(const p of items){
-   const x=newNode('article','post'),h=profileName(p.username,p.nickname,{avatar:true}),commands=newNode('div','post-actions');
-   x.append(h,newNode('p','review-state',stateLabel[p.status]||''),newNode('p','post-body',p.body),photos(p.photos),commands);
+  const data=await mediaRead('?'+q);
+  if(run!==reviewRun)return;
+  for(const post of data.items){
+   if(post.status!=='pending')continue;
+   const actions=newNode('div','post-actions'), node=newNode('article','post');
+   node.append(profileName(post.username,post.nickname,{avatar:true}),newNode('p','review-state','待审核'),newNode('p','post-body',post.body),photos(post.photos),actions);
    const action=(label,status)=>button(label,async()=>{
-    for(const b of commands.querySelectorAll('button'))b.disabled=true;
-    try{await rpc({action:'review',id:p.id,status},mediaRoot);await loadReview();await load();window.dispatchEvent(new Event('bowen:notices-refresh'));}
-    catch(e){note.textContent=e.message;for(const b of commands.querySelectorAll('button'))b.disabled=false;}
+    if(reviewBusy || review.hidden || !node.isConnected)return;
+    reviewBusy=true;
+    for(const b of actions.querySelectorAll('button'))b.disabled=true;
+    try{
+      await rpc({action:'review_pending',id:post.id,status},mediaRoot);
+      if(!review.hidden)await loadReview();
+      if(status==='published')await load();
+      window.dispatchEvent(new Event('bowen:notices-refresh'));
+    }catch(e){
+      if(e.http===401||e.http===403)denyReview();
+      else if(e.http===404){await loadReview();reviewNote.textContent='这条动态已由其他管理员处理。';}
+      else if(!review.hidden && node.isConnected)reviewNote.textContent=e.message;
+    }finally{reviewBusy=false;for(const b of actions.querySelectorAll('button'))b.disabled=false;}
    });
-   if(p.status==='pending')commands.append(action('通过并发布','published'),action('拒绝发布','rejected'));
-   if(p.status==='published')commands.append(action('隐藏动态','hidden'));
-   box.append(x);
+   actions.append(action('通过','published'),action('不通过','rejected'));
+   reviewItems.append(node);
   }
-  note.textContent=items.length?'':'目前没有待处理的照片。';
- }catch(e){note.textContent=e.message;}
+  reviewCursor=data.items.at(-1)||null;
+  reviewMore.hidden=!data.has_more||!reviewCursor;
+  reviewNote.textContent=reviewItems.childElementCount?'':'目前没有待审核的动态。';
+ }catch(e){
+  if(run!==reviewRun)return;
+  if(e.http===401||e.http===403)denyReview();
+  else reviewNote.textContent=e.message;
+ }finally{if(run===reviewRun)reviewMore.disabled=false;}
 }
-async function setupReview(){
- try{await mediaRead('?mode=review');reviewOpen.hidden=false;if(selected.has('review')){await loadReview();review.scrollIntoView({block:'start'});}}
- catch{review.hidden=true;reviewOpen.hidden=true;}
+async function setupReview(autoOpen=false){
+ const access=++accessRun;
+ try{
+   const data=await mediaRead('?mode=review_access');
+   if(access!==accessRun)return;
+   if(data?.can_review!==true){denyReview();return;}
+   reviewOpen.hidden=false;
+   if(autoOpen&&selected.has('review')){await loadReview();review.scrollIntoView({block:'start'});}
+ }catch(e){
+   if(access===accessRun&&(e.http===401||e.http===403))denyReview();
+ }
 }
-reviewOpen.onclick=()=>loadReview(review.hidden);
+reviewOpen.onclick=()=>review.hidden?void loadReview():closeReview();
+reviewMore.onclick=()=>void loadReview(true);
+window.addEventListener('focus',()=>void setupReview());
 async function photoPayload(file){
  if(file.size>20000000)throw new Error('单张原图不能超过 20 MB。');
  let bitmap;
@@ -342,18 +382,18 @@ form.onsubmit=async e=>{
   }else saved=await rpc({action:'post',id,parent:parent?.id??null,body:value});
   writer.close();
   if(parent)await parent.refresh();else await load();
-  if(saved?.status==='pending')$('feed-status').textContent='照片已提交审核，通过后才会公开。你可以在个人中心查看进度。';
+  if(saved?.status==='pending')$('feed-status').textContent='动态已提交审核，通过后才会公开。你可以在个人中心查看进度。';
   if(saved?.status==='published')$('feed-status').textContent='动态图文已发表。';
  }catch(err){
   if(err.http===401){signedIn=false;needLogin();}
   else $('write-status').textContent=err.message;
  }finally{submitting=false;send.disabled=false;$('dismiss-write').disabled=false;}
 };
-void load();void setupReview();
+void load();void setupReview(true);
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
  // Returning via Back can restore the old DOM after a logout on another page.
  signedIn=null;mainCursor=null;feed.replaceChildren();
  if(login.open)login.close();
- void load();void setupReview();
+ denyReview();void load();void setupReview(true);
 });

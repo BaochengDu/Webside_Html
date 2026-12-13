@@ -76,6 +76,7 @@ export function createFriends({env=process.env,net=fetch}={}){
    if(status==='gone')return error(404,'这条内容已不可见。');
    if(status==='limited')return error(429,'操作有点快，稍等一下再试。');
    if(status==='invalid')return error(400,'这条内容没有提交，请检查后重试。');
+   if(status==='pending')return reply(202,{posted:false,status:'pending'});
    if(status==='posted')return reply(201,{posted:true});
    if(status==='ok')return reply(200,{liked:r.data.liked===true,likes:r.data.likes});
    throw Error();

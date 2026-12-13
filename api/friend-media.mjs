@@ -59,6 +59,20 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
      if(data?.status!=='ok'||!Array.isArray(data.items))return respond(data);
      return ok({items:data.items.map(postInfo),has_more:data.has_more===true});
     }
+    if(q.mode==='review_access'){
+     const result=await svc.moderation('access',actor);
+     return result?.status==='ok'?ok({can_review:true}):respond(result);
+    }
+    if(q.mode==='pending_review'){
+     const p={};
+     if(q.before!==undefined||q.prior!==undefined){
+      if(typeof q.before!=='string'||q.before.length>45||!Number.isFinite(Date.parse(q.before))||!uuid(q.prior))return bad(400,'翻页位置不正确。');
+      p.before=q.before;p.prior=q.prior;
+     }
+     const result=await svc.moderation('list',actor,p);
+     if(result?.status!=='ok'||!Array.isArray(result.items))return respond(result);
+     return ok({items:result.items.map(postInfo),has_more:result.has_more===true});
+    }
     if(q.mode==='mine'||q.mode==='review'){
      const p={};
      if(q.before!==undefined||q.prior!==undefined){
@@ -76,6 +90,10 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
    try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return bad(400,'提交格式不正确。');}
    if(!body||!uuid(body.id))return bad(400,'提交资料不正确。');
    const {id}=body;
+   if(body.action==='review_pending'){
+    if(!['published','rejected'].includes(body.status))return bad(400,'审核操作不正确。');
+    return respond(await svc.moderation('review',actor,{id,status:body.status}));
+   }
    if(body.action==='review'){
     if(!['published','rejected','hidden'].includes(body.status))return bad(400,'审核操作不正确。');
     return respond(await svc.op('review',actor,{id,status:body.status}));

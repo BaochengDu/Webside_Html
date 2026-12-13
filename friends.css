@@ -16,3 +16,10 @@ dialog{width:min(510px,calc(100% - 32px));padding:19px;border:1.5px solid var(--
 .post-target{outline:2px solid var(--ink);outline-offset:3px;scroll-margin:2rem}
 #friend-photo-review{margin:1rem 0}
 #friend-photo-review h2{margin-bottom:.5rem}
+
+.wall-tools{flex-wrap:wrap}
+.moment-tools{display:flex;flex-wrap:nowrap;gap:.45rem;align-items:center}
+.moment-interactions,#open-photo-review{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:.4rem .7rem;border:1px solid var(--line);border-radius:.7rem;white-space:nowrap;text-decoration:none}
+#open-photo-review{background:var(--pink);color:var(--ink)}
+#friend-photo-review{padding:.9rem 1rem;border-radius:1rem;border:1px solid var(--line);background:var(--card)}
+#friend-review-more{margin-top:.5rem}

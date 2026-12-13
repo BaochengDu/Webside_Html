@@ -4,7 +4,7 @@
   const byId=id=>document.getElementById(id);
   const make=(tag,content)=>{const el=document.createElement(tag);if(content!=null)el.textContent=content;return el;};
   const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
-  const label={mention:'提到了你',friend_photo:'朋友圈照片待审核',album_photo:'相册投稿待审核',feedback:'收到新反馈'};
+  const label={mention:'提到了你',friend_photo:'朋友圈动态待审核',album_photo:'相册投稿待审核',feedback:'收到新反馈'};
   const dateFormat=new Intl.DateTimeFormat('zh-CN',{dateStyle:'short',timeStyle:'short'});
   const date=value=>{const d=new Date(value);return value&&Number.isFinite(d.getTime())?dateFormat.format(d):'';};
   const badges=[...document.querySelectorAll('a.personal-center[href="/account.html"],a.app-profile[href="/account.html"]')].map(link=>{
