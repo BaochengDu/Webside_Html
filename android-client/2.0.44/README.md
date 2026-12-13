@@ -1,0 +1,3 @@
+# Android 2.0.44 (58)
+
+Use the official 2.0.43 APK (base SHA-256 `62e7d01423954509fbfc21f810987c46e7a6a437d20d064eff6fd7b7fb95b02d`). Decode without rebuilding resources, apply `moments-moderation.patch` at the decoded root, and assemble `intermediate.apk`. Compile the Java helper with the stubs but feed only `MomentReview*.class` into D8 (min API 23) to produce `review-dex/classes.dex`. Run `pack2044.py` with base.apk, intermediate.apk and review-dex in the current directory. Align and sign with the existing release identity; no signing key is included. Published APK SHA-256 `cf565a6047e7267d0020318ea385d25aa3cae6035c8bd02c7e50ad96247933fd`.

@@ -1,0 +1,22 @@
+--- a/smali/com/dubaocheng/toolkit/Moments.smali
++++ b/smali/com/dubaocheng/toolkit/Moments.smali
+@@ -3626,6 +3626,10 @@
+ 
+     invoke-virtual {v11, v1, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;I)V
+ 
++    iget-object v3, v0, Lcom/dubaocheng/toolkit/Moments;->a:Lcom/dubaocheng/toolkit/MainActivity;
++
++    invoke-static {v3, v11, v1}, Lcom/dubaocheng/toolkit/MomentReview;->attach(Lcom/dubaocheng/toolkit/MainActivity;Landroid/widget/LinearLayout;Landroid/widget/TextView;)V
++
+     .line 103
+     :cond_3
+     iput-object v12, v0, Lcom/dubaocheng/toolkit/Moments;->screen:Lcom/dubaocheng/toolkit/Moments$Screen;
+@@ -5205,7 +5209,7 @@
+ 
+     iget-object p3, p0, Lcom/dubaocheng/toolkit/Moments;->a:Lcom/dubaocheng/toolkit/MainActivity;
+ 
+-    const-string p5, "\u5df2\u63d0\u4ea4\u7167\u7247\uff0c\u5ba1\u6838\u540e\u4f1a\u516c\u5f00"
++    const-string p5, "\u52a8\u6001\u5df2\u63d0\u4ea4\u5ba1\u6838\uff0c\u901a\u8fc7\u540e\u624d\u4f1a\u516c\u5f00"
+ 
+     invoke-virtual {p3, p5}, Lcom/dubaocheng/toolkit/MainActivity;->toast(Ljava/lang/String;)V
+ 

@@ -1,0 +1,119 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -547,7 +547,7 @@
+     def page(self,title,active=None,back=None):
+         prior=self.active
+         if not self.replay_route and prior and prior!=active:
+-            is_child=active and active[0] in ('profile','wallet','feedback','notices','complaint_results','own_followers') or active and active[0]=='moments' and prior[0] in ('profile','moments','notices')
++            is_child=active and active[0] in ('profile','wallet','feedback','notices','moment_review','complaint_results','own_followers') or active and active[0]=='moments' and prior[0] in ('profile','moments','notices')
+             if is_child:
+                 if not self.routes or self.routes[-1]!=prior:self.routes.append(prior)
+             elif active and active[0] in ('tool','thread','ai','settings','about','followers'):self.routes.clear()
+@@ -569,7 +569,7 @@
+         if not prior:self.close_pane();return
+         tup=tuple(prior); key,value=tup[:2]
+         show={'thread':lambda:self.open_thread(value),'profile':lambda:self.open_profile(value),'moments':lambda:self.moments(value,tup[2] if len(tup)>2 else None),
+-            'notices':self.moment_notices,'discover_home':self.discover_home,'settings':self.settings_page,'about':self.about_page,
++            'notices':self.moment_notices,'moment_review':self.moment_review,'discover_home':self.discover_home,'settings':self.settings_page,'about':self.about_page,
+             'complaint_results':self.complaint_results,'own_followers':self.own_followers,'followers':self.followers,'tool':lambda:self.open_tool(value),'ai':lambda:self.open_ai(value)}
+         self.replay_route=True
+         try:show.get(key,self.close_pane)()
+@@ -1667,6 +1667,14 @@
+             self._moment_bell_dot.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+             self._moment_bell_dot.move(bell.width()-12,4)
+             self.update_moment_bell()
++            review=button('审核',self.moment_review,'Action')
++            review.hide();review.setMinimumHeight(35);review.setMinimumWidth(52)
++            review.setAccessibleName('审核朋友圈')
++            hl.insertWidget(hl.indexOf(bell)+1,review)
++            def show_review(data,error):
++                if not error and data.get('can_review') is True and isValid(review):
++                    review.show()
++            self.job(lambda:self.api.call('/api/friend-media',{'mode':'review_access'}),show_review,'view')
+         if self.owner and (not person or post):
+             top('social_compose','发表回复' if post else '发表动态',lambda:self.compose_moment(post,lambda:load(False,reload=True)))
+         scroll=QScrollArea();scroll.setFrameShape(QFrame.Shape.NoFrame);scroll.setWidgetResizable(True)
+@@ -1828,6 +1836,72 @@
+         from moment_compose import compose_moment
+         return compose_moment(self,post,refresh)
+ 
++    def moment_review(self):
++        if not self.owner:return
++        hl,_,layout=self.page('待审核的朋友圈',('moment_review',None),back=self.go_back)
++        info=wrap('','Muted');layout.addWidget(info)
++        scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setFrameShape(QFrame.Shape.NoFrame)
++        stack,box=panel('Canvas');scroll.setWidget(stack);layout.addWidget(scroll,1)
++        state={'busy':False,'mutating':False,'cursor':None}
++        def set_permission_error(error):
++            if getattr(error,'status',None) in (401,403):
++                self.clear_items(box);more.hide();state['cursor']=None
++                info.setText('没有审核权限，请用站长或管理员账号登录。')
++                return True
++            return False
++        def decide(post,status,controls):
++            if state['mutating'] or state['busy']:return
++            state['mutating']=True
++            for c in controls:c.setEnabled(False)
++            def saved(_,error):
++                state['mutating']=False
++                if error:
++                    for c in controls:c.setEnabled(True)
++                    if set_permission_error(error):return
++                    if getattr(error,'status',None)==404:
++                        load(False);return
++                    info.setText(str(error));return
++                load(False)
++            self.job(lambda:self.api.call('/api/friend-media',body={
++                'action':'review_pending','id':post['id'],'status':status,
++            }),saved,'view')
++        def load(append=False):
++            if state['busy'] or state['mutating'] or (append and not state['cursor']):return
++            state['busy']=True;more.setEnabled(False);info.setText('正在加载待审核动态…')
++            q={'mode':'pending_review'}
++            if append:q.update(before=state['cursor']['created_at'],prior=state['cursor']['id'])
++            def loaded(data,error):
++                state['busy']=False;more.setEnabled(True)
++                if error:
++                    if not set_permission_error(error):info.setText(str(error))
++                    return
++                if not append:self.clear_items(box)
++                elif box.count() and box.itemAt(box.count()-1).spacerItem():box.takeAt(box.count()-1)
++                rows=[x for x in data.get('items',[]) if x.get('status')=='pending']
++                for r in rows:
++                    card,body=panel('Card')
++                    body.addWidget(wrap(name(r)+'  ·  '+stamp(r.get('created_at')),'Muted'))
++                    content=wrap(r.get('body') or '');content.setTextFormat(Qt.TextFormat.PlainText)
++                    content.setWordWrap(True);body.addWidget(content)
++                    if r.get('photos'):
++                        images=QHBoxLayout()
++                        for photo in r['photos'][:3]:images.addWidget(moment_photo(self,photo,138,110))
++                        images.addStretch();body.addLayout(images)
++                    controls=[]
++                    yes=button('通过',lambda r=r,c=controls:decide(r,'published',c),'Primary')
++                    no=button('不通过',lambda r=r,c=controls:decide(r,'rejected',c))
++                    controls.extend((yes,no))
++                    row=QHBoxLayout();row.addWidget(yes);row.addWidget(no);row.addStretch();body.addLayout(row)
++                    box.addWidget(card)
++                box.addStretch()
++                state['cursor']=rows[-1] if rows and data.get('has_more') else None
++                more.setVisible(bool(state['cursor']))
++                info.setText('目前没有待审核的动态。' if not rows and not append else '')
++            self.job(lambda:self.api.call('/api/friend-media',q),loaded,'view')
++        more=button('加载更多',lambda:load(True));more.hide();layout.addWidget(more)
++        reload_button=button('刷新',lambda:load(False),'Action');hl.insertWidget(max(0,hl.count()-1),reload_button)
++        load()
++
+     def moment_notices(self):
+         _,_,l=self.page('互动消息',('notices',None))
+         shown=[];state={'busy':False,'cursor':None,'has_more':False}
+--- a/app/moment_compose.py
++++ b/app/moment_compose.py
+@@ -321,7 +321,7 @@
+                 self.accept()
+                 self.refresh()
+                 if isinstance(result, dict) and result.get('status') == 'pending':
+-                    self.app.status.setText('照片已提交审核。')
++                    self.app.status.setText('动态已提交审核，通过后才会公开。')
+                 return
+             self.set_error(str(error))
+             self.set_caption_close(True)
