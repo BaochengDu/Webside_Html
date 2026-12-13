@@ -12,6 +12,7 @@
     document.documentElement.dataset.avatarEmbed='true';
     return;
   }
+  if(q.get('solo')==='1'){document.documentElement.dataset.avatarSolo='true';return;}
   if(q.get('app')==='1'||/BowenToolkitNative|BowenAvatar/i.test(navigator.userAgent))return;
   location.replace('/function.html?chat=avatar');
 })();
@@ -112,11 +113,18 @@
     </style>
 <link rel="stylesheet" href="/avatar-conversation-voice.css?v=3">
 <link rel="stylesheet" href="/chat-message-actions.css?v=2">
-<link rel="stylesheet" href="/site-help-widget.css?v=5">
-<script type="module" src="/site-help-widget.js?v=6"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
-<link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
+<script type="module">
+  if(document.documentElement.dataset.avatarSolo!=='true'){
+    for(const href of ['/site-help-widget.css?v=5','/friend-notices.css?v=1']){
+      const css=document.createElement('link');css.rel='stylesheet';css.href=href;document.head.append(css);
+    }
+    void import('/site-help-widget.js?v=7').catch(()=>{});
+    void import('/friend-notices.js?v=3').catch(()=>{});
+  }
+</script>
+<style>html[data-avatar-solo="true"] #chatInterface{height:100dvh;max-width:42rem}html[data-avatar-solo="true"] #messagesContainer{min-height:0}</style>
 <link rel="stylesheet" href="/chat-skin.css?v=2">
 </head>
 <body data-bowen-page="ai-avatar" class="bg-gray-100 font-sans text-textDark min-h-screen">
@@ -160,7 +168,7 @@
         <!-- 提示信息 -->
         <div class="bg-yellow-50 text-yellow-700 px-4 py-2 text-xs flex items-center justify-center sticky top-0 z-20">
             <i class="fa fa-info-circle mr-1"></i>
-            <span>窗口关闭后，AI人格和聊天记录将消失，请珍惜使用</span>
+            <span id="avatarHistoryHint"></span>
         </div>
         <!-- 聊天头部 -->
         <div class="border-b border-gray-200 p-4 flex items-center justify-between bg-white sticky top-10 z-10">
@@ -203,6 +211,7 @@
 
     <script>
         const API_URL = '/api/deepseek-avatar';
+        const isSolo = document.documentElement.dataset.avatarSolo === 'true';
         let sending = false;
         let avatarChatEpoch = 0;
         let currentAvatarAudio;
@@ -254,7 +263,7 @@
         const voiceButton = document.getElementById('voiceButton');
         const voiceStatus = document.getElementById('voiceStatus');
         const voiceHint = document.getElementById('voiceHint');
-        const messageActionsReady=import('/chat-ai-message-actions.js?v=1').then(({installAiMessageActions})=>
+        const messageActionsReady=isSolo ? Promise.resolve(null) : import('/chat-ai-message-actions.js?v=1').then(({installAiMessageActions})=>
             installAiMessageActions({peer:'avatar',root:messagesContainer,input:messageInput,
                 composer:messageInput.closest('.sticky')||messageInput.parentElement,
                 render:row=>addMessage(row.body,row.mine?'user':'ai',false,null,false,null,row.created_at),
@@ -262,6 +271,9 @@
         let messageActions=null;
         void messageActionsReady.then(api=>{messageActions=api;});
         
+        document.getElementById('avatarHistoryHint').textContent = isSolo
+            ? '临时会话 · 刷新或关闭此页后不保留聊天记录'
+            : '聊天记录保留在潼Chat，登录后可同步';
         document.addEventListener('DOMContentLoaded', initVoiceRecognition);
 
         // 初始化语音识别
@@ -547,7 +559,7 @@
             });
         }
         
-        const siteHelpReferral = import('/avatar-tool-handoff.js?v=1').catch(()=>null);
+        const siteHelpReferral = isSolo ? null : import('/avatar-tool-handoff.js?v=1').catch(()=>null);
 
         async function sendMessage() {
             if (sending || isRecording || transcribing || micStarting) return;

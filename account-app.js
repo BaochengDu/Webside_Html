@@ -30,6 +30,7 @@ function returnAfterLogin(){
   const id=p.get('trip');
   location.assign('/travel.html'+(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id??'')?'?trip='+id:''));return;
  }
+ if(target==='chat'){location.assign('/chat.html');return;}
  if(target==='direct-messages'){
   const valid=typeof thread==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(thread);
   const q=new URLSearchParams();if(valid)q.set('thread',thread);else if(handle)q.set('peer',peer);if(p.get('app')==='1'&&/Android|Bowen/i.test(navigator.userAgent))q.set('app','1');

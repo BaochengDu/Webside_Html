@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>潼Chat · 网页聊天</title>
+<link rel="icon" href="/image/brand/bowen.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/image/brand/bowen-180.png">
+<script src="/site-theme.js?v=1"></script>
+<link rel="stylesheet" href="/mobile-chat.css?v=1">
+<script type="module" src="/mobile-chat.js?v=1"></script>
+</head>
+<body>
+<main class="tc-shell" aria-label="潼Chat">
+  <header class="tc-top">
+    <a class="tc-icon tc-back" id="tc-discover" href="/function.html" aria-label="返回功能导航" title="返回功能导航">‹</a>
+    <button class="tc-icon tc-back" id="tc-back" type="button" aria-label="返回上一页" hidden>‹</button>
+    <div class="tc-heading"><div class="tc-brand">潼Chat · 网页版</div><h1 id="tc-title">聊天</h1></div>
+    <button class="tc-icon" id="tc-new" type="button" aria-label="发起聊天" title="发起聊天">＋</button>
+    <span class="tc-placeholder" id="tc-placeholder" aria-hidden="true" hidden></span>
+  </header>
+  <section class="tc-panel" id="tc-inbox" aria-label="聊天">
+    <section class="tc-group"><h2>AI 会话</h2><div id="tc-ai"></div></section>
+    <section class="tc-group"><h2>真人私信</h2><div id="tc-threads"></div><div class="tc-feedback" id="tc-thread-note" role="status">正在载入聊天…</div><button class="tc-more" id="tc-more-threads" type="button" hidden>更多会话</button></section>
+  </section>
+  <section class="tc-panel" id="tc-contacts" aria-label="通讯录" hidden>
+    <section class="tc-group"><h2>互关好友</h2><div id="tc-friends"></div><div class="tc-feedback" id="tc-friend-note" role="status">正在载入通讯录…</div><button class="tc-more" id="tc-more-friends" type="button" hidden>更多好友</button></section>
+  </section>
+  <section class="tc-room" id="tc-room" aria-label="会话" hidden></section>
+  <nav class="tc-nav" id="tc-nav" aria-label="潼Chat 导航">
+    <button id="tc-tab-chat" aria-controls="tc-inbox" aria-current="page" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.7-3.2A8 8 0 1 1 20 11.5Z"/><path d="M9 10h6m-6 3h4"/></svg><span>聊天</span></button>
+    <button id="tc-tab-contacts" aria-controls="tc-contacts" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2H3zm14-12h4m-4 4h4"/></svg><span>通讯录</span></button>
+  </nav>
+</main>
+</body>
+</html>

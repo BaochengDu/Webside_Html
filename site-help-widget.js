@@ -1,4 +1,5 @@
 import {isChatId,isHandle,portrait,profileLink} from '/chat-identity.js?v=2';
+import {onMobile} from '/site-device.js?v=1';
 const query=new URLSearchParams(location.search);
 if(!(query.get('widget')==='1'&&window.parent!==window))try{
   if(location.pathname==='/function.html'&&query.get('app')==='1')sessionStorage.setItem('bowen-native-tools','1');
@@ -7,22 +8,24 @@ if(!(query.get('widget')==='1'&&window.parent!==window))try{
 }catch{if(query.get('app')!=='1')init();}
 
 function init(){
-  if(document.getElementById('bowen-help-widget')||['/site-help.html','/direct-messages.html'].includes(location.pathname))return;
+  if(document.getElementById('bowen-help-widget')||document.documentElement.dataset.avatarSolo==='true'||['/site-help.html','/direct-messages.html','/chat.html'].includes(location.pathname))return;
+  const supportOnly=onMobile();
   const box=document.createElement('div');box.id='bowen-help-widget';box.dataset.page=location.pathname;
   const button=document.createElement('button');button.type='button';button.id='bowen-help-launch';
-  button.title='消息中心';button.setAttribute('aria-label','打开消息中心');button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','bowen-help-panel');
+  const hubName=supportOnly?'网站 AI 客服':'消息中心';
+  button.title=hubName;button.setAttribute('aria-label','打开'+hubName);button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','bowen-help-panel');
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
   for(const path of ['M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z','M8 10h8M8 13h5']){
     const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
   }
   button.append(svg);
-  const panel=document.createElement('section');panel.id='bowen-help-panel';panel.hidden=true;panel.setAttribute('aria-label','消息中心');
+  const panel=document.createElement('section');panel.id='bowen-help-panel';panel.hidden=true;panel.setAttribute('aria-label',hubName);
   const header=document.createElement('div');header.className='bowen-help-title';
   const menu=document.createElement('div');menu.className='bowen-help-options';menu.id='bowen-chat-options';menu.hidden=true;
   menu.setAttribute('aria-label','切换聊天对象');
-  const title=document.createElement('button');title.type='button';title.className='bowen-help-select';
-  title.setAttribute('aria-controls',menu.id);title.setAttribute('aria-expanded','false');
+  const title=document.createElement(supportOnly?'span':'button');title.className='bowen-help-select';
+  if(supportOnly)title.tabIndex=-1;else{title.type='button';title.setAttribute('aria-controls',menu.id);title.setAttribute('aria-expanded','false');}
   const peerHeader=document.createElement('a');peerHeader.className='bowen-help-peer';peerHeader.hidden=true;
   peerHeader.textContent='主页 ↗';peerHeader.target='_blank';peerHeader.rel='noopener';
   const standalone=document.createElement('a');standalone.className='bowen-help-external';
@@ -30,8 +33,8 @@ function init(){
   standalone.title='在新页面打开';standalone.setAttribute('aria-label',standalone.title);
   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,standalone,close);
   const defs=[['网站客服 · AI','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
-  let active=query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
-  window.addEventListener('pageshow',event=>{if(event.persisted){peers=[];lastList=0;void refreshPeers();}});
+  let active=!supportOnly&&query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
+  window.addEventListener('pageshow',event=>{if(event.persisted&&!supportOnly){peers=[];lastList=0;void refreshPeers();}});
   const peerList=document.createElement('div');peerList.className='bowen-help-real';
   const prompt=document.createElement('p');prompt.className='bowen-help-chat-note';prompt.setAttribute('role','status');
   const more=document.createElement('button');more.type='button';more.textContent='更多会话';more.hidden=true;
@@ -59,15 +62,15 @@ function init(){
     return {name,option,view,frame,url,asset,external};
   });
   menu.append(peerList,prompt,more,views[2].option);
-  panel.append(header,menu,...views.map(v=>v.view));box.append(panel,button);document.body.append(box);
+  panel.append(header,...(supportOnly?[views[0].view]:[menu,...views.map(v=>v.view)]));box.append(panel,button);document.body.append(box);
   function command(data){views[2].frame.contentWindow?.postMessage(data,location.origin);}
   function pauseAudio(index){views[index]?.frame.contentWindow?.postMessage('bowen-voice-stop',location.origin);}
   function heading(){
     const dm=active===2&&selected;
     const name=dm?personName(selected):views[active].name;
     const switchIcon=document.createElement('span');switchIcon.className='bowen-help-caret';switchIcon.textContent='▾';switchIcon.setAttribute('aria-hidden','true');
-    title.replaceChildren(portrait(name,dm?selected.username:null,views[active].asset),nameLabel(name),switchIcon);
-    title.setAttribute('aria-label','当前聊天：'+name+'，切换聊天');
+    title.replaceChildren(portrait(name,dm?selected.username:null,views[active].asset),nameLabel(name),...(supportOnly?[]:[switchIcon]));
+    if(!supportOnly)title.setAttribute('aria-label','当前聊天：'+name+'，切换聊天');
     peerHeader.hidden=!dm;
     if(dm){peerHeader.href=profileLink(selected.username);peerHeader.setAttribute('aria-label','查看 '+name+' 的主页');}
     else peerHeader.removeAttribute('href');
@@ -127,17 +130,18 @@ function init(){
   }
   more.addEventListener('click',()=>void refreshPeers(true));
   function showMenu(open){
+    if(supportOnly)return;
     menu.hidden=!open;title.setAttribute('aria-expanded',String(open));
     if(open){renderPeers();void refreshPeers();(active===2&&selected?peerList.querySelector('[data-peer-row="'+selected.id+'"]'):views[active].option)?.focus();}
   }
   function toggle(open){
     panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
-    button.setAttribute('aria-label',open?'收起消息中心':'打开消息中心');
+    button.setAttribute('aria-label',(open?'收起':'打开')+hubName);
     if(open){if(active===2&&views[2].frame.hasAttribute('src'))command('bowen-dm-wake');else activate(active);title.focus();}
     else{pauseAudio(active);showMenu(false);button.focus();}
   }
   button.addEventListener('click',()=>toggle(panel.hidden));close.addEventListener('click',()=>toggle(false));
-  title.addEventListener('click',()=>showMenu(menu.hidden));
+  if(!supportOnly)title.addEventListener('click',()=>showMenu(menu.hidden));
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){
     e.preventDefault();if(!menu.hidden){showMenu(false);title.focus();}else toggle(false);
   }});
@@ -157,7 +161,15 @@ function init(){
   });
   window.setInterval(()=>{if(!document.hidden&&!panel.hidden&&!menu.hidden&&more.hidden)void refreshPeers();},8000);
   activate(active);
-  if(query.get('chat')==='avatar')toggle(true);
+  if(!supportOnly&&location.pathname==='/function.html'){
+    const entry=document.getElementById('avatar-chat-entry');
+    entry?.addEventListener('click',event=>{
+      if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      if(new URL(entry.href,location.href).searchParams.get('chat')!=='avatar')return;
+      event.preventDefault();activate(1);toggle(true);
+    });
+    if(query.get('chat')==='avatar')toggle(true);
+  }
   function resize(){
     const v=window.visualViewport;if(!v)return;
     box.style.setProperty('--bowen-viewport',Math.round(v.height)+'px');

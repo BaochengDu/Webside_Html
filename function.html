@@ -108,7 +108,7 @@ h1 span{color:var(--purple)}
 <link rel="stylesheet" href="android-download.css">
 <script type="module" src="android-download.js?v=2"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
-<script type="module" src="/site-help-widget.js?v=6"></script>
+<script type="module" src="/site-help-widget.js?v=7"></script>
 <script>
 if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
     new URLSearchParams(location.search).get('app') === '1') {
@@ -227,6 +227,7 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
       </a>
     </div>
   </section>
+  <template id="mobile-chat-art"><svg width="100%" height="100%" viewBox="0 0 100 100" aria-hidden="true" fill="none"><rect width="100" height="100" fill="#ffed96"/><path d="M51 25c-16 0-28 9-28 22 0 8 4 14 11 18l-4 11 13-7 8 1c16 0 29-10 29-23 0-12-13-22-29-22Z" fill="#fffaff" stroke="#432a73" stroke-width="4" stroke-linejoin="round"/><path d="M40 48h1m10 0h1m10 0h1" stroke="#6d4bba" stroke-width="4" stroke-linecap="round"/></svg></template>
   <aside class="soon" aria-labelledby="soon-title">
       <span class="soon-mark" aria-hidden="true">✦</span>
       <div><h2 id="soon-title">其他应用</h2><p>新玩意儿还在制作中。</p></div>
@@ -235,31 +236,21 @@ if (/\bBowenToolkitToolbar\/1\b/.test(navigator.userAgent) &&
 </nav>
 </main>
 <footer class="footer"><div class="wrap footer-row"><span>© 2025–2026 杜岳潼 / Bowen</span><span class="footer-note">BOWEN.EXE ✶</span></div></footer>
-<dialog id="avatar-chat-options" aria-labelledby="avatar-options-title" aria-describedby="avatar-options-description">
-  <h2 id="avatar-options-title">想怎么和分身聊？</h2>
-  <p id="avatar-options-description">App 会把聊天记录保存在这台手机上。也可以不安装，直接在网页聊。</p>
-  <a class="choice primary" href="https://github.com/BaochengDu/Webside_Html/releases/download/avatar-v1.4.6/BaochengAvatar-1.4.6.apk" data-android-download target="_blank" rel="noopener">下载 Bowen分身</a>
-  <a class="choice" id="avatar-web-chat" href="/function.html?chat=avatar" autofocus>网页在线聊天</a>
-  <a class="choice" data-android-download target="_blank" rel="noopener" href="https://github.com/BaochengDu/Webside_Html/releases/download/toolkit-v2.0.17/BowenToolkit-2.0.17.apk">下载 潼Chat 2.0.17（含分身）</a>
-  <form method="dialog"><button type="submit">取消</button></form>
-</dialog>
-<script>
-(() => {
-  const entry = document.getElementById('avatar-chat-entry');
-  const options = document.getElementById('avatar-chat-options');
-  const webChat = document.getElementById('avatar-web-chat');
-  if (new URLSearchParams(location.search).get('app') === '1') { entry.href='/ai-avatar.html?app=1';entry.removeAttribute('target');return; }
-  if (typeof options.showModal !== 'function') return;
-  const android = /^android$/i.test(navigator.userAgentData?.platform || '') || /\bAndroid\b/i.test(navigator.userAgent || '');
-  if (!android) return;
-  entry.setAttribute('aria-haspopup', 'dialog');
-  entry.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    if (!options.open) options.showModal();
-    event.preventDefault();
-  });
-  webChat.addEventListener('click', () => options.close());
-})();
+<script type="module">
+import {onMobile} from '/site-device.js?v=1';
+const avatar=document.getElementById('avatar-chat-entry');
+if(new URLSearchParams(location.search).get('app')==='1'){
+  avatar.href='/ai-avatar.html?app=1';
+  avatar.removeAttribute('target');
+}else if(onMobile()){
+  avatar.href='/chat.html';
+  avatar.querySelector('h3').textContent='聊天';
+  avatar.querySelector('.label').textContent='01 / TONGCHAT';
+  avatar.querySelector('p').textContent='打开潼Chat，和好友聊天，也能找到 AI 分身。';
+  avatar.querySelector('.tag').textContent='打开潼Chat';
+  avatar.querySelector('.avatar-art').replaceChildren(document.getElementById('mobile-chat-art').content.cloneNode(true));
+  avatar.classList.add('mobile-chat-feature');
+}
 </script>
 <div id="android-download-status" role="status" hidden></div>
 </body>
