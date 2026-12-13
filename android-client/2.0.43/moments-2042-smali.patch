@@ -1,0 +1,154 @@
+--- a/smali/com/dubaocheng/toolkit/Moments.smali
++++ b/smali/com/dubaocheng/toolkit/Moments.smali
+@@ -1808,6 +1808,8 @@
+     .line 325
+     :cond_6
+     :goto_4
++    invoke-static {p1, v0}, Lcom/dubaocheng/toolkit/MomentsProgress;->query(Lcom/dubaocheng/toolkit/Moments$Screen;Ljava/lang/String;)Ljava/lang/String;
++    move-result-object v0
+     iget-object v1, p0, Lcom/dubaocheng/toolkit/Moments;->a:Lcom/dubaocheng/toolkit/MainActivity;
+ 
+     iget-object v1, v1, Lcom/dubaocheng/toolkit/MainActivity;->api:Lcom/dubaocheng/toolkit/Api;
+@@ -1956,6 +1958,8 @@
+ 
+     if-eqz v2, :cond_0
+ 
++    invoke-static {v2, p1}, Lcom/dubaocheng/toolkit/MomentsProgress;->carryStamp(Lorg/json/JSONObject;Lorg/json/JSONObject;)Lorg/json/JSONObject;
++    move-result-object p1
+     invoke-static {v1, p1}, Lcom/dubaocheng/toolkit/MomentCache;->replace(Lorg/json/JSONArray;Lorg/json/JSONObject;)Lorg/json/JSONArray;
+ 
+     move-result-object p1
+@@ -2789,7 +2793,9 @@
+     .locals 12
+ 
+     .line 363
+-    iget-object v0, p1, Lcom/dubaocheng/toolkit/Moments$Screen;->items:Lorg/json/JSONArray;
++    invoke-static {p0, p1}, Lcom/dubaocheng/toolkit/MomentsProgress;->visible(Lcom/dubaocheng/toolkit/Moments;Lcom/dubaocheng/toolkit/Moments$Screen;)Lorg/json/JSONArray;
++
++    move-result-object v0
+ 
+     invoke-static {v0}, Lcom/dubaocheng/toolkit/MomentCache;->map(Lorg/json/JSONArray;)Ljava/util/LinkedHashMap;
+ 
+@@ -3295,6 +3301,9 @@
+     iget-object v0, p0, Lcom/dubaocheng/toolkit/Moments;->cache:Lcom/dubaocheng/toolkit/MomentCache;
+ 
+     iget-object v1, p1, Lcom/dubaocheng/toolkit/Moments$Screen;->items:Lorg/json/JSONArray;
++    invoke-static {p1, v1}, Lcom/dubaocheng/toolkit/MomentsProgress;->persisted(Lcom/dubaocheng/toolkit/Moments$Screen;Lorg/json/JSONArray;)Lorg/json/JSONArray;
++    move-result-object v1
++
+ 
+     if-eqz v0, :cond_0
+ 
+@@ -4108,7 +4117,7 @@
+ .end method
+ 
+ .method synthetic lambda$16$com-dubaocheng-toolkit-Moments(Lcom/dubaocheng/toolkit/Moments$Screen;IIZLcom/dubaocheng/toolkit/MomentCache$Cursor;Lorg/json/JSONObject;Ljava/lang/String;)V
+-    .locals 3
++    .locals 5
+ 
+     .line 326
+     invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->active(Lcom/dubaocheng/toolkit/Moments$Screen;)Z
+@@ -4183,6 +4192,8 @@
+ 
+     .line 334
+     :cond_3
++    move-object v3, p5
++    move-object v4, v1
+     iget-boolean p3, p1, Lcom/dubaocheng/toolkit/Moments$Screen;->recheck:Z
+ 
+     iput-boolean p2, p1, Lcom/dubaocheng/toolkit/Moments$Screen;->recheck:Z
+@@ -4373,6 +4384,7 @@
+     invoke-virtual {p4, p5}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+ 
+     .line 351
++    invoke-static {p0, p1, v3, v4}, Lcom/dubaocheng/toolkit/MomentsProgress;->accepted(Lcom/dubaocheng/toolkit/Moments;Lcom/dubaocheng/toolkit/Moments$Screen;Lcom/dubaocheng/toolkit/MomentCache$Cursor;Lorg/json/JSONArray;)V
+     invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->paintRows(Lcom/dubaocheng/toolkit/Moments$Screen;)V
+ 
+     invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->save(Lcom/dubaocheng/toolkit/Moments$Screen;)V
+@@ -4461,7 +4473,7 @@
+ 
+     const/4 p3, 0x0
+ 
+-    invoke-virtual {p2, p3, p1}, Landroid/widget/ScrollView;->scrollTo(II)V
++    invoke-static {p2, p3, p1}, Lcom/dubaocheng/toolkit/MomentsProgress;->restore(Landroid/widget/ScrollView;II)V
+ 
+     :cond_0
+     return-void
+@@ -4919,9 +4931,7 @@
+ 
+     if-eqz v1, :cond_0
+ 
+-    const/4 v1, 0x1
+-
+-    invoke-direct {p0, v0, v1}, Lcom/dubaocheng/toolkit/Moments;->feed(Lcom/dubaocheng/toolkit/Moments$Screen;Z)V
++    invoke-static {p0, v0}, Lcom/dubaocheng/toolkit/MomentsProgress;->more(Lcom/dubaocheng/toolkit/Moments;Lcom/dubaocheng/toolkit/Moments$Screen;)V
+ 
+     :cond_0
+     return-void
+@@ -5381,6 +5391,8 @@
+ 
+     invoke-virtual {p1, v0}, Lcom/dubaocheng/toolkit/MomentCache;->load(Ljava/lang/String;)Lorg/json/JSONArray;
+ 
++    move-result-object v0
++    invoke-static {p2, p1, v0}, Lcom/dubaocheng/toolkit/MomentsProgress;->validateCache(Lcom/dubaocheng/toolkit/Moments$Screen;Lcom/dubaocheng/toolkit/MomentCache;Lorg/json/JSONArray;)Lorg/json/JSONArray;
+     move-result-object p1
+ 
+     .line 110
+@@ -5409,6 +5421,8 @@
+ 
+     .line 112
+     :cond_0
++    invoke-static {p0, p1, p2}, Lcom/dubaocheng/toolkit/MomentsProgress;->cacheReady(Lcom/dubaocheng/toolkit/Moments;Lcom/dubaocheng/toolkit/Moments$Screen;Lorg/json/JSONArray;)Lorg/json/JSONArray;
++    move-result-object p2
+     iput-object p2, p1, Lcom/dubaocheng/toolkit/Moments$Screen;->items:Lorg/json/JSONArray;
+ 
+     invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->paintRows(Lcom/dubaocheng/toolkit/Moments$Screen;)V
+@@ -6144,3 +6158,29 @@
+     :goto_0
+     return-void
+ .end method
++
++.method final progressActive(Lcom/dubaocheng/toolkit/Moments$Screen;)Z
++    .locals 1
++    invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->active(Lcom/dubaocheng/toolkit/Moments$Screen;)Z
++    move-result v0
++    return v0
++.end method
++
++.method final progressPaint(Lcom/dubaocheng/toolkit/Moments$Screen;)V
++    .locals 0
++    invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->paintRows(Lcom/dubaocheng/toolkit/Moments$Screen;)V
++    return-void
++.end method
++
++.method final progressOlder(Lcom/dubaocheng/toolkit/Moments$Screen;)V
++    .locals 1
++    const/4 v0, 0x1
++    invoke-direct {p0, p1, v0}, Lcom/dubaocheng/toolkit/Moments;->feed(Lcom/dubaocheng/toolkit/Moments$Screen;Z)V
++    return-void
++.end method
++
++.method final progressStore(Lcom/dubaocheng/toolkit/Moments$Screen;)V
++    .locals 0
++    invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/Moments;->save(Lcom/dubaocheng/toolkit/Moments$Screen;)V
++    return-void
++.end method
+--- a/smali/com/dubaocheng/toolkit/MomentCache.smali
++++ b/smali/com/dubaocheng/toolkit/MomentCache.smali
+@@ -1305,3 +1305,16 @@
+     :cond_0
+     return-void
+ .end method
++
++.method final progressStamp(Ljava/lang/String;)J
++    .locals 2
++    invoke-direct {p0, p1}, Lcom/dubaocheng/toolkit/MomentCache;->file(Ljava/lang/String;)Ljava/io/File;
++    move-result-object v0
++    if-eqz v0, :no_stamp
++    invoke-virtual {v0}, Ljava/io/File;->lastModified()J
++    move-result-wide v0
++    return-wide v0
++    :no_stamp
++    const-wide/16 v0, 0x0
++    return-wide v0
++.end method

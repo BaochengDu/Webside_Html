@@ -1,0 +1,1 @@
+Android 2.0.43 is the packaged delta over the signed Android 2.0.42 APK. See the prior version for travel source. build-stage.sh produces the patched main DEX and the Moments add-on DEX. pack2043.py applies the version and DEX replacement to an exact 2.0.42 base, without keys. External signing and alignment follow the existing release procedure.

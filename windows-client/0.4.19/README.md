@@ -1,0 +1,1 @@
+Windows 0.4.19 Moments delta over the official 0.4.18 bundle. The packaged app code changes only main.py, the new moment_stream.py, and version.txt. Keep the existing runtime and other source from 0.4.18. NSIS scripts here are the ones used for the 0.4.19 release.
