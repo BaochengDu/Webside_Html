@@ -29,25 +29,31 @@ export function createFriends({env=process.env,net=fetch}={}){
   const token=getCookie(req);
   try{
    if(req.method==='GET'){
-    const {parent,before,prior}=req.query||{};
+    const {parent,before,prior,limit}=req.query||{};
     if(parent!==undefined&&!validUUID(parent)||before!==undefined&&!validDate(before)||prior!==undefined&&!validUUID(prior)||(before===undefined)!==(prior===undefined))
       return error(400,'评论位置不正确。');
+    if(limit!==undefined&&(parent!==undefined||!['1','5'].includes(limit)))
+      return error(400,'加载动态数量不正确。');
     const q={p_parent:parent??null,p_before:before??null,p_before_id:prior??null};
     let r=await rpc('bowen_friends_feed',q,token);
     if(token&&r.code===401)r=await rpc('bowen_friends_feed',q,null);
     if(r.code!==200||!Array.isArray(r.data?.items))throw Error();
+    // Keyset users advance using their last returned row, never the end
+    // of the underlying RPC page. Keep both older clients and replies unchanged.
+    const rows=limit===undefined?r.data.items:r.data.items.slice(0,Number(limit));
+    const hasMore=r.data.has_more===true||rows.length<r.data.items.length;
     const attachments=new Map();
-    let mediaComplete=parent!==undefined||r.data.items.length===0;
-    if(parent===undefined&&r.data.items.length){
+    let mediaComplete=parent!==undefined||rows.length===0;
+    if(parent===undefined&&rows.length){
      try{
-      const media=await mediaServices(req,env,net).op('media',null,{ids:r.data.items.map(v=>v.id)});
+      const media=await mediaServices(req,env,net).op('media',null,{ids:rows.map(v=>v.id)});
       if(!Array.isArray(media))throw Error();
       for(const {post_id,id} of media){if(!validUUID(post_id)||!validUUID(id))continue;
        const list=attachments.get(post_id)||[];list.push({id});attachments.set(post_id,list);}
       mediaComplete=true;
      }catch{ /* Missing media is ambiguous; old clients keep the same response shape. */ }
     }
-    return reply(200,{media_complete:mediaComplete,signed_in:r.data.signed_in===true,has_more:r.data.has_more===true,items:r.data.items.map(({id,nickname,username,body,created_at,likes,liked,replies})=>({id,nickname,username,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
+    return reply(200,{media_complete:mediaComplete,signed_in:r.data.signed_in===true,has_more:hasMore,items:rows.map(({id,nickname,username,body,created_at,likes,liked,replies})=>({id,nickname,username,body,created_at,likes,liked,replies,photos:attachments.get(id)||[]}))});
    }
    if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return error(405,'请从朋友圈页面操作。');}
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))

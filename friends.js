@@ -6,6 +6,10 @@ const selected=new URLSearchParams(location.search),highlight=selected.get('post
 const review=$('friend-photo-review'),reviewOpen=$('open-photo-review'),files=$('friend-files');
 const dt=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 let signedIn=null,mainCursor=null,loading=false,target=null,draftId=null,submitting=false;
+const FIRST_COUNT=5;
+let feedRun=0,feedAbort=null,canMore=false,initialCount=0,retryFirst=false,retryMore=false,armed=false;
+let topSeen=-1,lastY=0,scrollFrame=0,lastIntent=0;
+let shown=new Set(),lastAuthStarted=0;
 function newNode(tag,classes='',text){
  const n=document.createElement(tag);if(classes)n.className=classes;if(text!==undefined)n.textContent=text;return n;
 }
@@ -104,28 +108,33 @@ async function photoPayload(file){
   throw new Error('照片压缩后仍然太大，请换一张。');
  }finally{bitmap.close();}
 }
-function previewKey(parent,cursor){
- return 'moments:'+(parent||'feed')+':'+(cursor?.id||'first');
+function previewKey(parent,cursor,single=false){
+ return 'moments:'+(parent||(single?'feed-single':'feed'))+':'+(cursor?.id||'first');
 }
-function read(parent,cursor){
+function read(parent,cursor,{single=false,run=feedRun,signal}={}){
  const q=new URLSearchParams(),started=Date.now();
  if(parent)q.set('parent',parent);
+ if(single)q.set('limit','1');
  if(cursor){q.set('before',cursor.created_at);q.set('prior',cursor.id);}
- return fetch('/api/friends'+(q.size?'?'+q:''),{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{
+ return fetch('/api/friends'+(q.size?'?'+q:''),{cache:'no-store',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)}).then(async r=>{
   const data=await r.json().catch(()=>null);
-  const key=previewKey(parent,cursor);
+  if(run!==feedRun)throw new DOMException('Expired feed request','AbortError');
+  const key=previewKey(parent,cursor,single);
   if(!r.ok||!Array.isArray(data?.items)){
    if([401,403,404,410].includes(r.status))previews.drop(key);
-   throw Error(data?.error||'暂时没加载出来。');
+   const e=new Error(data?.error||'暂时没加载出来。');e.http=r.status;throw e;
   }
+  if(single&&data.items.length>1)throw Error('动态加载暂时不可用，请稍后重试。');
   // bowen_friends_feed only returns published rows. Read permission, the
   // caller's liked flags, and private moderation never enter offline storage.
   if(data.media_complete!==false)previews.put(key,{items:data.items.map(row=>({
-   id:row.id,nickname:row.nickname,body:row.body,created_at:row.created_at,
+   id:row.id,nickname:row.nickname,username:row.username,body:row.body,created_at:row.created_at,
    likes:row.likes,liked:false,replies:row.replies,photos:row.photos
   })),has_more:data.has_more},started);
-  signedIn=data.signed_in;
-  $('who').textContent=signedIn?'聊点什么？':'游客可以浏览，登录后可以互动。';
+  if(started>=lastAuthStarted){
+   lastAuthStarted=started;signedIn=data.signed_in===true;
+   $('who').textContent=signedIn?'聊点什么？':'游客可以浏览，登录后可以互动。';
+  }
   return data;
  });
 }
@@ -189,32 +198,135 @@ function card(post,isReply=false,preview=false){
  }
  return item;
 }
-async function load(append=false){
- if(loading)return;loading=true;more.disabled=true;
- const prior=append?mainCursor:null,key=previewKey(null,prior),saved=highlight?null:previews.get(key);
- let painted=[];
- $('feed-status').textContent=saved?'显示上次动态，正在刷新…':'加载中…';
- if(saved){
-  if(!append)feed.replaceChildren();
-  painted=saved.items.map(row=>card(row,false,true));feed.append(...painted);
- }
- try{
-  const data=highlight&&!append?await mediaRead('?post='+encodeURIComponent(highlight)).then(result=>{signedIn=result.signed_in;$('who').textContent='正在查看一条动态。';return {items:[result.item],has_more:false};}):await read(null,prior);
-  if(!append)feed.replaceChildren();
-  else painted.forEach(n=>n.remove());
-  for(const row of data.items)feed.append(card(row));
-  mainCursor=data.items.at(-1)??null;more.textContent='加载更多动态';more.hidden=!data.has_more;
-  $('feed-status').textContent=feed.children.length?'':'还没有动态。来发第一条吧。';
- }catch(e){
-  // For a failed append, discard the temporary rows so retry cannot
-  // duplicate them. A cached first page remains available to read.
-  if(append||!previews.get(key))painted.forEach(n=>n.remove());
-  if(!append)mainCursor=null;
-  $('feed-status').textContent=painted.some(n=>n.isConnected)?'未能刷新，显示上次动态。':e.message;more.textContent=append?'重试加载更多':'重新加载';more.hidden=false;
- }
- finally{more.disabled=false;loading=false;}
+function cursorValid(row){
+ return !!(row&&typeof row.id==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(row.id)&&
+    typeof row.created_at==='string'&&Number.isFinite(Date.parse(row.created_at)));
 }
-more.onclick=()=>load(Boolean(mainCursor));
+function after(row,prior){
+ if(!prior)return true;
+ const millis=Date.parse(row.created_at)-Date.parse(prior.created_at);
+ if(millis)return millis<0;
+ // Supabase timestamps can differ below JavaScript's millisecond precision.
+ const micros=t=>(/\.(\d+)/.exec(t)?.[1]??'').padEnd(6,'0').slice(3,6);
+ const left=micros(row.created_at),right=micros(prior.created_at);
+ return left===right?row.id<prior.id:left<right;
+}
+function primeCache(){
+ const rows=[],seen=new Set();let prior=null;
+ for(let i=0;i<FIRST_COUNT;i++){
+  const pack=previews.get(previewKey(null,prior,true)),row=pack?.items?.[0];
+  if(!cursorValid(row)||seen.has(row.id)||!after(row,prior))break;
+  rows.push(row);seen.add(row.id);prior=row;
+  if(!pack.has_more)break;
+ }
+ if(!rows.length){
+  const old=previews.get(previewKey(null,null));
+  for(const row of old?.items?.slice(0,FIRST_COUNT)??[]){
+   if(!cursorValid(row)||seen.has(row.id)||!after(row,prior))break;
+   rows.push(row);seen.add(row.id);prior=row;
+  }
+ }
+ feed.append(...rows.map(row=>card(row,false,true)));return rows;
+}
+function setControls(){
+ more.hidden=highlight?!retryFirst:!canMore&&!retryFirst;
+ more.disabled=loading;
+ more.textContent=retryFirst?'重新加载':retryMore?'重试加载更多':'加载下一条动态';
+}
+async function load(append=false){
+ if(append){if(loading||!canMore||highlight)return;}else{
+  feedAbort?.abort();feedAbort=new AbortController();feedRun++;
+  mainCursor=null;canMore=false;retryFirst=false;initialCount=0;armed=false;topSeen=-1;lastY=window.scrollY;lastIntent=0;shown=new Set();
+  feed.replaceChildren();
+ }
+ const run=feedRun,signal=feedAbort.signal,note=$('feed-status');
+ let cached=append||highlight?[]:primeCache();
+ loading=true;retryFirst=retryMore=false;setControls();
+ note.textContent=cached.length?'显示上次动态，正在刷新…':'加载中…';
+ try{
+  if(highlight){
+   const result=await mediaRead('?post='+encodeURIComponent(highlight));
+   if(run!==feedRun)return;
+   signedIn=result.signed_in;$('who').textContent='正在查看一条动态。';
+   feed.replaceChildren(card(result.item));note.textContent='';return;
+  }
+  const count=append?1:FIRST_COUNT;
+  for(let i=0;i<count;i++){
+   const prior=mainCursor;
+   const data=await read(null,prior,{single:true,run,signal});
+   if(run!==feedRun)return;
+   const row=data.items[0];
+   if(!row){canMore=false;while(feed.children.length>initialCount&&!append)feed.lastElementChild.remove();break;}
+   if(!cursorValid(row)||!after(row,prior)||shown.has(row.id)){canMore=false;throw Error('动态顺序有变化，请重新加载。');}
+   const fresh=card(row);
+   if(!append&&cached[i]?.id===row.id){feed.children[i].replaceWith(fresh);}
+   else if(!append&&cached.length>i){
+    while(feed.children.length>i)feed.lastElementChild.remove();cached=cached.slice(0,i);
+    feed.append(fresh);
+   }else feed.append(fresh);
+   shown.add(row.id);mainCursor=row;canMore=data.has_more===true;
+   if(!append)initialCount++;
+   if(!canMore){while(!append&&feed.children.length>initialCount)feed.lastElementChild.remove();break;}
+  }
+  note.textContent=feed.children.length?'':'还没有动态。来发第一条吧。';
+ }catch(e){
+  if(run!==feedRun)return;
+  if(!append){
+   if([401,403,404,410].includes(e.http)){
+    while(feed.children.length>initialCount)feed.lastElementChild.remove();
+    cached=cached.slice(0,initialCount);
+   }
+   const retained=cached.length>initialCount;
+   if(retained){
+    for(const row of cached)shown.add(row.id);
+    mainCursor=cached.at(-1);
+    canMore=!!previews.get(previewKey(null,mainCursor,true))?.items?.length;
+   }
+   retryFirst=!retained||!canMore;
+   note.textContent=retained?'未能刷新，显示已加载动态和本机缓存。':e.message;
+  }else{
+   const fallback=previews.get(previewKey(null,mainCursor,true)),row=fallback?.items?.[0];
+   if(cursorValid(row)&&after(row,mainCursor)&&!shown.has(row.id)){
+    feed.append(card(row,false,true));shown.add(row.id);mainCursor=row;canMore=fallback.has_more===true;
+    note.textContent='暂未同步 · 当前显示本机缓存';
+   }else{
+    canMore=true;retryMore=true;note.textContent=e.message;
+   }
+  }
+ }finally{
+  if(run===feedRun){
+   loading=false;
+   if(!append&&!highlight){armed=true;lastY=window.scrollY;topSeen=advancedThrough();}
+   setControls();
+  }
+ }
+}
+function advancedThrough(){
+ // A post counts once its bottom passes a reading line near the top.
+ // This follows the actual card height instead of counting every wheel tick.
+ const readingLine=Math.min(140,window.innerHeight*.27),cards=feed.children;
+ let lo=0,hi=cards.length;
+ while(lo<hi){const mid=(lo+hi)>>1;if(cards[mid].getBoundingClientRect().bottom<=readingLine)lo=mid+1;else hi=mid;}
+ return lo-1;
+}
+function onScroll(){
+ if(scrollFrame)return;
+ scrollFrame=requestAnimationFrame(()=>{
+  scrollFrame=0;
+  const y=window.scrollY,down=y>lastY;lastY=y;
+  if(!armed||!down||retryFirst||!canMore||performance.now()-lastIntent>1000)return;
+  const seen=advancedThrough();
+  if(seen<=topSeen)return;
+  // No queued catch-up: scrolling back or stopping never loads more.
+  topSeen=seen;
+  if(!loading)void load(true);
+ });
+}
+const intent=()=>{lastIntent=performance.now();};
+for(const event of ['wheel','touchmove','pointerdown','pointerup'])window.addEventListener(event,intent,{passive:true});
+window.addEventListener('keydown',e=>{if(['ArrowDown','PageDown','End',' '].includes(e.key))intent();});
+window.addEventListener('scroll',onScroll,{passive:true});
+more.onclick=()=>load(!retryFirst&&Boolean(mainCursor));
 form.onsubmit=async e=>{
  e.preventDefault();if(submitting)return;
  const value=textarea.value.trim(),chosen=target?[]:[...files.files];if(!value&&!chosen.length){$('write-status').textContent='写点内容或添加一张照片再发。';return;}
