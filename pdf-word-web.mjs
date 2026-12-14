@@ -150,6 +150,7 @@ if(typeof document!=="undefined" && document.getElementById("word-mode")){
  const showWord=yes=>{mode.setAttribute('aria-pressed',String(yes));$('pdf-other').hidden=yes;$('pdf-word').hidden=!yes;};
  mode.addEventListener('click',()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed','false'));showWord(true);});
  document.querySelectorAll('[data-mode]').forEach(x=>x.addEventListener('click',()=>showWord(false)));
+ if(location.hash==='#word')mode.click();
  let previewUrl='';
  function render(){
    const p=current.pages,area=$('word-preview');$('word-pages').textContent=`第 ${index+1} / ${p.length} 页`;

@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { isIP } from 'node:net';
 import { settings, siteAllowed } from './credits.mjs';
+import { referralSignupValid,referralSignupEnabled } from './referral-rewards.mjs';
 
 const DIGITS=[
  'M5 3 Q0 12 4 28 Q7 37 17 31 Q25 25 22 9 Q20 -2 12 1 Z',
@@ -54,10 +55,18 @@ export function signupCaptcha({env=process.env,net=fetch,number=()=>randomInt(10
     return res.status(200).json({id,image:'data:image/svg+xml;base64,'+Buffer.from(svg(code)).toString('base64')});
    }
    if(input.action!=='verify'||typeof input.id!=='string'||!uuid.test(input.id)||typeof input.code!=='string'||!/^\d{6}$/.test(input.code))return drop(res,400,'请输入图片中的六位数字。');
-   const ticket=randomBytes(32).toString('hex');
-   const ok=await rpc('bowen_verify_signup_challenge',{p_id:input.id,p_client,p_answer:mac(secret,'answer',input.id+':'+input.code),p_ticket:digest(ticket)});
+   const r=input.referral;
+   if(r!==undefined&&!referralSignupValid(r))return drop(res,400,'邀请链接格式无效。');
+   const ticket=randomBytes(32).toString('hex'),ticketDigest=digest(ticket);
+   const ok=await rpc('bowen_verify_signup_challenge',{p_id:input.id,p_client,p_answer:mac(secret,'answer',input.id+':'+input.code),p_ticket:ticketDigest});
    if(ok!==true)return drop(res,400,'图片数字不对或已过期，请换一张重试。');
-   return res.status(200).json({ticket});
+   let referral_status;
+   if(r){
+    referral_status=referralSignupEnabled(env,r.type)?await rpc('bowen_referral_attach_signup_ticket',
+      {p_digest:ticketDigest,p_channel:r.type,p_token:r.token}):'disabled';
+    if(!['bound','disabled','missing'].includes(referral_status))throw Error('unexpected referral status');
+   }
+   return res.status(200).json({ticket,...(r?{referral_status}:{})});
   }catch{return drop(res,503,'图形验证暂不可用，请稍后再试。');}
  };
 }

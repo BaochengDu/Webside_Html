@@ -1,0 +1,11 @@
+.coin-summary,.reward-copy-line {display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;justify-content:space-between}
+.coin-summary,.reward-box {padding:.8rem;border:1px solid var(--line,#cabbeb);border-radius:12px;margin-bottom:.75rem}
+.coin-summary strong {font-variant-numeric:tabular-nums}
+#coin-reward-dialog {width:min(32rem,calc(100vw - 2.2rem));max-height:calc(100vh - 2rem);overflow:auto;padding:1.15rem;border-radius:18px}
+#reward-link {flex:1 1 12rem;max-width:100%;min-width:0}
+#reward-file {max-width:100%;margin:.4rem 0}
+.invite-card {max-width:34rem;margin:14vh auto 2rem;padding:1.8rem;border:1px solid var(--line,#cabbeb);border-radius:20px}
+.invite-card a {margin-right:.6rem}
+#invite-visit {margin:1rem 0;padding:1rem;border-radius:14px;border:1px solid var(--line,#cabbeb)}
+#visit-form:not([hidden]) {display:grid;gap:.55rem;margin-top:.65rem;justify-items:start}
+#visit-image {width:218px;max-width:100%;height:auto}

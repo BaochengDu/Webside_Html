@@ -65,7 +65,7 @@ function reconcile(list){
  }}catch{}
 }
 function say(text){status.textContent=text;}
-class RequestError extends Error{constructor(code,message){super(message??flags[code]??'暂时无法连接，请稍后再试。');this.code=code;}}
+class RequestError extends Error{constructor(code,message){super(message??({quota:'此链接的保存名额已满。',sharer_insufficient:'分享者的潼币不足，未保存，也未扣费。',reward_capacity:'本次奖励暂时无法入账，未保存、未扣费，请稍后重试。'}[code])??flags[code]??'暂时无法连接，请稍后再试。');this.code=code;}}
 async function json(path,parameters){
  const response=await fetch(path,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),...(parameters?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(parameters)}:{})});
  if(response.status===401)throw new RequestError('login');
@@ -223,6 +223,17 @@ async function refresh({preserve=false,checkAccount=false}={}){
   if(serial!==epoch)return;
   if(ex.code==='login'){drop(key);blocked();return;}
   if(ex.code==='missing'||ex.code==='denied'){drop(key);if(id)drop('list');model=null;live=false;draw();}
+  if(!model&&id&&(ex.code==='missing'||ex.code==='denied')){
+   try{
+    const offer=await operation('preview_friend',{id});
+    if(serial!==epoch)return;
+    if(offer.id===id&&typeof offer.title==='string'){
+     content.replaceChildren(hero(offer.title,range(offer.start,offer.end)+' · 好友分享',
+      button('保存到我的旅行',()=>saveFriend(offer),'primary'),button('返回我的旅行',()=>navigate(null))));
+     say('此行程尚未保存。');return;
+    }
+   }catch{if(serial!==epoch)return;}
+  }
   if(!model){
    content.replaceChildren(holder('panel',el('p',ex.message||flags.missing),holder('actions',button('重试',()=>void refresh({checkAccount:true})),...(id?[button('返回我的旅行',()=>navigate(null))]:[]))));
    say('');
@@ -597,10 +608,11 @@ function editAIDraft(state){
 }
 function joinTrip(){
  const code=input('text','',6);code.inputMode='numeric';code.pattern='[0-9]{6}';code.required=true;code.placeholder='六位邀请码';
- modal('输入邀请码',[field('好友发来的六位邀请码',code)],'加入行程',async()=>{
+ modal('输入邀请码',[field('好友发来的六位邀请码',code),el('p','输入邀请码不会自动保存。点击确认才会把行程加入「我的旅行」。')],'确认保存',async()=>{
   let result;
   try{result=await operation('join',{code:code.value.trim()});}catch(e){if(e.code==='missing')throw Error('邀请码无效或已过期，请让好友重新生成。');throw e;}
   if(!uuid(result.id))throw new RequestError('network');dialog.close();drop('list');navigate(result.id);
+  if(result.newcomer_reward===true)successReward();
  });
 }
 const mayEdit=trip=>trip.role==='owner'||trip.role==='editor';
@@ -696,12 +708,26 @@ async function peers(){
  }
  return rows;
 }
+function successReward(){
+ let reward=document.getElementById('travel-reward-receipt');
+ if(!reward){reward=el('p','','tips');reward.id='travel-reward-receipt';reward.setAttribute('role','status');status.after(reward);}
+ reward.textContent='新人奖励到账：+5 潼币，可在钱包查看。';
+ setTimeout(()=>reward.remove(),10000);
+}
+const shareBilling='只有别人首次保存后才会向分享者扣 0.2 潼币；会员免费。打开或预览不会扣费。';
+function saveFriend(offer){
+ modal('保存到我的旅行',[el('p','保存「'+offer.title+'」？')],'确认保存',async()=>{
+  const result=await operation('save_friend',{id:offer.id});
+  if(result.id!==offer.id)throw new RequestError('network');
+  dialog.close();drop('list');await refresh({checkAccount:true});
+ });
+}
 function shareTrip(trip){
  const preview=holder('share-card',icon('trip'),el('strong',trip.title),el('span','查看行程 ›'));
  modal('分享行程',[
   holder('trip-share-actions',button('发送到聊天',()=>void choosePeer(trip),'primary','chat'),button('生成邀请码',()=>generateCode(trip),'','code'),button('生成分享链接',()=>generateLink(trip),'','share')),
   button('管理好友查看／编辑权限',()=>void members(trip)),
-  preview
+  preview,el('p',shareBilling)
  ]);
 }
 async function choosePeer(trip){
@@ -714,15 +740,11 @@ async function choosePeer(trip){
   choose.required=true;
   const radios=['仅我可编辑','允许所选好友编辑'].map((label,i)=>{const box=input('radio',String(i));box.name='sharing-role';box.checked=!i;const row=el('label','','role');row.append(box,label);return {box,row};});
   let idempotent,chosen;
-  modal('发送到聊天',[field('好友私信会话',choose),...radios.map(o=>o.row),el('p','仅我可编辑：本次分享给的新好友只能查看，不影响已经授权的成员。')],'发送行程',async()=>{
+  modal('发送到聊天',[field('好友私信会话',choose),...radios.map(o=>o.row),el('p','好友主动保存后才会添加到自己的行程。'+shareBilling)],'发送行程',async()=>{
    const peer=items.find(t=>t.id===choose.value);valid(peer,'请选择一个好友。');
    if(chosen!==peer.id){chosen=peer.id;idempotent=crypto.randomUUID();}
-   await operation('share',{id:trip.id,recipient:peer.username,thread:peer.id,message:idempotent});
-   let report='行程已发送到好友的聊天。';
-   if(radios[1].box.checked){
-    try{await operation('role',{id:trip.id,recipient:peer.username,role:'editor'});}
-    catch{report='行程已发送，但未能授予编辑权限。可到分享里的权限管理重试。';}
-   }
+   await operation('share',{id:trip.id,recipient:peer.username,thread:peer.id,message:idempotent,role:radios[1].box.checked?'editor':'viewer'});
+   const report='行程邀请已发送，等待好友主动保存。';
    dialog.close();drop(trip.id);
    if(tripId()===trip.id)await refresh({preserve:true});
    say(report);
@@ -730,7 +752,7 @@ async function choosePeer(trip){
  }catch(ex){if(serial===dialogEpoch&&dialog.open){if(ex.code==='login')blocked();else error.textContent=ex.message;}}
 }
 function generateCode(trip){
- modal('生成邀请码',[el('p','邀请码有效期为 24 小时。再次生成会让旧码失效；通过邀请码加入的好友默认仅查看。')],'生成邀请码',async()=>{
+ modal('生成邀请码',[el('p','邀请码有效期为 24 小时。再次生成会让旧码失效；通过邀请码加入的好友默认仅查看。'+shareBilling)],'生成邀请码',async()=>{
   const {code}=await operation('code',{id:trip.id});valid(/^\d{6}$/.test(code),'未能生成有效邀请码。');
   modal('行程邀请码',[el('p','请把这六位数字发给你想邀请的好友。有效期为 24 小时。'),el('div',code,'code'),button('复制邀请码',async()=>{
    try{await navigator.clipboard.writeText(code);error.textContent='邀请码已复制。';}catch{error.textContent='无法自动复制，请选中上方数字手动复制。';}
@@ -738,8 +760,15 @@ function generateCode(trip){
  });
 }
 function generateLink(trip){
- modal('生成分享链接',[el('p','知道链接的任何人都能查看当前行程、地点和备注，但不能编辑。链接 7 天后失效；重新生成会让旧链接失效。')],'生成分享链接',async()=>{
-  const {token,expires_at}=await operation('link_create',{id:trip.id});
+ const limit=select([['unlimited','不限人数'],['fixed','限制保存人数']],'unlimited');
+ const amount=input('number','10');amount.min='1';amount.max='10000';amount.step='1';
+ const numberField=field('最多保存人数',amount);numberField.hidden=true;
+ limit.onchange=()=>{numberField.hidden=limit.value!=='fixed';amount.required=!numberField.hidden;};
+ modal('生成分享链接',[field('保存名额',limit),numberField,el('p',shareBilling),
+  el('p','知道链接的人可以查看行程。链接有效期为 7 天，重新生成会让旧链接失效。')],'生成分享链接',async()=>{
+  const quota=limit.value==='fixed'?Number(amount.value):null;
+  valid(quota===null||(Number.isInteger(quota)&&quota>=1&&quota<=10000),'请输入 1 至 10000 的整数。');
+  const {token,expires_at}=await operation('link_create',{id:trip.id,quota});
   valid(/^[A-Za-z0-9_-]{32}$/.test(token??''),'未能生成分享链接。');
   const link=location.origin+'/travel.html#share='+token,fieldValue=input('text',link);
   fieldValue.readOnly=true;fieldValue.onfocus=()=>fieldValue.select();
@@ -775,13 +804,15 @@ function savePublic(){
  const token=shareToken();if(!token)return;
  modal('保存到我的旅行',[el('p','登录后可保存行程。保存后默认仅查看，编辑需要创建者授权。')],'保存行程',async()=>{
   try{
-   const {id}=await operation('link_join',{token});
+   const {id,newcomer_reward}=await operation('link_join',{token});
    if(!uuid(id))throw new RequestError('network');
    dialog.close();drop('list');navigate(id);
+   if(newcomer_reward===true)successReward();
   }catch(ex){
    if(ex.code==='login'){
     const a=el('a','去登录','btn primary');a.href='/account.html?return=travel-share#share='+token;
-    modal('请先登录潼Chat',[el('p','登录后会回到这个分享行程，再点保存即可。'),a]);return;
+    const signup=el('a','注册新账号','btn');signup.href='/account.html?return=travel-share&view=signup#share='+token;
+    modal('请先登录潼Chat',[el('p','登录后会回到这个分享行程，再点保存即可。'),a,signup]);return;
    }
    if(ex.code==='missing'||ex.code==='denied'){dialog.close();await publicRefresh();return;}
    throw ex;

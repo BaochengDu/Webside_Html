@@ -2,11 +2,11 @@
   <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
-<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=10"><script type="module" src="/account-app.js?v=24"></script><link rel="stylesheet" href="/account-nav.css?v=1">
+<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=11"><script type="module" src="/account-app.js?v=28"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/profile-avatar.css?v=2">
-<link rel="stylesheet" href="/signup-captcha.css?v=1"></head>
+<link rel="stylesheet" href="/signup-captcha.css?v=1"><link rel="stylesheet" href="/referral-wallet.css?v=2"></head>
 <body data-bowen-page="account"><header class="account-header"><div class="bar"><span class="brand"><i aria-hidden="true">✦</i> Bowen</span><a class="badge" href="/">返回首页</a></div></header>
 <main><section class="site-theme-preferences" aria-label="外观设置"><label class="site-theme-setting">外观 <select data-bowen-theme aria-label="网站配色"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label><button id="logout" class="account-logout" type="button" hidden>退出登录</button></section><section class="card account-check" id="account-check" aria-label="个人中心"><p id="account-check-text" role="status">正在打开个人中心…</p><button type="button" id="account-check-retry" hidden>重试</button><noscript><p>请启用 JavaScript 来打开个人中心。</p></noscript></section><section class="card" id="login-card" hidden><span class="eyebrow">BOWEN / ACCOUNT</span><h1>登<span>录</span></h1><p>本地工具无需登录。登录后可提交反馈并使用云端工具。</p><div class="login-options" role="group" aria-label="登录方式"><button type="button" data-login-mode="email" aria-pressed="true">邮箱登录</button><button type="button" data-login-mode="username" aria-pressed="false">账号 ID 登录</button></div><form id="login">
 <label id="login-email">邮箱<input name="email" type="email" autocomplete="username" maxlength="254" required placeholder="输入邮箱"></label>
@@ -42,7 +42,7 @@
 <div class="account-home-activity">
 <section class="account-history-panel" aria-labelledby="account-history-title">
 <div class="heading"><h2 id="account-history-title">最近的潼币记录</h2><button id="account-refresh" type="button">刷新</button></div>
-<ul id="coin-history"></ul>
+<div class="coin-summary"><span>当前余额 <strong id="coin-history-balance">—</strong> 潼币</span><button id="get-coins" type="button" aria-haspopup="dialog">获取潼币</button></div><ul id="coin-history"></ul>
 </section>
 <section class="friend-account-section" id="account-reminders" aria-labelledby="reminder-title">
   <div class="heading"><h2 id="reminder-title">消息提醒</h2><button id="reminders-read-all" type="button" hidden>全部已读</button></div>
@@ -93,5 +93,5 @@
 </div>
 </form>
 </dialog>
-</body></html>
+<dialog id="coin-reward-dialog" aria-labelledby="reward-title"><div class="heading"><h2 id="reward-title">获取潼币</h2><button id="reward-close" type="button">关闭</button></div><section class="reward-box"><h3>分享邀请</h3><div class="reward-copy-line"><input id="reward-link" aria-label="我的分享链接" readonly><button id="reward-copy" type="button" disabled>复制分享链接</button></div><p id="reward-visit" hidden>访客完成图形验证后，合格浏览器首次访问可得 1 潼币，每天最多 10 潼币。</p><p id="reward-registration" hidden>好友首次注册并验证邮箱后，你得 10 潼币，好友得 5 潼币。</p></section><section class="reward-box" id="reward-proof" hidden><h3>提交已分享截图</h3><p>每个账号限领 1 潼币。请先遮挡截图中的姓名和联系方式。</p><input type="file" id="reward-file" aria-label="分享成功截图" accept="image/png,image/jpeg,image/webp"> <button id="reward-send" type="button">已分享，提交截图</button></section><p id="reward-note" role="status"></p></dialog></body></html>
 

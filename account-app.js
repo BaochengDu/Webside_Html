@@ -1,3 +1,4 @@
+import {initReferralWallet,referralToken} from '/referral-wallet.js?v=2';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=2';
 const $=id=>document.getElementById(id);
@@ -11,14 +12,15 @@ const when=value=>value&&Number.isFinite(Date.parse(value))?feedbackTime.format(
 const resolutionDialog=$('feedback-resolution-dialog'),resolutionForm=$('feedback-resolve'),replyField=$('feedback-reply');
 let resolution=null;
 let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,provisionalRefresh=null,currentPanel='login-card',loginMode='email';
-async function sessionCall(action,args={}){
-  const response=await fetch('/api/cloud-session',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),cache:'no-store',signal:AbortSignal.timeout(15000)});
+async function sessionCall(action,args={},timeout=15000){
+  const response=await fetch('/api/cloud-session',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),cache:'no-store',signal:AbortSignal.timeout(timeout)});
   if(!response.ok){const e=new Error('account request failed');e.http=response.status;throw e;}
   const raw=await response.text();return raw?JSON.parse(raw):null;
 }
 const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
 function note(message){$('notice').textContent=message;}
 function returnAfterLogin(){
+ if(launchReferralWallet&&profile){launchReferralWallet=false;openReferralWallet();return;}
  const p=new URLSearchParams(location.search),target=p.get('return'),peer=p.get('peer'),thread=p.get('thread');
  const handle=typeof peer==='string'&&/^[a-z0-9_]{3,32}$/i.test(peer);
  if(target==='profile'){location.assign('/profile.html'+(handle?'?user='+encodeURIComponent(peer):''));return;}
@@ -263,7 +265,11 @@ pictureForm.onsubmit=async e=>{
   pictureBusy=true;pictureButtons();pictureMessage.textContent='正在验证…';
   let ticket;
   try {
-    ticket=(await pictureRequest({action:'verify',id,code})).ticket;
+    const params=new URLSearchParams(location.search);
+    const travel=params.get('return')==='travel-share'?/^#share=([A-Za-z0-9_-]{32})$/.exec(location.hash)?.[1]:null;
+    const generic=referralToken();
+    const referral=travel?{type:'travel',token:travel}:generic?{type:'generic',token:generic}:null;
+    ticket=(await pictureRequest({action:'verify',id,code,...(referral?{referral}:{})})).ticket;
     if(typeof ticket!=='string'||!/^[a-f0-9]{64}$/.test(ticket))throw new Error('图形验证未完成，请重试。');
   }catch(e){
     const message=e.message||'图形验证未完成，请重试。';
@@ -315,7 +321,11 @@ async function saveNewProfile(){
   }
   catch(e){if(e.http===409){note('这个账号名已有人使用，请换一个。');return;}note('邮箱已验证，但资料未保存。请稍后重试。');return;}
   if(updated?.length!==1){note('资料未保存，请重新登录后再试。');return;}
-  try{await openCloudSession(provisional,provisionalRefresh);await restoreAccount();provisional=null;provisionalRefresh=null;pending=null;note('注册完成，已登录网站。');returnAfterLogin();}catch{showLogin();note('账号已建立，请重新登录。');}
+  try{await openCloudSession(provisional,provisionalRefresh);await restoreAccount();provisional=null;provisionalRefresh=null;pending=null;note('注册完成，已登录网站。');
+  if(referralToken())void sessionCall('referral_registration_status').then(receipt=>{
+    if(receipt?.status==='awarded'&&receipt.coins===5){note('注册完成，你已获得 5 潼币邀请奖励。');void loadAccount().catch(()=>{});}
+  }).catch(()=>{});
+  returnAfterLogin();}catch{showLogin();note('账号已建立，请重新登录。');}
 }
 $('new-profile').onsubmit=e=>{e.preventDefault();task(saveNewProfile,'资料暂时无法保存。');};
 $('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
@@ -332,7 +342,7 @@ $('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
 const roleNames={owner:'站长',admin:'管理员',user:'用户'};
 const isStaff=()=>['admin','owner'].includes(profile?.role);
 const coins=n=>(Number(n)/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
-const labels={welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回',calendar_sync:'日历备忘云同步',pdf_word:'PDF 转 Word',travel_generation:'一键生成行程'};
+const labels={daily_checkin:'每日签到',welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回',calendar_sync:'日历备忘云同步',pdf_word:'PDF 转 Word',travel_generation:'一键生成行程'};
 const rpc=(name,body={})=>sessionCall(name,body);
 function elem(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 async function openCloudSession(token,refresh){
@@ -340,11 +350,39 @@ async function openCloudSession(token,refresh){
   const r=await fetch('/api/cloud-session',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh}),cache:'no-store',signal:AbortSignal.timeout(18000)});
   if(!r.ok)throw new Error('cookie session unavailable');
 }
+async function checkinAward(active){
+  try{
+    const a=await sessionCall('bowen_daily_checkin',{},3500);
+    if(active!==session || a?.status!=='claimed' || typeof a.day!=='string' || !/^20\d{2}-\d{2}-\d{2}$/.test(a.day) ||
+      !Number.isSafeInteger(a.streak) || a.streak<1 || a.base_cents!==(a.streak<7?5:100) ||
+      ![0,1000].includes(a.bonus_cents) || Boolean(a.bonus_cents && a.streak!==30) || a.award_cents!==a.base_cents+a.bonus_cents)
+      return;
+    const dialog=elem('dialog');
+    dialog.className='daily-checkin-award';
+    dialog.setAttribute('aria-label','今日签到成功');
+    const mark=elem('span','✓');
+    mark.className='daily-checkin-mark';
+    mark.setAttribute('aria-hidden','true');
+    const done=elem('button','知道了');
+    done.type='button';done.className='primary';
+    dialog.append(mark,elem('h2','今日签到成功'),elem('p','+'+coins(a.award_cents)+' 潼币 · 连续 '+a.streak+' 天'+(a.bonus_cents?' · 含额外 '+coins(a.bonus_cents)+' 潼币':'')),done);
+    document.body.append(dialog);
+    try{
+      await new Promise(resolve=>{
+        dialog.addEventListener('close',resolve,{once:true});
+        done.onclick=()=>dialog.close();
+        dialog.showModal();
+      });
+    }finally{dialog.remove();}
+    if(active===session)void loadAccount().catch(()=>{});
+  }catch{/* The feature must not interfere with login or account restoration. */}
+}
 async function restoreAccount(){
   const account=await rpc('bowen_account');
   if(!account?.username)throw Error('account unavailable');
   profile={nickname:account.nickname,role:account.role};session={};
   await loadAccount(account);showAccount();
+  const accountSession=session;await checkinAward(accountSession);
   void loadFeedback().catch(()=>{if(session)note('账号已打开，反馈暂时没加载出来。');});
 }
 async function loadAccount(current){
@@ -362,9 +400,11 @@ async function loadAccount(current){
     identity.append(' ',badge);
   }
   $('coin-balance').textContent=coins(a.balance_cents);
+  $('coin-history-balance').textContent=coins(a.balance_cents);
+  const rewardLabels={referral_verified_visit:'分享访问奖励',travel_share_save:'行程分享保存',referral_share_proof:'分享截图奖励',referral_registration_inviter:'邀请注册奖励',referral_registration_new:'受邀注册奖励'};
   $('membership-state').textContent=a.permanent_member?'永久会员':a.member?'会员':'普通用户';
   const history=$('coin-history');history.replaceChildren();
-  for(const h of a.history||[])history.append(elem('li',(labels[h.kind]||'潼币变动')+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
+  for(const h of a.history||[])history.append(elem('li',(rewardLabels[h.kind]||labels[h.kind]||'潼币变动')+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
   if(!history.children.length)history.append(elem('li','暂无记录。'));
 }
 const staffDialog=$('staff-user-dialog');
@@ -582,6 +622,8 @@ $('staff-open').onclick=()=>task(async()=>{await staffList();displayStaff(true);
 $('staff-close').onclick=()=>task(async()=>{displayStaff(false);await loadAccount();},'个人主页暂时无法刷新。');
 $('staff-search').onsubmit=e=>{e.preventDefault();task(staffList,'账号列表暂时无法载入。');};
 
+const openReferralWallet=initReferralWallet(loadAccount);
+let launchReferralWallet=new URLSearchParams(location.search).get('view')==='rewards';
 const check=$('account-check'),checkText=$('account-check-text'),retry=$('account-check-retry');
 let checking=false;
 let openSignupOnFirstCheck=new URLSearchParams(location.search).get('view')==='signup';
@@ -589,7 +631,7 @@ async function checkSession(){
  if(checking)return;
  checking=true;retry.hidden=true;check.hidden=false;
  checkText.textContent='正在打开个人中心…';
- try{await restoreAccount();}
+ try{await restoreAccount();if(launchReferralWallet&&profile){launchReferralWallet=false;openReferralWallet();}}
  catch(e){
   if(e.http===401){
    showLogin();

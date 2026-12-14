@@ -1,3 +1,4 @@
+import {handleReferral,referralAction,referralPublic,referralScreenshotBody,referralWireLimit} from './_private/referral-rewards.mjs';
 import {randomUUID} from 'node:crypto';
 import {travelGeneration} from './_private/travel-generation.mjs';
 import {pdfWordWallet} from './_private/pdf-word-wallet.mjs';
@@ -111,8 +112,9 @@ function operation(action,args){
     if((op==='sync_pull'&&keyset(p,['ids'])&&plain(p.ids))||
        (op==='sync_push'&&keyset(p,['rev','data','deleted'])&&Number.isSafeInteger(p.rev)&&p.rev>=0&&plain(p.data)&&plain(p.deleted)))
       return [rpc+'bowen_calendar_auto','POST',{op,p}];
+    const activationKeys=['request','accepted','auto_renew','remind_expiry','data'];
     if(['status','get'].includes(op)&&keyset(p,[])||
-      op==='activate'&&keyset(p,['request','accepted','auto_renew','remind_expiry','data'])&&typeof p.request==='string'&&v4.test(p.request)&&p.accepted===true&&typeof p.auto_renew==='boolean'&&typeof p.remind_expiry==='boolean'&&plain(p.data)||
+      op==='activate'&&(keyset(p,activationKeys)||keyset(p,[...activationKeys,'expect_member'])&&p.expect_member===true&&p.auto_renew===false)&&typeof p.request==='string'&&v4.test(p.request)&&p.accepted===true&&typeof p.auto_renew==='boolean'&&typeof p.remind_expiry==='boolean'&&plain(p.data)||
       op==='renewal'&&keyset(p,['auto_renew'])&&typeof p.auto_renew==='boolean'||
       op==='reminders'&&keyset(p,['remind_expiry'])&&typeof p.remind_expiry==='boolean'||
       op==='put'&&keyset(p,['rev','data'])&&Number.isSafeInteger(p.rev)&&p.rev>=0&&plain(p.data))
@@ -129,6 +131,9 @@ function operation(action,args){
       return [rpc+'bowen_travel_save_draft','POST',{p:args.p}];
     if(args.op==='get'&&keyset(args.p,['id'])&&validPhotoId(args.p.id))
       return [rpc+'bowen_travel_photo_detail','POST',{p:args.p}];
+    if(args.op==='link_create'&&keyset(args.p,['id','quota'])&&typeof args.p.id==='string'&&uuid.test(args.p.id)
+      &&(args.p.quota===null||(Number.isInteger(args.p.quota)&&args.p.quota>=1&&args.p.quota<=10000)))
+      return [rpc+'bowen_travel_link_create','POST',{p_id:args.p.id,p_quota:args.p.quota}];
     if(args.op==='link_create'&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
       return [rpc+'bowen_travel_link_create','POST',{p_id:args.p.id}];
     if(args.op==='link_join'&&keyset(args.p,['token'])&&shareToken(args.p.token))
@@ -138,7 +143,7 @@ function operation(action,args){
     plain(args.p)&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
     return [rpc+'bowen_travel_remove_trip','POST',{p_id:args.p.id}];
   if(action==='travel'&&plain(args)&&typeof args.op==='string'&&
-    ['list','create','get','save','delete','code','join','share','role'].includes(args.op)&&
+    ['list','create','get','save','delete','code','join','share','role','save_friend','preview_friend'].includes(args.op)&&
     plain(args.p)&&new TextEncoder().encode(JSON.stringify(args.p)).length<=9000&&keyset(args,['op','p']))
     return [rpc+'bowen_travel_op','POST',{op:args.op,p:args.p}];
   if(action==='credit_transfer_capabilities'&&keyset(args,[]))
@@ -166,6 +171,7 @@ function operation(action,args){
   }
   if(action==='nickname_save'&&typeof args.nickname==='string'&&Array.from(args.nickname.trim()).length>=1&&Array.from(args.nickname.trim()).length<=40)
     return [rpc+'bowen_save_nickname','POST',{p_nickname:args.nickname.trim()}];
+  if(action==='bowen_daily_checkin'&&keyset(args,[]))return [rpc+action,'POST',{}];
   if(action==='bowen_account')return [rpc+action,'POST',{}];
   if(action==='bowen_staff_accounts'&&typeof args.p_search==='string'&&args.p_search.length<=40)
     return [rpc+action,'POST',{p_search:args.p_search}];
@@ -240,13 +246,16 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       if(!plain(body)||typeof body.action!=='string')return res.status(400).end();
       const actualSize=Buffer.byteLength(typeof req.body==='string'?req.body:JSON.stringify(body));
       const ceiling=travelPhotoSave(body)?travelPhotoWireLimit:
+        referralScreenshotBody(body)?referralWireLimit:
         body.action==='travel'&&body.args?.op==='save_draft'?52000:
         body.action==='calendar'&&['sync_pull','sync_push'].includes(body.args?.op)?660000:
         body.action==='calendar'&&['put','activate'].includes(body.args?.op)?470000:18000;
       if(Math.max(declaredSize||0,actualSize)>ceiling)return res.status(413).end();
       if(body.action==='travel_photo_public')return await travelPublicPhoto(body.args,cfg,net,res);
       if(body.action==='travel_public')return await travelPublic(body.args,cfg,net,res);
+      if(referralPublic(body.action)) return await handleReferral({req,res,env,net,body});
       const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
+      if(referralAction(body.action)) return await handleReferral({req,res,env,net,prior,body});
       if(!tokenValid(prior))return res.status(401).end();
       if(!plain(body.args??{}))return res.status(400).end();
       if(body.action==='travel_generate_quote'||body.action==='travel_generate'){
