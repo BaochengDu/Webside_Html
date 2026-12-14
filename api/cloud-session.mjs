@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {calendarMayWrite,calendarRpc} from './_private/calendar-bridge.mjs';
 import {normalizeTravelPhoto,travelPhotoSave,travelPhotoWireLimit} from './_private/travel-photo.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
@@ -230,6 +231,41 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
       if(!tokenValid(prior))return res.status(401).end();
       if(!plain(body.args??{}))return res.status(400).end();
+      if(body.action==='owner_create_account'){
+        const a=body.args, server=settings(env);
+        if(!keyset(body,['action','args'])||!plain(a)||!keyset(a,['username','nickname','password','contact_email'])||
+          typeof a.username!=='string'||!handle.test(a.username)||
+          typeof a.nickname!=='string'||[...a.nickname.trim()].length<1||[...a.nickname.trim()].length>40||
+          typeof a.password!=='string'||[...a.password].length<12||Buffer.byteLength(a.password)>64||
+          typeof a.contact_email!=='string'||a.contact_email.length>254||
+          (a.contact_email!==''&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.contact_email)))
+          return res.status(400).json({code:'invalid'});
+        const actor=await identify(cfg,prior,net);
+        if(!actor)return res.status(401).end();
+        // The migration must be installed before Auth is allowed to create anything.
+        const check=await net(cfg.host+rpc+'bowen_owner_create_ready',{method:'POST',
+          headers:{...headers(prior),'Content-Type':'application/json'},body:JSON.stringify({p_username:a.username}),
+          cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(!check.ok)return res.status(503).end();
+        const state=await check.json();
+        if(state==='denied')return res.status(403).end();
+        if(state==='taken')return res.status(409).json({code:'username_taken'});
+        if(state!=='ready')return res.status(503).end();
+        if(!server)return res.status(503).end();
+        // Never use the unverified contact address for login, account recovery, or sending mail.
+        const address='owner-'+randomUUID().replaceAll('-','')+'@accounts.invalid';
+        const adminHeaders={apikey:server.serviceKey,...(server.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+server.serviceKey}:{}),'Content-Type':'application/json'};
+        const created=await net(server.host+'/auth/v1/admin/users',{method:'POST',headers:adminHeaders,
+          redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),body:JSON.stringify({
+            email:address,password:a.password,email_confirm:true,
+            app_metadata:{bowen_owner_create_v1:{actor,username:a.username,nickname:a.nickname.trim(),contact_email:a.contact_email||null}}
+          })});
+        if(created.status===429)return res.status(429).json({code:'limited'});
+        if(!created.ok)return res.status(409).json({code:'unable_to_create'});
+        const identity=await created.json();
+        if(!uuid.test(identity?.id||''))return res.status(503).end();
+        return res.status(201).json({status:'created',username:a.username});
+      }
       if(body.action==='travel_identity'){
         if(!keyset(body.args??{},[]))return res.status(400).end();
         const actor=await identify(cfg,prior,net);
@@ -327,4 +363,5 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
   };
 }
 export default createCloudSession();
+
 

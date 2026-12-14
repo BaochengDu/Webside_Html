@@ -433,6 +433,45 @@ function openStaffAccount(u){
   if(!owner)staffDetails.append(elem('p','当前管理权限仅可查看此账号，不可修改角色、余额或同步设置。'));
   if(!staffDialog.open)staffDialog.showModal();
 }
+$('staff-create').onclick=()=>{
+  if(profile?.role!=='owner'||!isStaff()||staffSaving||$('staff-home').hidden)return;
+  staffSummary.textContent='新建账号';
+  staffStatus.textContent='';
+  const creation=elem('form'),hint=elem('p','新账号用账号 ID 和初始密码登录。邮箱只作备注，不发邮件，也不能用来找回密码。');
+  const field=(title,key,type,limit,required)=>{
+    const label=elem('label',title),input=elem('input');
+    input.name=key;input.type=type;input.maxLength=limit;input.required=required;
+    label.append(input);creation.append(label);return input;
+  };
+  creation.append(hint);
+  const username=field('账号 ID','username','text',32,true);username.pattern='[a-z0-9_]{3,32}';username.autocapitalize='none';username.autocomplete='off';
+  username.placeholder='3–32 位小写字母、数字或下划线';
+  const nickname=field('昵称','nickname','text',40,true);
+  const password=field('初始密码（至少 12 字符）','password','password',64,true);password.minLength=12;password.autocomplete='new-password';
+  const contact=field('邮箱（可选）','contact_email','email',254,false);contact.autocomplete='off';
+  const button=elem('button','创建账号');button.type='submit';button.className='primary';creation.append(button);
+  staffDetails.replaceChildren(creation);if(!staffDialog.open)staffDialog.showModal();
+  creation.onsubmit=async e=>{
+    e.preventDefault();
+    if(staffSaving||profile?.role!=='owner'||!creation.reportValidity()||!nickname.value.trim()||!passwordLengthValid(password.value))return;
+    const active=session, id=username.value, args={username:id,nickname:nickname.value.trim(),password:password.value,contact_email:contact.value.trim()};
+    password.value='';staffSaving=true;$('staff-user-close').disabled=true;button.disabled=true;staffStatus.textContent='正在创建…';
+    try{
+      const result=await sessionCall('owner_create_account',args);
+      if(active!==session)return;
+      if(result?.status!=='created'||result.username!==id)throw Error('create not acknowledged');
+      closeStaffDialog();
+      try{await staffList();note('账号 @'+id+' 已创建。请私下交付其登录信息。');}
+      catch{note('账号 @'+id+' 已创建，账号列表暂未刷新。');}
+    }catch(e){
+      if(active!==session)return;
+      if(e.http===401){showLogin();note('登录已过期，请重新登录。');}
+      else if(e.http===403)staffStatus.textContent='只有站长可以创建账号。';
+      else if(e.http===409)staffStatus.textContent='未能创建，请检查账号 ID 是否已被使用。';
+      else staffStatus.textContent='未确认创建成功，请先在列表中搜索该账号 ID。';
+    }finally{staffSaving=false;$('staff-user-close').disabled=false;button.disabled=false;}
+  };
+};
 async function staffList(){
   if(!isStaff())throw Error('staff access only');
   const search=$('staff-search').elements.search.value.trim(), active=session, ticket=++staffRequest;
@@ -441,6 +480,7 @@ async function staffList(){
   const list=$('staff-users');list.replaceChildren();
   $('staff-scope').textContent=profile.role==='owner'?'选中账号右侧的「管理」查看角色和可调整的额度。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
   $('staff-title').textContent=profile.role==='owner'?'站长后台':'管理后台';
+  $('staff-create').hidden=profile.role!=='owner';
   for(const u of Array.isArray(data)?data:[]){
     const article=elem('article');article.className='staff-row';article.setAttribute('role','listitem');
     const label=elem('div');label.className='staff-identity';
@@ -494,3 +534,4 @@ window.addEventListener('pagehide',e=>{
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&session)void checkSession();});
 void checkSession();
+
