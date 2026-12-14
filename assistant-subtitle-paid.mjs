@@ -1,15 +1,15 @@
 const rate='site_fixed_v1';
 const tools={audio:'/api/subtitle-baidu',translation:'/api/subtitle-translate'};
-function path(kind,op){
+function path(kind,op,style){
  if(!Object.hasOwn(tools,kind))throw new Error('不支持的字幕操作。');
- return tools[kind]+'?'+new URLSearchParams({billing:'precise',price:rate,op});
+ return tools[kind]+'?'+new URLSearchParams({billing:'precise',price:rate,op,...(style?{style}:{})});
 }
-async function message(kind,op,id,body,token,signal){
+async function message(kind,op,id,body,token,signal,style){
  const binary=body instanceof ArrayBuffer;
  const headers={'Content-Type':binary?'application/octet-stream':'application/json','X-Bowen-Request':id};
  if(token)headers['X-Bowen-Quote']=token;
  const timeout=AbortSignal.timeout(op==='run'?85000:15000);
- const result=await fetch(path(kind,op),{method:'POST',headers,body:binary?body:JSON.stringify(body),
+ const result=await fetch(path(kind,op,style),{method:'POST',headers,body:binary?body:JSON.stringify(body),
   credentials:'same-origin',cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,timeout]):timeout});
  const data=await result.json().catch(()=>null);
  if(!result.ok||!data){
@@ -18,11 +18,11 @@ async function message(kind,op,id,body,token,signal){
  }
  return data;
 }
-export async function getSubtitleQuotes(kind,counts,signal){
+export async function getSubtitleQuotes(kind,counts,signal,style){
  const quotes=[];let maximum=0n,units=null;
  for(const dims of counts){
   signal?.throwIfAborted();
-  const id=crypto.randomUUID(),q=await message(kind,'quote',id,dims,'',signal);
+  const id=crypto.randomUUID(),q=await message(kind,'quote',id,dims,'',signal,style);
   if(typeof q.quote_token!=='string'||!/^\d+$/.test(String(q.max_quanta))||!/^\d+$/.test(String(q.units_per_coin))||
     BigInt(q.units_per_coin)<1n||!Number.isFinite(Date.parse(q.expires_at))||Date.parse(q.expires_at)<=Date.now())
    throw Error('无法确认云端报价，未上传。');
@@ -44,11 +44,11 @@ export async function getSubtitleQuotes(kind,counts,signal){
   const {id,token,expires}=quotes[index];
   if(expires<=Date.now())throw Error('有报价已到期；后续内容没有发送。');
   sent.add(index);
-  try{return await message(kind,'run',id,payload,token,signal);}
+  try{return await message(kind,'run',id,payload,token,signal,style);}
   catch(error){
    if([400,401,403,402,413,429].includes(error.status))throw error;
    let receipt;
-   try{receipt=await message(kind,'status',id,{},token);}catch{}
+   try{receipt=await message(kind,'status',id,{},token,undefined,style);}catch{}
    if(Array.isArray(receipt?.[kind==='audio'?'cues':'translations']))return receipt;
    if(['released','not_launched'].includes(receipt?.settlement_state))throw error;
    const uncertain=Error(receipt?.settlement_state==='paid_result_expired'?

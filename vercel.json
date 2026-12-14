@@ -7,6 +7,9 @@
     "api/social-profile.mjs": {
       "maxDuration": 60,
       "includeFiles": "{node_modules/sherpa-onnx-linux-x64/**,api/_private/owner-voice-assets/**}"
+    },
+    "api/cloud-session.mjs": {
+      "maxDuration": 60
     }
   },
   "rewrites": [

@@ -1,4 +1,4 @@
-import {SITE_BASIS,SITE_DAY_MAX,SITE_RATE_CURRENT,SITE_RATE_PREVIOUS,sitePrice} from './site-subtitle-price.mjs';
+import {SITE_BASIS,SITE_DAY_MAX,SITE_RATE_CURRENT,SITE_RATE_ROUNDED,SITE_RATE_PREVIOUS,SITE_RATE_WORKBENCH,sitePrice} from './site-subtitle-price.mjs';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 import {UNITS_PER_COIN,deepSeekCatalogUnits,baiduCatalogUnits} from './precise-amount.mjs';
@@ -235,7 +235,11 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   if(tool==='minutes'&&!site)return unavailable();
   const basis=site?SITE_BASIS:'metered_at_verified_tariff';
   const entered=now(),cfg=settings(env);
-  let tariff=config(env,tool,entered,site);
+  const workbench=site&&tool==='translate'&&req.query?.style==='workbench';
+  // Unchanged speech-to-text also retains its rate identifier so an existing
+  // client can refresh an unused segment quote without asking again.
+  const siteRate=workbench?SITE_RATE_WORKBENCH:tool==='baidu'?SITE_RATE_ROUNDED:SITE_RATE_CURRENT;
+  let tariff=config(env,tool,entered,site,siteRate);
   const root=typeof env.BOWEN_PRECISE_BILLING_SECRET==='string'&&/^[A-Za-z0-9_-]{43}$/.test(env.BOWEN_PRECISE_BILLING_SECRET)
    ?Buffer.from(env.BOWEN_PRECISE_BILLING_SECRET,'base64url'):
     site&&cfg?.serviceKey?createHmac('sha256',cfg.serviceKey).update('bowen/site-subtitle/root/v1').digest():null;
@@ -316,10 +320,10 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
    if(!same(quote.dims,payloadShape(tool,payload)))throw Error();
   }catch{return fail(400,'提交的字幕或音频与本次报价不匹配。');}
   const fingerprint=hash(fKey,Buffer.concat([Buffer.from(aad+':'),payload.bytes]));
-  // A previously signed v1 quote stays on the v1 scale until its original
-  // expiry. Never reprice a consent or settle a replay at a different rate.
-  if(site&&quote.rate===SITE_RATE_PREVIOUS&&tariff)
-   tariff=config(env,tool,entered,true,SITE_RATE_PREVIOUS);
+  // Honor prior signed consent until expiry, without requiring old clients to
+  // reopen the quote. Paid replays always reflect their original ledger amount.
+  if(site&&!workbench&&[SITE_RATE_PREVIOUS,SITE_RATE_ROUNDED].includes(quote.rate)&&tariff)
+   tariff=config(env,tool,entered,true,quote.rate);
   const boundRate=tariff?hash(qKey,JSON.stringify(priceFields(tool,tariff))):null;
   const permitLaunch=!!tariff&&tariff.id===quote.rate&&boundRate===quote.boundRate&&now()<quote.expires&&now()+SAFE_EXECUTION_MS<tariff.end;
   let job;

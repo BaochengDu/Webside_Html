@@ -332,7 +332,7 @@ $('new-password').onsubmit=e=>{e.preventDefault();task(async()=>{
 const roleNames={owner:'站长',admin:'管理员',user:'用户'};
 const isStaff=()=>['admin','owner'].includes(profile?.role);
 const coins=n=>(Number(n)/100).toLocaleString('zh-CN',{maximumFractionDigits:2});
-const labels={welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回',calendar_sync:'日历备忘云同步'};
+const labels={welcome:'注册赠送',owner_set:'站长调整',cloud_asr:'云端语音识别',cloud_translation:'云端翻译',refund:'用量退回',calendar_sync:'日历备忘云同步',pdf_word:'PDF 转 Word',travel_generation:'一键生成行程'};
 const rpc=(name,body={})=>sessionCall(name,body);
 function elem(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 async function openCloudSession(token,refresh){

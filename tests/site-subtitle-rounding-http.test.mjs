@@ -13,15 +13,14 @@ const env={BOWEN_SITE_SUBTITLE_PRICING:'1',BOWEN_PRECISE_BILLING_SECRET:secret.t
  SUBTITLE_DEEPSEEK_ENABLED:'1',SUBTITLE_DEEPSEEK_KEY:'fake-llm'};
 const basis='site_fixed_v1';
 // Exact legacy signed-quote wire shape so rollout compatibility stays covered.
-function oldQuote(tool,requestId,dims,exact,expires){
+function oldQuote(tool,requestId,dims,exact,expires,rate='site-fixed-v1'){
  const qkey=hmac(secret,'bowen/subtitle/v2/quote').digest();
- const rate='site-fixed-v1';
  const boundRate=hmac(qkey,JSON.stringify([rate,basis])).digest('hex');
  const header=Buffer.from(JSON.stringify({v:1,basis,actor:ACTOR,requestId,tool,dims,rate,boundRate,max:exact,expires})).toString('base64url');
  return header+'.'+hmac(qkey,header).digest('base64url');
 }
-async function send(handler,op,request,body,bound){
- const req={method:'POST',query:{op,billing:'precise',price:basis},body,
+async function send(handler,op,request,body,bound,style){
+ const req={method:'POST',query:{op,billing:'precise',price:basis,style},body,
   headers:{host:'dubaocheng.com',origin:'https://dubaocheng.com',cookie:'__Host-bowen-cloud=fixture.token',
    'content-type':Buffer.isBuffer(body)?'application/octet-stream':'application/json','x-bowen-request':request,
    'x-bowen-quote':bound}};
@@ -62,28 +61,40 @@ test('new quotes use rounded ledger debits; valid already-signed quotes and paid
  const speech=factory('baidu'), translate=factory('translate');
  const pcm=Buffer.alloc(32000);
  const meta={target:'en',counts:[[1]]}, body={target:'en',texts:['好']};
- for(const [i,handler,payload,quoteMeta,expected] of [
-  [1,speech,pcm,{counts:[pcm.length]},'14400000000'],[2,translate,body,meta,'3600000000'],
+ for(const [i,handler,payload,quoteMeta,expected,rate,style] of [
+  [1,speech,pcm,{counts:[pcm.length]},'14400000000','site-fixed-v2'],
+  [2,translate,body,meta,'7200000000','site-fixed-v3'],
+  [3,translate,body,meta,'720000000000','site-workbench-translation-v3','workbench'],
  ]){
-  const [quoteStatus,quote]=await send(handler,'quote',id(i),quoteMeta);
-  assert.equal(quoteStatus,200);assert.equal(quote.rate_version,'site-fixed-v2');assert.equal(quote.basis,basis);
+  const [quoteStatus,quote]=await send(handler,'quote',id(i),quoteMeta,undefined,style);
+  assert.equal(quoteStatus,200);assert.equal(quote.rate_version,rate);assert.equal(quote.basis,basis);
   assert.equal(quote.estimate_quanta,expected);assert.equal(quote.max_quanta,expected);
   assert.equal(providers,i-1);assert.equal(jobs.size,i-1);
-  const [paid,receipt]=await send(handler,'run',id(i),payload,quote.quote_token);
+  const [paid,receipt]=await send(handler,'run',id(i),payload,quote.quote_token,style);
   assert.equal(paid,200);assert.equal(receipt.charge_quanta,expected);
-  assert.equal(jobs.get(id(i)).rate,'site-fixed-v2');
-  const [replayed,replay]=await send(handler,'run',id(i),payload,quote.quote_token);
+  assert.equal(jobs.get(id(i)).rate,rate);
+  const [replayed,replay]=await send(handler,'run',id(i),payload,quote.quote_token,style);
   assert.equal(replayed,200);assert.deepEqual(replay,receipt);assert.equal(providers,i);
  }
- const signed=oldQuote('translate',id(3),['en',[1]],'360000000',now+1000);
- const [legacyPaid,legacyReceipt]=await send(translate,'run',id(3),body,signed);
+ const signed=oldQuote('translate',id(4),['en',[1]],'360000000',now+1000);
+ const [legacyPaid,legacyReceipt]=await send(translate,'run',id(4),body,signed);
  assert.equal(legacyPaid,200);assert.equal(legacyReceipt.charge_quanta,'360000000');
- assert.equal(jobs.get(id(3)).rate,'site-fixed-v1');
+ assert.equal(jobs.get(id(4)).rate,'site-fixed-v1');
+ const rounded=oldQuote('translate',id(5),['en',[1]],'3600000000',now+1000,'site-fixed-v2');
+ const [roundedPaid,roundedReceipt]=await send(translate,'run',id(5),body,rounded);
+ assert.equal(roundedPaid,200);assert.equal(roundedReceipt.charge_quanta,'3600000000');
  now+=6000;
- const [recover,oldReceipt]=await send(translate,'status',id(3),{},signed);
+ const [recover,oldReceipt]=await send(translate,'status',id(4),{},signed);
  assert.equal(recover,200);assert.deepEqual(oldReceipt,legacyReceipt);
- const expired=oldQuote('translate',id(4),['en',[1]],'360000000',now-1000);
- assert.equal((await send(translate,'run',id(4),body,expired))[0],409);
- assert.equal(providers,3);
- assert.equal(balance,36_000_000_000_000n-14_400_000_000n-3_600_000_000n-360_000_000n);
+ const expired=oldQuote('translate',id(6),['en',[1]],'360000000',now-1000);
+ assert.equal((await send(translate,'run',id(6),body,expired))[0],409);
+ assert.equal(providers,5);
+ assert.equal(balance,36_000_000_000_000n-14_400_000_000n-7_200_000_000n-720_000_000_000n-360_000_000n-3_600_000_000n);
+});
+
+test('cached standalone pages cannot charge without a fresh signed quote',async()=>{
+ const {default:route}=await import('../api/subtitle-translate.mjs');
+ const res={setHeader(){},status(code){this.code=code;return this},json(value){this.value=value;return this}};
+ await route({method:'POST',query:{},body:{target:'en',texts:['好']}},res);
+ assert.equal(res.code,409);assert.match(res.value.error,/确认新报价/);
 });

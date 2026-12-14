@@ -1,7 +1,6 @@
-import {getSubtitleQuotes,assistantAudioAvailable} from './assistant-subtitle-paid.mjs';
+import {getSubtitleQuotes,assistantAudioAvailable} from './assistant-subtitle-paid.mjs?v=2';
 import {asrCents,displayCoins} from './credit-prices.mjs';
 import {walletStatus} from './wallet-balance.mjs?v=1';
-import {quoteTranslation} from './subtitle-cloud-translate.js?v=2';
 import {expectsNativeSubtitleASR,nativeSubtitleTranscribe} from './subtitle-native-asr.js?v=1';
 import {renderWithSubtitles} from './subtitle-render.js?v=1';
 const $=id=>document.getElementById(id);
@@ -287,7 +286,7 @@ async function transcribe(localOnly=false){
 function askTranslation(pending,target,quotes){
  return new Promise(resolve=>{
   const dlg=$('translation-confirm');
-  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。'+(quotes?'本次最多扣除 '+quotes.maximum:'预计消耗 '+displayCoins(quoteTranslation(pending.map(x=>x.text))))+'。仅扣除翻译成功的部分。';
+  $('translation-quote').textContent='将 '+pending.length+' 条字幕翻译为'+LANGUAGE_LABELS[target]+'。本次最多扣除 '+quotes.maximum+'。仅扣除翻译成功的部分。';
   dlg.returnValue='cancel';
   dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
   dlg.showModal();
@@ -295,22 +294,14 @@ function askTranslation(pending,target,quotes){
 }
 async function translate(){
  if(state.job||state.render)return;
- const target=language(), pending=state.cues.filter(c=>c.text.trim()&&!c.en.trim());
- if(!pending.length){if(state.cues.length)say('已有译文，可以直接预览和导出。',true);return}
- if(assistantMode){await translateAssistant(target);return;}
- if(!await askTranslation(pending,target)||state.job||state.render||target!==language())return;
- const controller=new AbortController();state.job=controller;refresh();say('正在翻译为'+LANGUAGE_LABELS[target]+'…',true);
- try{
-  const {translateInBatches}=await import('./subtitle-cloud-translate.js?v=2');
-  const count=await translateInBatches(state.cues,target,{signal:controller.signal,onBatch:(items,n,total)=>{
-   for(const v of items)state.cues[v.i].en=v.en;
-   $('bilingual').checked=true;rows();say('已翻译 '+n+' / '+total+' 条…',true);
-  }});
-  if(!controller.signal.aborted)say('已补齐 '+count+' 条'+LANGUAGE_LABELS[target]+'译文。',true);
- }catch(e){say(controller.signal.aborted?'已取消，翻好的译文仍在。':(e.message||'云端翻译未完成。')+' 也可手填或导入译文 SRT。',true)}
- finally{state.job=null;refresh();void refreshWallet()}
+ const target=language();
+ if(!state.cues.some(c=>c.text.trim()&&!c.en.trim())){
+  if(state.cues.length)say('已有译文，可以直接预览和导出。',true);
+  return;
+ }
+ await translateQuoted(target);
 }
-async function translateAssistant(target){
+async function translateQuoted(target){
  const {translationBatches}=await import('./subtitle-cloud-translate.js?v=2');
  if(state.job||state.render||state.translationUnresolved||target!==language())return;
  const eligible=state.cues.flatMap((cue,i)=>cue.text.trim()&&!cue.en.trim()?[{i,text:cue.text.trim()}]:[]);
@@ -321,7 +312,7 @@ async function translateAssistant(target){
  const batches=translationBatches(eligible),controller=new AbortController();state.job=controller;refresh();
  try{
   say('正在获取文字翻译报价，尚未上传字幕…',true);
-  const quotes=await getSubtitleQuotes('translation',batches.map(batch=>({target,counts:[batch.map(c=>c.text.length)]})),controller.signal);
+  const quotes=await getSubtitleQuotes('translation',batches.map(batch=>({target,counts:[batch.map(c=>c.text.length)]})),controller.signal,assistantMode?undefined:'workbench');
   if(!await askTranslation(eligible,target,quotes)){say('已取消，未上传字幕。',true);return;}
   let done=0;
   for(const [i,batch] of batches.entries()){

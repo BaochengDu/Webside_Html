@@ -1,4 +1,6 @@
 import {randomUUID} from 'node:crypto';
+import {travelGeneration} from './_private/travel-generation.mjs';
+import {pdfWordWallet} from './_private/pdf-word-wallet.mjs';
 import {calendarMayWrite,calendarRpc} from './_private/calendar-bridge.mjs';
 import {normalizeTravelPhoto,travelPhotoSave,travelPhotoWireLimit} from './_private/travel-photo.mjs';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
@@ -122,6 +124,9 @@ function operation(action,args){
       return [rpc+'bowen_travel_photo_read','POST',{p_trip:args.id,p_event:args.event,p_photo:args.photo_id}];
 
   if(action==='travel'&&plain(args)&&keyset(args,['op','p'])&&plain(args.p)){
+    if(args.op==='save_draft'&&keyset(args.p,['job','title','start','end','events'])&&v4.test(args.p.job||'')&&
+      Array.isArray(args.p.events)&&args.p.events.length>=1&&args.p.events.length<=84&&Buffer.byteLength(JSON.stringify(args.p))<=50000)
+      return [rpc+'bowen_travel_save_draft','POST',{p:args.p}];
     if(args.op==='get'&&keyset(args.p,['id'])&&validPhotoId(args.p.id))
       return [rpc+'bowen_travel_photo_detail','POST',{p:args.p}];
     if(args.op==='link_create'&&keyset(args.p,['id'])&&typeof args.p.id==='string'&&uuid.test(args.p.id))
@@ -235,6 +240,7 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       if(!plain(body)||typeof body.action!=='string')return res.status(400).end();
       const actualSize=Buffer.byteLength(typeof req.body==='string'?req.body:JSON.stringify(body));
       const ceiling=travelPhotoSave(body)?travelPhotoWireLimit:
+        body.action==='travel'&&body.args?.op==='save_draft'?52000:
         body.action==='calendar'&&['sync_pull','sync_push'].includes(body.args?.op)?660000:
         body.action==='calendar'&&['put','activate'].includes(body.args?.op)?470000:18000;
       if(Math.max(declaredSize||0,actualSize)>ceiling)return res.status(413).end();
@@ -243,6 +249,15 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
       const refresh=beforeWebSession({req,res,cfg,net});if(refresh)prior=await refresh;
       if(!tokenValid(prior))return res.status(401).end();
       if(!plain(body.args??{}))return res.status(400).end();
+      if(body.action==='travel_generate_quote'||body.action==='travel_generate'){
+        if(!keyset(body,['action','args']))return res.status(400).json({status:'invalid'});
+        return await travelGeneration({action:body.action,args:body.args,session:prior,res,env,net,now});
+      }
+      if(body.action==='pdf_word_charge'||body.action==='pdf_word_status'){
+        if(!keyset(body,['action','args'])||(body.action==='pdf_word_status'&&!keyset(body.args??{},[])))
+          return res.status(400).end();
+        return await pdfWordWallet({action:body.action,args:body.args,session:prior,res,env,net});
+      }
       if(body.action==='owner_create_account'){
         const a=body.args, server=settings(env);
         if(!keyset(body,['action','args'])||!plain(a)||!keyset(a,['username','nickname','password','contact_email'])||
