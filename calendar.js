@@ -13,29 +13,143 @@ const cloudView = {
  inactive:['尚未开通云备份','只有备份到云端的内容才会显示。','还没有云端备忘','可在潼Chat客户端开通并备份。'],
  expired:['云备份已到期','可在客户端重新开通；本机备忘不受影响。','云备份已到期','重新开通后即可查看云端备忘。'],
  active:['已连接云备份','这里显示上次备份的内容，提醒由客户端处理。','这一天没有备忘','可以选择其他日期，或在客户端添加并备份。'],
- error:['暂时无法连接云端','请稍后刷新重试，本机备忘不受影响。','暂时无法查看备忘','点击上方「刷新」重新连接。']
+ error:['暂时无法连接云端','请稍后刷新重试，本机备忘不受影响。','暂时无法查看备忘','可到「日历设置」刷新云端备份。']
 };
 const colors=new Set(["purple","blue","green","amber","pink","gray"]);
 const supported=d=>d.getFullYear()>=1900&&d.getFullYear()<=2199;
 let today=asDay(new Date()),selected=today,month=monthOf(today),notes=new Map(),cloudKind='loading',seq=0;
+const prefsKey='tongchat.calendar.web.display.v1',holidayCacheKey='tongchat.calendar.web.holiday-cache.v1';
+const countryNames={CN:'中国',JP:'日本',US:'美国',ES:'西班牙',GB:'英国',FR:'法国',DE:'德国',KR:'韩国',CA:'加拿大',AU:'澳大利亚'};
+const weekLetters=['日','一','二','三','四','五','六'],lunarNums=['','一','二','三','四','五','六','七','八','九','十'];
+const lunarFormatter=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric'});
+const getLocal=(name)=>{try{return JSON.parse(localStorage.getItem(name));}catch{return null;}};
+const putLocal=(name,value)=>{try{localStorage.setItem(name,JSON.stringify(value));}catch{}};
+function cleanPrefs(v){
+ const countries=Array.isArray(v?.countries)?[...new Set(v.countries.filter(code=>typeof code==='string'&&Object.hasOwn(countryNames,code)))]:['CN'];
+ return {first:v?.first==='sunday'?'sunday':'monday',lunar:v?.lunar===true,mark:v?.mark==='title'?'title':'dot',holidays:v?.holidays===true,countries};
+}
+let prefs=cleanPrefs(getLocal(prefsKey));
+const firstIndex=()=>prefs.first==='sunday'?0:1;
+const weekOffset=d=>(d.getDay()+7-firstIndex())%7;
+const lunarDay=d=>{
+ if(!prefs.lunar||lunarFormatter.resolvedOptions().calendar!=='chinese')return '';
+ const parts=lunarFormatter.formatToParts(d), n=Number(parts.find(p=>p.type==='day')?.value);
+ if(n===1)return parts.find(p=>p.type==='month')?.value||'初一';
+ if(n>=2&&n<=10)return '初'+lunarNums[n];
+ if(n>10&&n<20)return '十'+lunarNums[n-10];
+ if(n===20)return '二十';
+ if(n>20&&n<30)return '廿'+lunarNums[n-20];
+ return n===30?'三十':'';
+};
+const lastHolidayDate=d=>{
+ const y=d.getFullYear()+1,m=d.getMonth(),limit=new Date(y,m+1,0,12).getDate();
+ return new Date(y,m,Math.min(d.getDate(),limit),12);
+};
+const monthKey=d=>key(d).slice(0,7);
+function dateShape(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const [y,m,d]=value.split('-').map(Number);
+ return key(new Date(y,m-1,d,12))===value;
+}
+function cleanFeed(v){
+ if(!v?.years||typeof v.years!=='object'||Array.isArray(v.years))return null;
+ const out={};
+ for(const [year,byCountry] of Object.entries(v.years).slice(0,8)){
+  if(!/^20\d{2}$/.test(year)||!byCountry||typeof byCountry!=='object')continue;
+  const lookup={};
+  for(const c of Object.keys(countryNames)){
+   const vals=byCountry[c];if(!Array.isArray(vals))continue;
+   lookup[c]=vals.slice(0,250).filter(x=>x&&dateShape(x.date)&&x.date.startsWith(year+'-')&&
+    typeof x.name==='string'&&x.name.trim()&&x.name.length<=200&&(x.kind==='holiday'||x.kind==='observance'))
+    .map(x=>({date:x.date,name:x.name.trim(),kind:x.kind}));
+  }
+  if(Object.keys(lookup).length)out[year]=lookup;
+ }
+ return Object.keys(out).length?{years:out}:null;
+}
+const initialCache=getLocal(holidayCacheKey);
+let holidayCache=typeof initialCache?.month==='string'&&/^20\d{2}-\d{2}$/.test(initialCache.month)?cleanFeed(initialCache.data):null;
+let holidayMonth=holidayCache?initialCache.month:'',holidayAttempt='',holidayPending=false,holidayFailed=false,holidayDates=new Map();
+function selectHolidays(){
+ holidayDates=new Map();
+ if(!prefs.holidays||!holidayCache)return;
+ const min=key(today),max=key(lastHolidayDate(today)),seen=new Set();
+ for(const lookup of Object.values(holidayCache.years)){
+  for(const country of prefs.countries){
+   for(const event of lookup[country]||[]){
+    if(event.date<min||event.date>max)continue;
+    const id=JSON.stringify([country,event.date,event.name]);if(seen.has(id))continue;
+    seen.add(id);
+    const rows=holidayDates.get(event.date)||[];rows.push({...event,country});holidayDates.set(event.date,rows);
+   }
+  }
+ }
+}
+function holidayStatus(){
+ $('holiday-legend').hidden=!prefs.holidays;
+ $('holiday-settings').hidden=!prefs.holidays;
+ const available=new Set(Object.values(holidayCache?.years||{}).flatMap(Object.keys));
+ const missing=prefs.countries.filter(c=>!available.has(c));
+ $('holiday-status').textContent=!prefs.countries.length?'请选择至少一个国家。':holidayPending?'正在更新节假日…':holidayFailed?(holidayCache?'更新失败，正在显示上次成功更新的数据。':'暂时无法加载节假日。'):holidayCache?(missing.length?'部分所选国家暂没有数据。':'已更新 · '+holidayMonth):'等待更新。';
+ $('holiday-retry').hidden=!holidayFailed||holidayPending||!prefs.countries.length;
+}
+async function loadHolidays(force=false){
+ selectHolidays();holidayStatus();
+ if(!prefs.holidays||!prefs.countries.length||holidayPending)return;
+ const current=monthKey(today);
+ if(!force&&(holidayMonth===current||holidayAttempt===current))return;
+ holidayPending=true;holidayFailed=false;holidayAttempt=current;holidayStatus();
+ try{
+  const r=await fetch('/data/calendar-holidays.json',{credentials:'omit',cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw Error();
+  const contents=await r.text();
+  const data=contents.length<3000000?cleanFeed(JSON.parse(contents)):null;
+  if(!data)throw Error();
+  holidayCache=data;holidayMonth=current;putLocal(holidayCacheKey,{month:current,data});
+ }catch{holidayFailed=true;}
+ finally{holidayPending=false;selectHolidays();holidayStatus();paint(document.activeElement?.dataset.date);}
+}
+const withLocalDate=()=>{
+ const next=asDay(new Date());
+ if(key(today)!==key(next)){today=next;selectHolidays();paint(document.activeElement?.dataset.date);}
+ void loadHolidays();
+};
+let midnightTimer;
+function scheduleMidnight(){
+ clearTimeout(midnightTimer);
+ const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);
+ midnightTimer=setTimeout(()=>{withLocalDate();scheduleMidnight();},Math.max(1000,+next-+now));
+}
 function monthTiles(shownMonth,shownSelection,interactive=true){
- const start=1-(shownMonth.getDay()+6)%7,days=[];
+ const start=1-weekOffset(shownMonth),days=[];
  for(let i=0;i<42;i++){
-  const day=new Date(shownMonth.getFullYear(),shownMonth.getMonth(),start+i,12),date=key(day),n=notes.get(date)?.length||0;
-  const b=make(interactive?'button':'div',String(day.getDate()),day.getMonth()===shownMonth.getMonth()?'day':'day other');
+  const day=new Date(shownMonth.getFullYear(),shownMonth.getMonth(),start+i,12),date=key(day),dayNotes=notes.get(date)||[],n=dayNotes.length,holidays=holidayDates.get(date)||[],lunar=lunarDay(day);
+  const b=make(interactive?'button':'div',undefined,day.getMonth()===shownMonth.getMonth()?'day':'day other');
   if(interactive){
    b.type='button';b.dataset.date=date;b.tabIndex=date===key(shownSelection)?0:-1;
    b.disabled=!supported(day);
   }
   b.setAttribute('aria-pressed',String(date===key(shownSelection)));
   if(date===key(today))b.setAttribute('aria-current','date');
-  b.setAttribute('aria-label',longDate.format(day)+(n?'，'+n+' 条备忘':''));
-  const mark=make('span',undefined,n?'day-dot':'day-dot blank');mark.setAttribute('aria-hidden','true');
-  const color=notes.get(date)?.find(v=>v.color)?.color;if(color)mark.dataset.noteColor=color;
-  b.append(mark);
-  if(interactive)b.onclick=()=>selectDay(day,true);
+  b.setAttribute('aria-label',longDate.format(day)+(lunar?'，农历'+lunar:'')+(n?'，'+n+' 条备忘':'')+(holidays.length?'，'+holidays.length+' 个节日':''));
+  b.append(make('span',String(day.getDate()),'day-date'));
+  if(prefs.lunar)b.append(make('span',lunar,'day-lunar'));
+  const markRow=make('span',undefined,'day-markers');
+  const color=dayNotes.find(v=>v.color)?.color;
+  if(n){
+   const title=dayNotes[0].title.trim();
+   const mark=prefs.mark==='title'&&title?make('span',title,'day-short-title'):make('span',undefined,'day-dot');
+   if(color)mark.dataset.noteColor=color;
+   markRow.append(mark);
+  }
+  if(holidays.length)markRow.append(make('i',undefined,'holiday-dot'));
+  markRow.setAttribute('aria-hidden','true');b.append(markRow);
+  if(interactive){
+   b.setAttribute('aria-haspopup','dialog');
+   b.onclick=()=>{selectDay(day,true);openAgenda();};
+  }
   if(interactive)b.onkeydown=event=>{
-   const jumps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-((day.getDay()+6)%7),End:6-((day.getDay()+6)%7)};
+   const jumps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7,Home:-weekOffset(day),End:6-weekOffset(day)};
    if(!Object.hasOwn(jumps,event.key))return;
    event.preventDefault();
    selectDay(new Date(day.getFullYear(),day.getMonth(),day.getDate()+jumps[event.key],12),true);
@@ -51,9 +165,17 @@ function paint(focusKey){
  const days=monthTiles(month,selected);
  $('calendar-days').replaceChildren(...days);
  if(focusKey)days.find(b=>b.dataset.date===focusKey)?.focus({preventScroll:true});
- const list=$('agenda-items'),rows=notes.get(key(selected))||[];
+ $('calendar-week').replaceChildren(...Array.from({length:7},(_,i)=>make('span',weekLetters[(i+firstIndex())%7])));
+ const list=$('agenda-items'),rows=notes.get(key(selected))||[],publicDates=holidayDates.get(key(selected))||[];
  $('agenda-title').textContent=dateOnly.format(selected)+(key(selected)===key(today)?' · 今天':'');
- $('agenda-count').textContent=rows.length+' 条';$('agenda-count').hidden=cloudKind!=='active';
+ const lunar=lunarDay(selected);$('agenda-lunar').textContent=lunar?'农历 '+lunar:'';$('agenda-lunar').hidden=!lunar;
+ $('agenda-cloud').hidden=cloudKind==='active'||cloudKind==='loading';
+ $('agenda-holidays-section').hidden=!publicDates.length;
+ $('agenda-holidays').replaceChildren(...publicDates.map(event=>{
+  const item=make('article',undefined,'memo holiday-memo');
+  item.append(make('div',countryNames[event.country]+' · '+(event.kind==='holiday'?'节假日':'纪念日'),'meta'),make('h3',event.name));
+  return item;
+ }));
  list.replaceChildren(...rows.map(n=>{
   const a=make('article',undefined,'memo');
   if(n.color)a.dataset.noteColor=n.color;
@@ -152,7 +274,7 @@ window.addEventListener('pointerup',e=>{
  }
  if(e.pointerType==='touch'&&g.axis===null&&Math.abs(dx)<8&&Math.abs(dy)<8&&g.tile?.isConnected){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(g.tile.dataset.date||'');
-  if(m){suppressUntil=performance.now()+550;selectDay(new Date(+m[1],+m[2]-1,+m[3],12),true);}
+  if(m){suppressUntil=performance.now()+550;selectDay(new Date(+m[1],+m[2]-1,+m[3],12),true);openAgenda();}
  }
 });
 viewport.addEventListener('click',e=>{
@@ -161,7 +283,7 @@ viewport.addEventListener('click',e=>{
 function navigate(diff){drag=null;resetSlide();nextMonth(diff);}
 $('month-prev').onclick=()=>navigate(-1);
 $('month-next').onclick=()=>navigate(1);
-$('month-today').onclick=()=>{drag=null;resetSlide();today=asDay(new Date());month=monthOf(today);selected=today;paint();};
+$('month-today').onclick=()=>{drag=null;resetSlide();withLocalDate();month=monthOf(today);selected=today;paint();};
 function present(state){
  cloudKind=state;const view=cloudView[state];
  $('cloud-status').dataset.state=state;
@@ -199,7 +321,34 @@ async function refresh(){
  }catch{if(job===seq){notes.clear();present('error');}}
  finally{if(job===seq)refreshButton.disabled=false;}
 }
+const agendaDialog=$('calendar-agenda'),settingsDialog=$('calendar-settings');
+function openAgenda(){if(!agendaDialog.open&&!settingsDialog.open)agendaDialog.showModal();}
+function openSettings(){if(!settingsDialog.open&&!agendaDialog.open)settingsDialog.showModal();}
+$('open-agenda').onclick=openAgenda;$('close-agenda').onclick=()=>agendaDialog.close();
+$('open-settings').onclick=openSettings;$('close-settings').onclick=()=>settingsDialog.close();
+$('agenda-cloud').onclick=()=>{agendaDialog.close();openSettings();};
+agendaDialog.addEventListener('close',()=>{
+ if(!settingsDialog.open&&document.activeElement===document.body)dayGrid.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
+});
+const weekField=$('calendar-first-weekday'),lunarField=$('calendar-lunar'),markField=$('calendar-mark'),holidayField=$('calendar-holidays');
+weekField.value=prefs.first;lunarField.checked=prefs.lunar;markField.value=prefs.mark;holidayField.checked=prefs.holidays;
+const inputs=Object.keys(countryNames).map(code=>{
+ const label=make('label',undefined,'country-option'),input=make('input');input.type='checkbox';
+ input.value=code;input.checked=prefs.countries.includes(code);input.onchange=saveSettings;
+ label.append(input,make('span',countryNames[code]));$('holiday-countries').append(label);
+ return input;
+});
+function saveSettings(){
+ prefs=cleanPrefs({first:weekField.value,lunar:lunarField.checked,mark:markField.value,holidays:holidayField.checked,countries:inputs.filter(x=>x.checked).map(x=>x.value)});
+ putLocal(prefsKey,prefs);selectHolidays();holidayStatus();paint();
+ void loadHolidays();
+}
+for(const field of [weekField,lunarField,markField,holidayField])field.onchange=saveSettings;
+$('holiday-retry').onclick=()=>void loadHolidays(true);
 $('cloud-refresh').onclick=()=>void refresh();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){today=asDay(new Date());void refresh();}else{++seq;notes.clear();present('loading');}});
-window.addEventListener('pageshow',event=>{if(event.persisted){notes.clear();void refresh();}});
-paint();void refresh();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden){withLocalDate();scheduleMidnight();void refresh();}
+ else{++seq;notes.clear();present('loading');}
+});
+window.addEventListener('pageshow',event=>{if(event.persisted){withLocalDate();scheduleMidnight();notes.clear();void refresh();}});
+selectHolidays();holidayStatus();paint();scheduleMidnight();void loadHolidays();void refresh();

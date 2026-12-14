@@ -2,7 +2,7 @@
   <link rel="icon" type="image/svg+xml" href="/image/brand/bowen.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/image/brand/bowen-180.png">
   <link rel="manifest" href="/bowen.webmanifest"><meta charset="utf-8">
-<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=8"><script type="module" src="/account-app.js?v=23"></script><link rel="stylesheet" href="/account-nav.css?v=1">
+<script src="/site-theme.js?v=2"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bowen · 账户中心</title><link rel="stylesheet" href="/account.css?v=10"><script type="module" src="/account-app.js?v=24"></script><link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/profile-avatar.css?v=2">
@@ -33,8 +33,11 @@
  </form>
 </div>
 <form id="nickname-form" class="nickname-edit"><label>昵称<input name="nickname" maxlength="40" required autocomplete="nickname"></label><button type="submit">保存昵称</button><small>昵称可随时更改，账号 ID 不变。</small></form><div class="account-grid"><div><small>潼币余额</small><strong id="coin-balance">—</strong><span> 潼币</span></div><div><small>会员资格</small><strong id="membership-state">—</strong></div></div>
-<a href="/video-subtitles.html">打开字幕工具</a><p class="account-hint"><a href="/site-help.html?page=%2Faccount.html" target="_blank" rel="noopener">问 AI 小助手 ↗</a></p>
-<a class="account-download-trigger" href="/software-downloads.html">软件下载 <span aria-hidden="true">→</span></a>
+<div class="account-home-shortcuts" role="group" aria-label="个人主页快捷入口">
+  <a class="account-help-shortcut" href="/site-help.html?page=%2Faccount.html" target="_blank" rel="noopener">问 AI 小助手</a>
+  <a href="/software-downloads.html">软件下载</a>
+  <button id="staff-open" type="button" hidden>打开管理后台</button>
+</div>
 </div>
 <div class="account-home-activity">
 <section class="account-history-panel" aria-labelledby="account-history-title">
@@ -53,7 +56,6 @@
   <ul id="my-moments-items" class="friend-account-list"></ul><button type="button" id="my-moments-more" hidden>加载更早的动态</button>
 </section>
 </div>
-<button id="staff-open" type="button" hidden>打开管理后台</button>
 </section>
 <section class="card" id="staff-home" hidden aria-labelledby="staff-title">
 <span class="eyebrow">BOWEN / STAFF</span><h1 id="staff-title">管理<span>后台</span></h1>

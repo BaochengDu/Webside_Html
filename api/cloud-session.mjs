@@ -166,8 +166,20 @@ function operation(action,args){
     return [rpc+action,'POST',{p_search:args.p_search}];
   if(action==='bowen_owner_set_role'&&uuid.test(args.p_user||'')&&['user','admin'].includes(args.p_role))
     return [rpc+action,'POST',{p_user:args.p_user,p_role:args.p_role}];
-  if(action==='bowen_owner_set_balance'&&uuid.test(args.p_user||'')&&Number.isSafeInteger(args.p_balance)&&args.p_balance>=0&&args.p_balance<=1e12&&typeof args.p_reason==='string'&&args.p_reason.trim()&&args.p_reason.length<=120)
-    return [rpc+action,'POST',{p_user:args.p_user,p_balance:args.p_balance,p_reason:args.p_reason}];
+  if(action==='bowen_owner_account_details'&&keyset(args,['p_user'])&&uuid.test(args.p_user||''))
+    return [rpc+action,'POST',{p_user:args.p_user}];
+  if(action==='bowen_owner_edit_account'&&keyset(args,['p_user','p_nickname','p_email'])&&uuid.test(args.p_user||'')&&
+    typeof args.p_nickname==='string'&&[...args.p_nickname.trim()].length>=1&&[...args.p_nickname.trim()].length<=40&&
+    (args.p_email===null||(typeof args.p_email==='string'&&args.p_email.length<=254&&
+      (args.p_email===''||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(args.p_email)))))
+    return [rpc+action,'POST',{p_user:args.p_user,p_nickname:args.p_nickname.trim(),p_email:args.p_email}];
+  if(action==='bowen_owner_credit_delta'&&keyset(args,['p_user','p_delta','p_reason','p_request'])&&uuid.test(args.p_user||'')&&
+    v4.test(args.p_request||'')&&Number.isSafeInteger(args.p_delta)&&args.p_delta!==0&&Math.abs(args.p_delta)<=1e12&&
+    typeof args.p_reason==='string'&&args.p_reason.trim()&&args.p_reason.trim().length<=120)
+    return [rpc+action,'POST',{p_user:args.p_user,p_delta:args.p_delta,p_request:args.p_request,p_reason:args.p_reason.trim()}];
+  if(action==='bowen_owner_delete_account'&&keyset(args,['p_user','p_confirm'])&&uuid.test(args.p_user||'')&&
+    typeof args.p_confirm==='string'&&(handle.test(args.p_confirm)||uuid.test(args.p_confirm)))
+    return [rpc+action,'POST',{p_user:args.p_user,p_confirm:args.p_confirm}];
   return null;
 }
 export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
@@ -265,6 +277,27 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
         const identity=await created.json();
         if(!uuid.test(identity?.id||''))return res.status(503).end();
         return res.status(201).json({status:'created',username:a.username});
+      }
+      if(body.action==='owner_reset_password'){
+        const a=body.args, server=settings(env);
+        if(!keyset(body,['action','args'])||!plain(a)||!keyset(a,['p_user','password'])||!uuid.test(a.p_user||'')||
+          typeof a.password!=='string'||[...a.password].length<12||Buffer.byteLength(a.password)>64)
+          return res.status(400).end();
+        if(!await identify(cfg,prior,net))return res.status(401).end();
+        // The authenticated owner RPC authorizes the exact target and never permits resetting the owner.
+        const check=await net(cfg.host+rpc+'bowen_owner_account_details',{method:'POST',
+          headers:{...headers(prior),'Content-Type':'application/json'},body:JSON.stringify({p_user:a.p_user}),
+          cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(check.status===403||check.status===401)return res.status(check.status).end();
+        if(!check.ok||!server)return res.status(503).end();
+        const details=await check.json();
+        if(details?.status==='not_found')return res.status(404).end();
+        if(details?.status!=='ok'||details.password_reset_allowed!==true)return res.status(403).end();
+        const adminHeaders={apikey:server.serviceKey,...(server.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+server.serviceKey}:{}),'Content-Type':'application/json'};
+        const changed=await net(server.host+'/auth/v1/admin/users/'+a.p_user,{method:'PUT',headers:adminHeaders,
+          redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),body:JSON.stringify({password:a.password})});
+        if(!changed.ok)return res.status(changed.status===429?429:503).end();
+        return res.status(200).json({status:'saved'});
       }
       if(body.action==='travel_identity'){
         if(!keyset(body.args??{},[]))return res.status(400).end();

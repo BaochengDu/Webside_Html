@@ -364,12 +364,13 @@ async function loadAccount(current){
   $('coin-balance').textContent=coins(a.balance_cents);
   $('membership-state').textContent=a.permanent_member?'永久会员':a.member?'会员':'普通用户';
   const history=$('coin-history');history.replaceChildren();
-  for(const h of a.history||[])history.append(elem('li',labels[h.kind]+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
+  for(const h of a.history||[])history.append(elem('li',(labels[h.kind]||'潼币变动')+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
   if(!history.children.length)history.append(elem('li','暂无记录。'));
 }
 const staffDialog=$('staff-user-dialog');
 const staffDetails=$('staff-user-settings'), staffSummary=$('staff-user-summary'), staffStatus=$('staff-user-status');
 let staffRequest=0,staffSelection=null,staffSaving=false;
+const staffDeltaRequests=new Map();
 function closeStaffDialog(){
   staffSelection=null;staffDetails.replaceChildren();staffSummary.textContent='';staffStatus.textContent='';
   if(staffDialog.open)staffDialog.close();
@@ -388,10 +389,26 @@ function staffPermissionRow(label,value){
 async function saveStaffSetting(u,action,args,message){
   if(staffSaving||!isStaff()||staffSelection!==u.id)return;
   staffSaving=true;const active=session;staffStatus.textContent='正在保存…';
-  const controls=[...staffDetails.querySelectorAll('input,button'),$('staff-user-close')];
+  const controls=[...staffDetails.querySelectorAll('input,select,button'),$('staff-user-close')].filter(c=>!c.disabled);
   for(const c of controls)c.disabled=true;
   try{
-    await rpc(action,args);
+    const result=await rpc(action,args);
+    if(active!==session)return;
+    if(action!=='bowen_owner_set_role'&&!['saved','adjusted','replayed','deleted'].includes(result?.status)){
+      staffStatus.textContent=({
+        insufficient:'余额不足，未扣潼币。', limit:'超出余额上限，未调整。',
+        linked_records:'此账号关联了资料或共享记录，未删除。', financial_records:'此账号有潼币或交易记录，未删除。',
+        confirmation_required:'输入的账号 ID 不匹配，未删除。', protected:'站长账号不可删除。',
+        unverified:'此账号尚无可调整的潼币账户。', email_protected:'登录邮箱由账号本人管理。',
+        not_found:'此账号已不在列表中，请刷新。', conflict:'这笔请求已使用，请刷新后再操作。',
+        invalid:'请检查输入后重试。'
+      })[result?.status]||'未确认操作成功，请先刷新检查。';
+      return;
+    }
+    if(action==='bowen_owner_credit_delta'){
+      const {p_request,...request}=args;staffDeltaRequests.delete(JSON.stringify(request));
+    }
+    if(result?.status==='replayed')message='该笔潼币已调整，没有重复记账。';
     if(active!==session)return;
     closeStaffDialog();
     try{await staffList();note(message);}
@@ -399,7 +416,7 @@ async function saveStaffSetting(u,action,args,message){
   }catch(e){
     if(e.http===401){showLogin();note('登录已过期，请重新登录。');}
     else if(e.http===403){closeStaffDialog();note('当前账号没有权限改这项设置。');}
-    else staffStatus.textContent='设置未保存，请稍后重试。';
+    else staffStatus.textContent='暂未确认操作结果。请先刷新查看；重试同一笔潼币调整不会重复记账。';
   }finally{staffSaving=false;for(const c of controls)c.disabled=false;}
 }
 function openStaffAccount(u){
@@ -417,18 +434,79 @@ function openStaffAccount(u){
     };
     const row=staffPermissionRow('角色管理','');row.lastElementChild.replaceWith(change);staffDetails.append(row);
   }
-  if(owner&&typeof u.balance_cents==='number'&&Number.isSafeInteger(u.balance_cents)){
-    staffDetails.append(staffPermissionRow('当前余额',coins(u.balance_cents)+' 潼币'));
-    const form=elem('form'),bLabel=elem('label','新额度（潼币）'),rLabel=elem('label','调整原因');
-    const balance=elem('input'),reason=elem('input'),submit=elem('button','保存额度');
-    balance.type='number';balance.min='0';balance.max='10000000000';balance.step='0.01';balance.required=true;balance.value=String(u.balance_cents/100);
-    reason.required=true;reason.maxLength=120;submit.type='submit';bLabel.append(balance);rLabel.append(reason);form.append(bLabel,rLabel,submit);
+  if(owner){
+    const profileBox=elem('section');profileBox.className='staff-edit-section';
+    profileBox.append(elem('h3','账号资料'));
+    const form=elem('form'),name=elem('input'),nameLabel=elem('label','昵称'),save=elem('button','保存资料');
+    name.required=true;name.maxLength=40;name.value=u.nickname;nameLabel.append(name);save.type='submit';save.disabled=true;
+    form.append(nameLabel,save);profileBox.append(form);staffDetails.append(profileBox);
+    const active=session;
+    let contact=null;
+    rpc('bowen_owner_account_details',{p_user:u.id}).then(details=>{
+      if(active!==session||staffSelection!==u.id||!form.isConnected||details?.status!=='ok')return;
+      if(details.managed){
+        const label=elem('label','联系邮箱（可选，不用于登录或找回密码）');
+        contact=elem('input');contact.type='email';contact.maxLength=254;contact.value=details.contact_email||'';label.append(contact);
+        save.before(label);
+      }
+      save.disabled=false;
+      if(details.password_reset_allowed){
+        const box=elem('details'),summary=elem('summary','重设密码'),reset=elem('form');
+        const label=elem('label','新密码（至少 12 字符）'),pw=elem('input'),button=elem('button','重设密码');
+        pw.type='password';pw.minLength=12;pw.maxLength=64;pw.autocomplete='new-password';pw.required=true;
+        button.type='submit';label.append(pw);reset.append(label,button);box.append(summary,reset);profileBox.append(box);
+        reset.onsubmit=e=>{
+          e.preventDefault();
+          if(staffSaving||!reset.reportValidity()||!passwordLengthValid(pw.value)||!confirm('确定重设 '+accountName(u)+' 的密码？'))return;
+          const password=pw.value;pw.value='';
+          void saveStaffSetting(u,'owner_reset_password',{p_user:u.id,password},'密码已重设，请私下交付新密码。');
+        };
+      }
+    }).catch(()=>{if(active===session&&form.isConnected)profileBox.append(elem('p','账号资料暂时无法载入，请重新打开。'));});
+    form.onsubmit=e=>{
+      e.preventDefault();if(save.disabled||!form.reportValidity()||!name.value.trim())return;
+      void saveStaffSetting(u,'bowen_owner_edit_account',{p_user:u.id,p_nickname:name.value.trim(),p_email:contact?.value.trim()??null},'账号资料已更新。');
+    };
+  }
+  if(owner&&Number.isSafeInteger(u.balance_cents)){
+    const section=elem('section');section.className='staff-edit-section';
+    section.append(elem('h3','潼币调整'),staffPermissionRow('当前余额',coins(u.balance_cents)+' 潼币'));
+    const form=elem('form'),aLabel=elem('label','操作'),bLabel=elem('label','调整数量（潼币）'),rLabel=elem('label','调整原因');
+    const direction=elem('select'),amount=elem('input'),reason=elem('input'),submit=elem('button','确认调整');
+    for(const [id,label] of [['add','增加'],['subtract','减少']]){
+      const option=elem('option',label);option.value=id;direction.append(option);
+    }
+    amount.type='text';amount.inputMode='decimal';amount.required=true;amount.maxLength=14;amount.placeholder='例如 5 或 0.50';
+    reason.required=true;reason.maxLength=120;submit.type='submit';
+    aLabel.append(direction);bLabel.append(amount);rLabel.append(reason);form.append(aLabel,bLabel,rLabel,submit);
+    // Keep the exact operation ID even after closing and reopening the dialog on an ambiguous response.
     form.onsubmit=e=>{
       e.preventDefault();if(!form.reportValidity()||!reason.value.trim()||staffSaving)return;
-      if(!confirm('将 '+accountName(u)+' 的潼币改为 '+balance.value+'？'))return;
-      void saveStaffSetting(u,'bowen_owner_set_balance',{p_user:u.id,p_balance:Math.round(Number(balance.value)*100),p_reason:reason.value.trim()},'潼币额度已更新。');
+      const match=/^(\d{1,11})(?:\.(\d{1,2}))?$/.exec(amount.value.trim());
+      const cents=match?Number(match[1])*100+Number((match[2]??'').padEnd(2,'0')):0;
+      if(!cents||cents>1e12){staffStatus.textContent='请输入大于 0、最多两位小数的数量。';return;}
+      const p_delta=direction.value==='add'?cents:-cents,p_reason=reason.value.trim();
+      if(!confirm('确定为 '+accountName(u)+(p_delta>0?' 增加 ':' 减少 ')+coins(cents)+' 潼币？'))return;
+      const data={p_user:u.id,p_delta,p_reason};
+      const key=JSON.stringify(data),p_request=staffDeltaRequests.get(key)||crypto.randomUUID();
+      staffDeltaRequests.set(key,p_request);
+      void saveStaffSetting(u,'bowen_owner_credit_delta',{...data,p_request},'潼币已调整。');
     };
-    staffDetails.append(form);
+    section.append(form);staffDetails.append(section);
+  }
+  if(owner&&u.role!=='owner'){
+    const section=elem('details'),summary=elem('summary','删除账号'),form=elem('form');
+    section.className='staff-edit-section staff-danger';
+    const target=u.username||u.id;
+    const label=elem('label','输入 '+target+' 确认'),field=elem('input'),remove=elem('button','永久删除账号');
+    field.required=true;field.autocomplete='off';remove.type='submit';remove.disabled=true;
+    field.oninput=()=>{remove.disabled=field.value.trim()!==target;};
+    label.append(field);form.append(elem('p','无法撤销。有关联资料或交易记录的账号不会直接删除。'),label,remove);
+    section.append(summary,form);staffDetails.append(section);
+    form.onsubmit=e=>{
+      e.preventDefault();if(staffSaving||field.value.trim()!==target||!confirm('永久删除 '+accountName(u)+'？此操作无法撤销。'))return;
+      void saveStaffSetting(u,'bowen_owner_delete_account',{p_user:u.id,p_confirm:target},'账号已删除。');
+    };
   }
   if(!owner)staffDetails.append(elem('p','当前管理权限仅可查看此账号，不可修改角色、余额或同步设置。'));
   if(!staffDialog.open)staffDialog.showModal();
@@ -478,7 +556,7 @@ async function staffList(){
   const data=await rpc('bowen_staff_accounts',{p_search:search});
   if(ticket!==staffRequest||active!==session||!isStaff())return;
   const list=$('staff-users');list.replaceChildren();
-  $('staff-scope').textContent=profile.role==='owner'?'选中账号右侧的「管理」查看角色和可调整的额度。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
+  $('staff-scope').textContent=profile.role==='owner'?'点账号右侧的「管理」，可编辑资料、调整角色和潼币，或删除账号。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
   $('staff-title').textContent=profile.role==='owner'?'站长后台':'管理后台';
   $('staff-create').hidden=profile.role!=='owner';
   for(const u of Array.isArray(data)?data:[]){

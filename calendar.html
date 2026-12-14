@@ -4,34 +4,63 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <title>日历备忘 · 潼Chat</title>
-<script src="/site-theme.js?v=2"></script><link rel="stylesheet" href="/calendar.css?v=4"><script type="module" src="/calendar.js?v=4"></script>
+<script src="/site-theme.js?v=2"></script><link rel="stylesheet" href="/calendar.css?v=5"><script type="module" src="/calendar.js?v=5"></script>
 </head><body>
 <header class="site-top"><nav class="wrap" aria-label="当前位置">
  <a class="back-link" href="/function.html#life-heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>生活</a><span class="crumb" aria-hidden="true">/</span><span aria-current="page">日历备忘</span>
+ <button class="button settings-toggle" type="button" id="open-settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>日历设置</button>
 </nav></header>
 <main class="wrap">
- <section class="hero" aria-labelledby="page-title">
-  <div class="hero-icon" aria-hidden="true"><img src="/image/brand/calendar-memo-mark.svg" alt="" width="54" height="54"></div>
-  <div><h1 id="page-title">日历备忘</h1><p>值班安排和日常待办，按日期查看。</p></div>
-  <span class="tag">网页只读</span>
+ <section class="panel calendar" aria-labelledby="page-title">
+  <div class="panel-intro">
+   <div class="hero-icon" aria-hidden="true"><img src="/image/brand/calendar-memo-mark.svg" alt="" width="54" height="54"></div>
+   <div><h1 id="page-title">日历备忘</h1><p>选择日期，查看已备份的备忘。</p></div>
+   <span class="tag">网页只读</span>
+  </div>
+  <div class="topline month-line"><h2 id="month-title" aria-live="polite"></h2><div class="navigation"><button class="button icon" type="button" id="month-prev" aria-label="上个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="button today" type="button" id="month-today">今天</button><button class="button icon" type="button" id="month-next" aria-label="下个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
+  <div class="calendar-week" id="calendar-week" aria-hidden="true"></div>
+  <div id="calendar-viewport" class="calendar-viewport"><div id="calendar-days" class="calendar-days" role="group" aria-label="选择日期"></div></div>
+  <div class="calendar-footer"><div class="legend"><span><i class="day-dot" aria-hidden="true"></i> 有备忘</span><span id="holiday-legend" hidden><i class="holiday-dot" aria-hidden="true"></i> 节假日</span><span><i class="today-sample" aria-hidden="true"></i> 今日</span></div><button type="button" class="button secondary" id="open-agenda" aria-haspopup="dialog">查看所选日期</button></div>
  </section>
- <div id="cloud-status" class="cloud" data-state="loading">
-  <div class="cloud-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17.5h10.5a4 4 0 0 0 .8-7.9A6.5 6.5 0 0 0 6 10.8a3.5 3.5 0 0 0 1 6.7Z"/></svg></div>
-  <div class="cloud-copy" role="status"><strong id="cloud-label">正在连接云端</strong><span id="cloud-message">正在确认账号与备份状态。</span></div>
-  <div class="cloud-actions"><a id="cloud-login" class="button primary" href="/account.html?return=calendar" hidden>去登录</a><button id="cloud-refresh" class="button secondary" type="button" aria-label="刷新云端备忘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10a7 7 0 1 0 0 4m0-9v5h-5"/></svg><span>刷新</span></button></div>
- </div>
- <div class="grid">
-  <section class="panel calendar" aria-labelledby="month-title">
-   <div class="topline"><div><span class="overline">月份视图</span><h2 id="month-title"></h2></div><div class="navigation"><button class="button icon" type="button" id="month-prev" aria-label="上个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="button today" type="button" id="month-today">今天</button><button class="button icon" type="button" id="month-next" aria-label="下个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
-   <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-   <div id="calendar-viewport" class="calendar-viewport"><div id="calendar-days" class="calendar-days" role="group" aria-label="选择日期"></div></div>
-   <div class="legend"><span><i class="day-dot" aria-hidden="true"></i> 有备忘</span><span><i class="today-sample" aria-hidden="true"></i> 今日</span></div>
-  </section>
-  <section class="panel agenda" aria-labelledby="agenda-title">
-   <div class="topline"><div><span class="overline">当日备忘</span><h2 id="agenda-title"></h2></div><span class="count" id="agenda-count" hidden></span></div>
-   <div id="agenda-items" class="agenda-items" aria-live="polite"></div>
-  </section>
- </div>
- <aside class="privacy" aria-label="关于云备份"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 1 1 6 0v3m-3 5v2"/></svg><div><strong>仅展示已备份到云端的内容</strong><p>本机备忘免费，网页不会读取设备上的记录。添加备忘、设提醒及管理云备份（1 潼币／月），请在潼Chat客户端操作。</p></div></aside>
+ <section class="panel reminder-panel" aria-labelledby="reminder-title">
+  <div class="reminder-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-9 12a3 3 0 0 0 6 0"/></svg></div>
+  <div><h2 id="reminder-title">开启准时提醒</h2><p>网页只查看备忘。想在约定时间收到提醒，请在潼Chat客户端开启。</p></div>
+  <a class="button secondary" href="/software-downloads.html">获取客户端</a>
+ </section>
  <noscript><p>请启用 JavaScript 后查看日历。</p></noscript>
-</main></body></html>
+</main>
+<dialog class="calendar-dialog" id="calendar-settings" aria-labelledby="settings-title">
+ <div class="dialog-head"><div><h2 id="settings-title">日历设置</h2><p>这些显示设置仅保存在此浏览器。</p></div><button id="close-settings" type="button" class="button icon" aria-label="关闭日历设置" autofocus>×</button></div>
+ <div class="dialog-sections">
+  <section class="settings-section" aria-labelledby="display-title">
+   <h3 id="display-title">日历显示</h3>
+   <label class="setting-row" for="calendar-first-weekday"><span>每周第一天</span><select id="calendar-first-weekday"><option value="monday">周一</option><option value="sunday">周日</option></select></label>
+   <label class="setting-row" for="calendar-lunar"><span>显示农历</span><input type="checkbox" id="calendar-lunar" class="switch"></label>
+   <label class="setting-row" for="calendar-mark"><span>月历标记</span><select id="calendar-mark"><option value="dot">圆点</option><option value="title">简短备忘标题</option></select></label>
+  </section>
+  <section class="settings-section" aria-labelledby="holidays-title">
+   <div class="setting-row"><h3 id="holidays-title"><label for="calendar-holidays">显示节假日和纪念日</label></h3><input type="checkbox" id="calendar-holidays" class="switch" aria-controls="holiday-settings"></div>
+   <p class="setting-help">只显示未来一年，每月 1 日起首次打开时更新。不会写入或更改云端备忘。</p>
+   <div id="holiday-settings" hidden><fieldset class="country-options"><legend>选择国家</legend><div id="holiday-countries" class="country-grid"></div></fieldset><div class="holiday-status"><span id="holiday-status" role="status"></span><button id="holiday-retry" type="button" class="button secondary" hidden>重试</button></div></div>
+  </section>
+  <section class="settings-section" aria-labelledby="cloud-section-title">
+   <h3 id="cloud-section-title">云端备份</h3>
+   <div id="cloud-status" class="cloud" data-state="loading">
+    <div class="cloud-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17.5h10.5a4 4 0 0 0 .8-7.9A6.5 6.5 0 0 0 6 10.8a3.5 3.5 0 0 0 1 6.7Z"/></svg></div>
+    <div class="cloud-copy" role="status"><strong id="cloud-label">正在连接云端</strong><span id="cloud-message">正在确认账号与备份状态。</span></div>
+    <div class="cloud-actions"><a id="cloud-login" class="button primary" href="/account.html?return=calendar" hidden>去登录</a><button id="cloud-refresh" class="button secondary" type="button" aria-label="刷新云端备忘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10a7 7 0 1 0 0 4m0-9v5h-5"/></svg><span>刷新</span></button></div>
+   </div>
+   <p class="setting-help">网页只读。开通或续费云备份（1 潼币／月），请在客户端操作。</p>
+  </section>
+  <section class="settings-section" aria-labelledby="client-title"><h3 id="client-title">客户端设置</h3><p class="setting-help">快捷模板请在客户端管理。小组件显示请在安卓客户端设置。</p></section>
+ </div>
+</dialog>
+<dialog class="calendar-dialog" id="calendar-agenda" aria-labelledby="agenda-title">
+ <div class="dialog-head"><div><span class="overline">当日备忘</span><h2 id="agenda-title"></h2><p id="agenda-lunar" hidden></p></div><button id="close-agenda" type="button" class="button icon" aria-label="关闭当日备忘" autofocus>×</button></div>
+ <div class="dialog-sections">
+  <div id="agenda-items" class="agenda-items" aria-live="polite"></div>
+  <section id="agenda-holidays-section" class="holiday-agenda" aria-labelledby="agenda-holidays-title" hidden><h3 id="agenda-holidays-title">节假日和纪念日</h3><div id="agenda-holidays" class="agenda-items"></div></section>
+  <button type="button" class="button secondary" id="agenda-cloud" hidden>查看云端备份设置</button>
+ </div>
+</dialog>
+</body></html>

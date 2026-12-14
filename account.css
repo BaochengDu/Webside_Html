@@ -72,8 +72,7 @@ html[data-account-logout=native] .account-logout{display:none!important}
   html:not([data-account-shell="toolkit"]) #account-home:not([hidden]){
     display:grid;
     grid-template-columns:minmax(0,4fr) minmax(0,6fr);
-    grid-template-areas:"profile activity" "staff activity";
-    grid-template-rows:max-content 1fr;
+    grid-template-areas:"profile activity";
     align-items:start;align-content:start;column-gap:clamp(24px,3vw,44px);row-gap:16px;
   }
   html:not([data-account-shell="toolkit"]) #account-home .account-home-profile{
@@ -88,8 +87,24 @@ html[data-account-logout=native] .account-logout{display:none!important}
   }
   html:not([data-account-shell="toolkit"]) #account-home .account-actions{margin:0}
   html:not([data-account-shell="toolkit"]) #account-home #coin-history{padding-inline-start:0}
-  html:not([data-account-shell="toolkit"]) #account-home #staff-open{grid-area:staff;justify-self:start}
 }
 
-.account-download-trigger{display:block;width:fit-content;margin:.75rem 0 .9rem;padding:.55rem .75rem;border:1px solid var(--b-edge,#a78bd0);border-radius:10px;background:var(--b-input,#fffaff);color:var(--purple);font-weight:750;text-decoration:none}
-.account-download-trigger:hover{text-decoration:underline}
+.account-home-shortcuts{display:flex;align-items:stretch;gap:clamp(4px,1.2vw,8px);margin:.9rem 0}
+#account-home .account-home-shortcuts > :is(a,button){
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  margin:0;padding:6px clamp(5px,1.1vw,10px);border:1px solid var(--b-edge,#a78bd0);
+  border-radius:10px;background:var(--b-input,#fffaff);color:var(--b-violet,var(--purple));
+  font:inherit;font-size:clamp(.8125rem,2vw,.9375rem);font-weight:750;
+  text-decoration:none;white-space:nowrap
+}
+#account-home .account-home-shortcuts > .account-help-shortcut{background:var(--b-violet,var(--purple));color:var(--b-input,#fffaff)}
+#account-home .account-home-shortcuts > :is(a,button):not(:disabled):hover{text-decoration:underline}
+
+.staff-edit-section{margin-top:.8rem;padding:.85rem;border:1px solid var(--b-border,#d9c9ec);border-radius:12px}
+.staff-edit-section h3{margin:0 0 .6rem;font-size:1rem}
+.staff-edit-section form{display:grid;gap:.6rem}
+.staff-edit-section details,.staff-danger summary{margin-top:.55rem}
+.staff-edit-section summary{cursor:pointer;font-weight:650}
+.staff-edit-section input,.staff-edit-section select{min-width:0;width:100%;box-sizing:border-box}
+.staff-danger button[type=submit]{border-color:#a83b66;color:#a83b66}
+html[data-theme=dark] .staff-danger button[type=submit]{color:#ffa6bc}
