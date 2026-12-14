@@ -77,7 +77,7 @@ function refresh(){
   $('assistant-cue-editor').inert=busy;
  }
  $('quote').hidden=mode()!=='baidu';
- $('quote-price').textContent=assistantMode?'确认前按实际音频大小获取报价。':enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))):'选择视频后显示潼币估算。';
+ $('quote-price').textContent=assistantMode?'确认前按实际音频大小获取价格。':enabled()?('预计 '+quoteAudio(Math.round(state.duration*ASR_RATE))):'选择视频后显示潼币估算。';
  $('cloud-state').textContent=state.cloud?'': '云端试用暂不可用，请先用免费模型。';
 }
 function renderOverlay(){
@@ -269,7 +269,7 @@ async function transcribe(localOnly=false){
   controller.signal.throwIfAborted();$('progress').removeAttribute('value');
   let quotes;
   if(m==='baidu'&&assistantMode){
-   say('正在获取云端报价，尚未上传音频…');
+   say('正在获取云端价格，尚未上传音频…');
    const dims=Array.from({length:Math.ceil(pcm.length/CLOUD_CHUNK)},(_,i)=>({counts:[2*Math.min(CLOUD_CHUNK,pcm.length-i*CLOUD_CHUNK)]}));
    quotes=await getSubtitleQuotes('audio',dims,controller.signal);
   }
@@ -311,7 +311,7 @@ async function translateQuoted(target){
  if(!eligible.length)return;
  const batches=translationBatches(eligible),controller=new AbortController();state.job=controller;refresh();
  try{
-  say('正在获取文字翻译报价，尚未上传字幕…',true);
+  say('正在获取文字翻译价格，尚未上传字幕…',true);
   const quotes=await getSubtitleQuotes('translation',batches.map(batch=>({target,counts:[batch.map(c=>c.text.length)]})),controller.signal,assistantMode?undefined:'workbench');
   if(!await askTranslation(eligible,target,quotes)){say('已取消，未上传字幕。',true);return;}
   let done=0;

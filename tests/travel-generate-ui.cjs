@@ -59,7 +59,7 @@ const api=(p,r)=>{
     await page.getByLabel('结束日期').fill('2026-12-24');
     await page.getByLabel('特殊说明（可选）').fill('一定去南头古城、每天少走路');
     await page.getByLabel('默认地图').selectOption('amap');
-    await page.getByRole('button',{name:'查看最终报价'}).click();
+    await page.getByRole('button',{name:'查看价格'}).click();
     await page.getByText('最终价格：0.2 潼币').waitFor();
     assert.equal(generated,0);
     assert.equal(saved,0);

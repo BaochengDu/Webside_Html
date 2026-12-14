@@ -8,14 +8,17 @@ export async function pdfWordWallet({action,args,session,res,env,net}){
   if(env.BOWEN_PDF_WORD_RELEASE!=='1'||!cfg)
     return res.status(200).json({status:'disabled'});
   if(action==='pdf_word_status')return res.status(200).json({status:'ready'});
+  const isWeb=action==='pdf_word_web_charge';
   const a=args;
-  if(!a||Object.keys(a).length!==shapes.length||!shapes.every(k=>Object.hasOwn(a,k))
+  if(!a||Object.keys(a).length!==shapes.length+Number(isWeb)||!shapes.every(k=>Object.hasOwn(a,k))
     ||typeof a.job!=='string'||!v4.test(a.job)||!integer(a.pages,1,100)
     ||typeof a.many_images!=='boolean'||typeof a.structured!=='boolean'
     ||!integer(a.expected_cents,20,240)||a.expected_cents%20)
     return res.status(400).json({status:'invalid'});
   const actor=await identify(cfg,session,net);
   if(!actor)return res.status(401).json({status:'login'});
+  if(isWeb&&a.actor!==actor)return res.status(409).json({status:'account_changed'});
+  if(action==='pdf_word_quote')return res.status(200).json({status:'quoted',actor,cost_cents:20*(Math.ceil(a.pages/10)+Number(a.structured)+Number(a.many_images))});
   const r=await net(cfg.host+'/rest/v1/rpc/bowen_pdf_word_charge',{method:'POST',headers:{
     apikey:cfg.serviceKey,...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{}),
     'Content-Type':'application/json'

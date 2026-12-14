@@ -268,7 +268,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
    if(!tariff)return unavailable();
    const boundRate=hash(qKey,JSON.stringify(priceFields(tool,tariff)));
    let dims;
-   try{dims=shape(tool,req);}catch{return fail(400,'报价只需发送音频大小或字幕字数。');}
+   try{dims=shape(tool,req);}catch{return fail(400,'查看价格只需发送音频大小或字幕字数。');}
    const max=ceiling(tool,dims,tariff).toString();
    const expires=Math.min(entered+MAX_QUOTE_MS,tariff.end-SAFE_EXECUTION_MS);
    if(!us(max)||BigInt(max)>3_600_000_000_000_000n||expires<=now())return unavailable();
@@ -280,7 +280,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
    quote=open(req.headers['x-bowen-quote'],qKey);
    if(quote.v!==1||(quote.basis??'metered_at_verified_tariff')!==basis||quote.actor!==actor||quote.requestId!==requestId||quote.tool!==tool||
       !us(quote.max)||!VERSION.test(quote.rate)||!Number.isSafeInteger(quote.expires))throw Error();
-  }catch{return fail(400,'请先获取同一任务的报价，再确认运行。');}
+  }catch{return fail(400,'请先获取本次任务的价格，再确认运行。');}
   const rpc=async(fn,p)=>{
    const reply=await net(cfg.host+'/rest/v1/rpc/'+fn,{
     method:'POST',headers:{apikey:cfg.serviceKey,...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{}),'Content-Type':'application/json'},
@@ -318,7 +318,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   try{
    payload=await normalize(tool,req);
    if(!same(quote.dims,payloadShape(tool,payload)))throw Error();
-  }catch{return fail(400,'提交的字幕或音频与本次报价不匹配。');}
+  }catch{return fail(400,'提交的字幕或音频与查看价格时提交的信息不一致。');}
   const fingerprint=hash(fKey,Buffer.concat([Buffer.from(aad+':'),payload.bytes]));
   // Honor prior signed consent until expiry, without requiring old clients to
   // reopen the quote. Paid replays always reflect their original ledger amount.
@@ -334,7 +334,7 @@ export function createPreciseSubtitle(tool,{env=process.env,net=fetch,now=()=>Da
   if(job?.status==='insufficient')return fail(402,'潼币余额不足以覆盖本次确认的上限。');
   if(job?.status==='daily_limit')return fail(429,'今日云端使用额度已用完。');
   if(job?.status==='unverified')return fail(403,'请先完成邮箱验证。');
-  if(job?.status==='expired')return fail(409,'报价已失效，请重新报价。');
+  if(job?.status==='expired')return fail(409,'价格已失效，请重新查看。');
   if(job?.status==='in_progress')return fail(409,'任务还在处理中，请保留任务编号稍后重试。');
   if(job?.status==='released')return fail(409,'原任务已关闭且未扣除，请重新开始。');
   if(job?.status==='conflict'||job?.status==='legacy_duplicate')return fail(409,'任务编号已用于另一项操作。');

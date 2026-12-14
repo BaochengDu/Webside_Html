@@ -5,8 +5,8 @@ function action(kind,mode,intent={}){
  const titles={subtitles:'视频字幕',minutes:'会议纪要'};
  return {name:titles[kind],workbench:{kind,mode,...(kind==='minutes'?{requirements:intent.requirements||''}:{
     target:intent.target,output:intent.output,bilingual:intent.bilingual})},
-  text:kind==='minutes'?'在工具卡片中选录音或粘贴逐字稿。任何云端上传、转写或整理，均先显示报价并等你确认。':
-   '在工具卡片中选视频或现有字幕。只有确认云端报价后，才会发送音频或待翻译文字。'};
+  text:kind==='minutes'?'在工具卡片中选录音或粘贴逐字稿。任何云端上传、转写或整理，均先显示价格并等你确认。':
+   '在工具卡片中选视频或现有字幕。只有确认云端价格后，才会发送音频或待翻译文字。'};
 }
 export async function workbenchPlan(intent,text){
  if(!intent||!Object.hasOwn(modes,intent.kind))return null;

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/meeting-minutes.css?v=2">
 <link rel="stylesheet" href="/assistant-media-embed.css?v=2">
-<script type="module" src="/meeting-minutes.js?v=3"></script>
+<script type="module" src="/meeting-minutes.js?v=4"></script>
 </head>
 <body data-bowen-page="meeting-minutes">
 <header><div class="wrap bar">
@@ -27,11 +27,11 @@
  <section class="card" aria-labelledby="audio-title">
   <h2 id="audio-title"><span>01</span> 选择录音</h2>
   <p>普通话为主。支持浏览器可播放的 MP3、M4A、WAV、AAC 等音频。单份最多 10 分钟、35 MB；长录音请分段。</p>
-  <label class="picker"><strong>选择音频文件</strong><span>先在本机读入音频，再获取报价</span>
+  <label class="picker"><strong>选择音频文件</strong><span>先在本机读入音频，再获取价格</span>
   <input type="file" id="choose" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.webm"></label>
   <p id="file-info" class="muted">尚未选择录音</p>
   <p class="privacy">只上传你有权处理的录音。确认转写后，音频将提交百度云识别；确认整理后，只将逐字稿和你填写的编写要求发送给 DeepSeek。本站不保存原始音频，不创建公开链接。请不要上传涉密录音。</p>
-  <div class="controls"><button id="quote-audio" disabled>获取转写报价</button><button id="continue-audio" hidden>继续未完成的段落</button></div>
+  <div class="controls"><button id="quote-audio" disabled>查看转写价格</button><button id="continue-audio" hidden>继续未完成的段落</button></div>
   <p id="audio-status" class="info" role="status"></p>
  </section>
  <section class="card" id="text-step" aria-labelledby="text-title">
@@ -43,10 +43,10 @@
    <div class="ai-brief-heading"><span class="ai-mark" aria-hidden="true">✦</span><label for="minutes-requirements"><strong>给 AI 的编写要求</strong><span class="optional">选填</span></label></div>
    <p id="requirements-hint">可以补充更正、说明给谁看，或指定重点和篇幅。不填就按标准格式整理。</p>
    <textarea id="minutes-requirements" rows="3" maxlength="600" aria-describedby="requirements-hint requirements-count" placeholder="例如：把「王力」更正为「王莉」；发给项目组；重点写决议和待办，控制在 300 字内。"></textarea>
-   <div class="ai-brief-footer"><span>和逐字稿一起报价，不单独扣费</span><span id="requirements-count">0 / 600</span></div>
+   <div class="ai-brief-footer"><span>已计入整理费用，不单独扣费</span><span id="requirements-count">0 / 600</span></div>
   </div>
-  <label id="assistant-reviewed" hidden><input id="transcript-reviewed" type="checkbox"> 已核对逐字稿，可以按报价整理</label>
-  <div class="controls"><button id="quote-minutes" disabled>获取纪要报价</button><button id="recover-minutes" hidden>查询或重试原任务</button><button class="secondary" id="download-text" disabled>下载逐字稿</button></div>
+  <label id="assistant-reviewed" hidden><input id="transcript-reviewed" type="checkbox"> 已核对逐字稿，可以按显示的价格整理</label>
+  <div class="controls"><button id="quote-minutes" disabled>查看纪要价格</button><button id="recover-minutes" hidden>查询或重试原任务</button><button class="secondary" id="download-text" disabled>下载逐字稿</button></div>
   <p id="minutes-status" class="info" role="status"></p>
  </section>
  <section class="card" id="result-step" aria-labelledby="result-title" hidden>

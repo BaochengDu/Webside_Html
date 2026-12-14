@@ -8,5 +8,5 @@ export default function route(req,res){
  // Reject unquoted jobs instead of silently charging at a changed price.
  res.setHeader('Cache-Control','private, no-store');
  if(req.method==='GET')return res.status(200).json({available:false,requires_quote:true});
- return res.status(409).json({error:'翻译价格已更新，请刷新工具页，确认新报价后再翻译。'});
+ return res.status(409).json({error:'翻译价格已更新，请刷新工具页，确认新价格后再翻译。'});
 }

@@ -255,7 +255,7 @@ $('quote-minutes').onclick=()=>wrapped('minutes-status',async()=>{
  const job={kind:'minutes',counts:requirements?[text.length,requirements.length]:[text.length],id:crypto.randomUUID(),
   data:requirements?{transcript:text,requirements}:{transcript:text}};
  job.quote=await price(job);
- const note=requirements?'报价已包含逐字稿和编写要求。确认后会把两者发给 DeepSeek，不发送录音；成功生成才扣币。':
+ const note=requirements?'本次价格已包含逐字稿和编写要求。确认后会把两者发给 DeepSeek，不发送录音；成功生成才扣币。':
   '只把当前逐字稿发给 DeepSeek，不发送录音；未填编写要求，将按默认格式整理。成功生成才扣币。';
  if(!await confirm(job.quote.max_quanta,job.quote.units_per_coin,'确认生成会议纪要',note)){
   say('minutes-status','已取消，未上传逐字稿或编写要求，未扣潼币。');return;

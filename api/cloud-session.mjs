@@ -253,7 +253,7 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
         if(!keyset(body,['action','args']))return res.status(400).json({status:'invalid'});
         return await travelGeneration({action:body.action,args:body.args,session:prior,res,env,net,now});
       }
-      if(body.action==='pdf_word_charge'||body.action==='pdf_word_status'){
+      if(body.action==='pdf_word_charge'||body.action==='pdf_word_status'||body.action==='pdf_word_quote'||body.action==='pdf_word_web_charge'){
         if(!keyset(body,['action','args'])||(body.action==='pdf_word_status'&&!keyset(body.args??{},[])))
           return res.status(400).end();
         return await pdfWordWallet({action:body.action,args:body.args,session:prior,res,env,net});

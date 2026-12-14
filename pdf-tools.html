@@ -31,7 +31,7 @@ main{padding-bottom:max(30px,env(safe-area-inset-bottom))}
 .hero p{margin:0;color:#48365e;font-size:.94rem}
 .sticker{width:102px;justify-self:center;transform:rotate(9deg);filter:drop-shadow(4px 4px #48327d);overflow:visible}
 .workspace{border:1.5px solid var(--ink);background:#fffefd;border-radius:20px;box-shadow:4px 4px var(--ink);padding:clamp(13px,3vw,24px)}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 0 14px;border-bottom:1px solid var(--line)}
 .mode{min-height:48px;display:grid;align-items:center;justify-items:center;grid-template-columns:auto auto;justify-content:center;gap:7px;border:1px solid #c9b9e3;background:#f8f5ff;border-radius:10px;padding:5px 7px;font-size:.89rem;font-weight:800}
 .mode span{color:var(--purple);font:700 .72rem var(--mono)}
 .mode[aria-pressed="true"]{background:var(--yellow);border-color:var(--ink);box-shadow:2px 2px var(--ink)}
@@ -70,9 +70,12 @@ input[type=text],select{width:100%;background:white;border:1px solid #bdaada;bor
 .result .bottom{margin-top:7px}
 .footer{font-size:.78rem;color:var(--muted);margin:14px 0 0}
 @media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) 57px;gap:7px;margin-top:14px;margin-bottom:15px}.sticker{width:56px}.hero p{font-size:.83rem}.mode{gap:3px;font-size:.82rem}.mode span{display:none}.options{grid-template-columns:1fr}.icon-btn{min-width:40px}.file{gap:6px}}
+#word-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;padding:14px;background:var(--soft,#f7f3ff);border:1px solid var(--line);border-radius:10px}
+@media(max-width:600px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="vendor/pdf-lib-1.17.1.min.js" defer></script>
 <script src="pdf-tools.js?v=assist2" defer></script>
+<script type="module" src="/pdf-word-web.mjs"></script>
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
 <script type="module" src="/site-help-widget.js?v=8"></script>
 <link rel="stylesheet" href="/account-nav.css?v=1">
@@ -98,7 +101,9 @@ input[type=text],select{width:100%;background:white;border:1px solid #bdaada;bor
     <button type="button" class="mode" data-mode="merge" aria-pressed="true"><span aria-hidden="true">01</span>合并 PDF</button>
     <button type="button" class="mode" data-mode="extract" aria-pressed="false"><span aria-hidden="true">02</span>提取页面</button>
     <button type="button" class="mode" data-mode="images" aria-pressed="false"><span aria-hidden="true">03</span>图片转 PDF</button>
+    <button type="button" class="mode" id="word-mode" aria-pressed="false"><span aria-hidden="true">04</span>PDF 转 Word</button>
   </div>
+  <div id="pdf-other">
   <h2 id="toolTitle">把多份 PDF 合成一份</h2>
   <p id="toolHint" class="small">按列表顺序合并。手机点上下箭头，电脑也可以拖动排序。</p>
   <div class="drop" id="drop">
@@ -131,6 +136,31 @@ input[type=text],select{width:100%;background:white;border:1px solid #bdaada;bor
       <p id="local-preview-status" role="status" aria-live="polite"></p>
     </section>
 <div class="bottom"><a class="btn accent" id="download">下载 PDF</a><button type="button" class="btn" id="share" hidden>分享或存到文件</button></div>
+  </div>
+  </div>
+  <div id="pdf-word" hidden>
+    <h2>把文字 PDF 转成可编辑的 Word</h2>
+    <p class="small">支持有文字层的 PDF。有文字的页面可编辑，混合文档中的纯图片页按原页保留为图片；整份扫描件不支持 OCR。表格与字体排版可能与原稿不同。文件和预览均留在当前浏览器。</p>
+    <div class="drop">
+      <input type="file" id="word-file" hidden accept=".pdf,application/pdf">
+      <button type="button" class="btn" id="word-pick">选择 PDF 文件</button>
+      <p class="small">一次一份，最多 100 页、30 MB。</p>
+    </div>
+    <div class="result" id="word-result" hidden>
+      <p><strong id="word-name"></strong></p>
+      <p id="word-pages" class="small"></p>
+      <div id="word-preview" aria-label="可编辑文字预览"></div>
+      <div class="bottom">
+        <button id="word-back" type="button" class="btn">上一页</button>
+        <button id="word-next" type="button" class="btn">下一页</button>
+      </div>
+      <div class="bottom">
+        <button id="word-quote" type="button" class="btn">查看最终价格</button>
+        <button id="word-buy" type="button" class="btn primary" hidden>确认支付并下载</button>
+      </div>
+    </div>
+    <p id="word-status" class="notice" role="status" aria-live="polite"></p>
+    <a href="/account.html" target="_blank" rel="noopener" class="btn" id="word-login" hidden>登录潼Chat</a>
   </div>
   <noscript><p class="notice">请启用 JavaScript 后再使用本地 PDF 处理。</p></noscript>
 </section>

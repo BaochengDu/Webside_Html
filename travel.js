@@ -377,9 +377,9 @@ function createTrip(draft){
 const aiMapOptions=[['','不添加地图链接'],['amap','高德地图'],['baidu','百度地图'],['tencent','腾讯地图'],['apple','Apple 地图']];
 const aiGenerationErrors={
  disabled:'一键生成行程暂未开放。',login:'请先登录后再试。',invalid:'行程信息不完整，请检查后再试。',
- expired:'报价已过期，请重新查看最终价格。',insufficient:'潼币余额不足，没有扣费。',
- pending:'上次请求仍在处理。请稍后用同一个报价核对，不要重新报价。',limited:'请求太频繁，请稍后再试。',
- failed:'这次没有生成成功，没有扣费。',conflict:'暂时无法继续，请重新核对报价。'
+ expired:'价格已失效，请重新查看。',insufficient:'潼币余额不足，没有扣费。',
+ pending:'上次请求仍在处理。请稍后核对本次结果，不用重新下单。',limited:'请求太频繁，请稍后再试。',
+ failed:'这次没有生成成功，没有扣费。',conflict:'暂时无法继续，请重新核对价格。'
 };
 let pendingAI=null;
 const pendingAIKey=owner=>'bowen:travel:pending-generation:v1:'+owner;
@@ -404,7 +404,7 @@ async function planCall(action,args,{long=false}={}){
   response=await fetch('/api/cloud-session',{method:'PUT',credentials:'same-origin',cache:'no-store',
    signal:AbortSignal.timeout(long?55000:10000),headers:{'Content-Type':'application/json'},
    body:JSON.stringify({action,args})});
- }catch{throw Error(long?'暂未核对到生成结果。请用同一个报价重试，避免重新支付。':'暂时无法取得报价，请重试。');}
+ }catch{throw Error(long?'暂未核对到生成结果。请重试本次请求，避免重新支付。':'暂时无法取得价格，请重试。');}
  if(response.status===401)throw new RequestError('login');
  let data;
  try{data=await response.json();}catch{throw Error('暂时无法核对结果，请重试。');}
@@ -522,17 +522,17 @@ function openAIGenerator(){
  end.min=start.value;
  start.onchange=()=>{end.min=start.value;if(end.value<start.value)end.value=start.value;};
  modal('一键生成行程',[
-   el('p','先看最终报价，确认后生成可编辑草稿。请勿输入证件号或私人联系方式。','draft-copy'),
+   el('p','先看最终价格，确认后生成可编辑草稿。请勿输入证件号或私人联系方式。','draft-copy'),
    field('目的地（最多 4 个）',destinations),holder('draft-dates',field('出发日期',start),field('结束日期',end)),
    field('特殊说明（可选）',extras),field('默认地图',map)
- ],'查看最终报价',async()=>{
+ ],'查看价格',async()=>{
    const owner=actor,serial=dialogEpoch;
    const places=destinations.value.split(/[、，,；;\n]/).map(t=>t.trim()).filter(Boolean);
    valid(places.length>=1&&places.length<=4&&places.every(x=>[...x].length<=32)&&new Set(places).size===places.length,'请输入 1 至 4 个不同的目的地，每个最多 32 个字。');
    valid(aiDay(start.value)&&aiDay(end.value)&&end.value>=start.value&&Date.parse(end.value)-Date.parse(start.value)<14*86400000,'请选择 1 至 14 天。');
    const q=await planCall('travel_generate_quote',{destinations:places,start:start.value,end:end.value,preferences:extras.value.trim(),map_provider:map.value});
    if(serial!==dialogEpoch||owner!==actor||!dialog.open)return;
-   valid(q.status==='quoted'&&typeof q.token==='string'&&q.token.length<=6000&&Number.isInteger(q.price_cents)&&q.price_cents>=10&&q.price_cents<=130&&q.price_cents%10===0,'无法核对最终报价，请重试。');
+   valid(q.status==='quoted'&&typeof q.token==='string'&&q.token.length<=6000&&Number.isInteger(q.price_cents)&&q.price_cents>=10&&q.price_cents<=130&&q.price_cents%10===0,'无法核对最终价格，请重试。');
    confirmAI({owner,quote:q});
  });
 }
@@ -555,7 +555,7 @@ function confirmAI(state){
    if(submit)submit.textContent='核对生成结果';
    try{
     const data=await planCall('travel_generate',{token:q.token,confirm:true},{long:true});
-    valid(data.status==='generated'&&data.price_cents===q.price_cents&&aiCheckDraft(data.draft),'暂时无法展示这次草稿，请用同一个报价重试。');
+    valid(data.status==='generated'&&data.price_cents===q.price_cents&&aiCheckDraft(data.draft),'暂时无法展示这次草稿，请重试本次请求。');
     state.result=data.draft;
     if(serial!==dialogEpoch||state.owner!==actor||!dialog.open)return;
     editAIDraft(state);

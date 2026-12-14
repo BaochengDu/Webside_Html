@@ -119,7 +119,7 @@ export default function route(req,res){
  if(process.env.BOWEN_PRECISE_CUTOVER==='1'){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method==='GET')return res.status(200).json({available:false,requires_quote:true});
-  return res.status(409).json({error:'此云端功能需要先确认精确报价，请用支持报价的新版本。'});
+  return res.status(409).json({error:'此云端功能需要先确认价格，请更新到最新版。'});
  }
  return legacy(req,res);
 }

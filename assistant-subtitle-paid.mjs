@@ -13,7 +13,7 @@ async function message(kind,op,id,body,token,signal,style){
   credentials:'same-origin',cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,timeout]):timeout});
  const data=await result.json().catch(()=>null);
  if(!result.ok||!data){
-  const error=Error(data?.error||(result.status===401?'请先登录后获取报价。':'暂时无法确认云端任务状态。'));
+  const error=Error(data?.error||(result.status===401?'请先登录后获取价格。':'暂时无法确认云端任务状态。'));
   error.status=result.status;throw error;
  }
  return data;
@@ -25,11 +25,11 @@ export async function getSubtitleQuotes(kind,counts,signal,style){
   const id=crypto.randomUUID(),q=await message(kind,'quote',id,dims,'',signal,style);
   if(typeof q.quote_token!=='string'||!/^\d+$/.test(String(q.max_quanta))||!/^\d+$/.test(String(q.units_per_coin))||
     BigInt(q.units_per_coin)<1n||!Number.isFinite(Date.parse(q.expires_at))||Date.parse(q.expires_at)<=Date.now())
-   throw Error('无法确认云端报价，未上传。');
-  if(units!==null&&units!==BigInt(q.units_per_coin))throw Error('报价单位发生变化，未上传。');
+   throw Error('无法确认云端价格，未上传。');
+  if(units!==null&&units!==BigInt(q.units_per_coin))throw Error('计费单位发生变化，未上传。');
   units=BigInt(q.units_per_coin);maximum+=BigInt(q.max_quanta);quotes.push({id,token:q.quote_token,expires:Date.parse(q.expires_at)});
  }
- if(!quotes.length)throw Error('没有可以获取报价的内容。');
+ if(!quotes.length)throw Error('没有可以获取价格的内容。');
  const display=quanta=>{
   const round=(quanta*10000n+units-1n)/units;
   const fraction=(round%10000n).toString().padStart(4,'0').replace(/0+$/,'');
@@ -42,7 +42,7 @@ export async function getSubtitleQuotes(kind,counts,signal,style){
   if(!Number.isInteger(index)||!quotes[index]||sent.has(index))throw Error('无法重复提交这段任务。');
   signal?.throwIfAborted();
   const {id,token,expires}=quotes[index];
-  if(expires<=Date.now())throw Error('有报价已到期；后续内容没有发送。');
+  if(expires<=Date.now())throw Error('有一项价格已失效；后续内容没有发送。');
   sent.add(index);
   try{return await message(kind,'run',id,payload,token,signal,style);}
   catch(error){

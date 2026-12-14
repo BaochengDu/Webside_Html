@@ -96,5 +96,5 @@ test('cached standalone pages cannot charge without a fresh signed quote',async(
  const {default:route}=await import('../api/subtitle-translate.mjs');
  const res={setHeader(){},status(code){this.code=code;return this},json(value){this.value=value;return this}};
  await route({method:'POST',query:{},body:{target:'en',texts:['好']}},res);
- assert.equal(res.code,409);assert.match(res.value.error,/确认新报价/);
+ assert.equal(res.code,409);assert.match(res.value.error,/确认新价格/);
 });

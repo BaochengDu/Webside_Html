@@ -3,7 +3,7 @@
   "panels": {
     "subtitles.mode": {
       "title": "字幕怎么转写？",
-      "message": "本机转写不上传音视频。选云端后，会先说明上传内容，并显示报价。",
+      "message": "本机转写不上传音视频。选云端后，会先说明上传内容，并显示价格。",
       "choices": [
         {"id": "local", "label": "本机转写"},
         {"id": "cloud", "label": "云端转写"}

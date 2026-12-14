@@ -4,7 +4,7 @@ const freezePanel=(title,message,choices)=>Object.freeze({
  title,message,choices:Object.freeze(choices.map(([id,label])=>Object.freeze({id,label})))
 });
 const local=Object.freeze({
- 'subtitles.mode':freezePanel('字幕怎么转写？','本机转写不上传音视频。选云端后，会先说明上传内容，并显示报价。',[['local','本机转写'],['cloud','云端转写']]),
+ 'subtitles.mode':freezePanel('字幕怎么转写？','本机转写不上传音视频。选云端后，会先说明上传内容，并显示价格。',[['local','本机转写'],['cloud','云端转写']]),
  'subtitles.output':freezePanel('想拿到什么文件？','请选择字幕文件或带字幕的视频。',[['srt','SRT 字幕'],['video','带字幕的视频']]),
  'minutes.source':freezePanel('会议纪要用什么素材？','可选会议录音或直接粘贴逐字稿。',[['recording','选择会议录音'],['transcript','粘贴逐字稿']])
 });
