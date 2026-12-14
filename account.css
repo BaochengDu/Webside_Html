@@ -64,3 +64,32 @@ html[data-account-logout=native] .account-logout{display:none!important}
 #staff-user-status{margin:.6rem 0 0}#staff-user-status:empty{display:none}
 .staff-permission{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.55rem 0;border-bottom:1px solid var(--b-border,#d9c9ec)}
 .staff-permission span{text-align:right}
+
+/* Keep the signed-in phone and embedded layouts; widen only the web account home. */
+.account-home-profile,.account-home-activity,.account-history-panel{display:contents}
+@media (min-width: 900px){
+  html:not([data-account-shell="toolkit"]) body[data-bowen-page="account"]:has(#account-home:not([hidden])) :is(main,.account-header .bar){max-width:1240px;padding-inline:30px}
+  html:not([data-account-shell="toolkit"]) #account-home:not([hidden]){
+    display:grid;
+    grid-template-columns:minmax(0,4fr) minmax(0,6fr);
+    grid-template-areas:"profile activity" "staff activity";
+    grid-template-rows:max-content 1fr;
+    align-items:start;align-content:start;column-gap:clamp(24px,3vw,44px);row-gap:16px;
+  }
+  html:not([data-account-shell="toolkit"]) #account-home .account-home-profile{
+    display:block;grid-area:profile;min-width:0;overflow-wrap:anywhere;
+  }
+  html:not([data-account-shell="toolkit"]) #account-home .account-home-activity{
+    display:grid;grid-area:activity;min-width:0;gap:12px;overflow-wrap:anywhere;
+  }
+  html:not([data-account-shell="toolkit"]) #account-home :is(.account-history-panel,.friend-account-section){
+    display:block;margin:0;padding:16px 18px;border:1px solid var(--b-edge,#cbb9e5);
+    border-radius:14px;background:var(--b-input,#fffaff);
+  }
+  html:not([data-account-shell="toolkit"]) #account-home .account-actions{margin:0}
+  html:not([data-account-shell="toolkit"]) #account-home #coin-history{padding-inline-start:0}
+  html:not([data-account-shell="toolkit"]) #account-home #staff-open{grid-area:staff;justify-self:start}
+}
+
+.account-download-trigger{display:block;width:fit-content;margin:.75rem 0 .9rem;padding:.55rem .75rem;border:1px solid var(--b-edge,#a78bd0);border-radius:10px;background:var(--b-input,#fffaff);color:var(--purple);font-weight:750;text-decoration:none}
+.account-download-trigger:hover{text-decoration:underline}
