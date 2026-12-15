@@ -1,0 +1,12 @@
+--- a/com/dubaocheng/toolkit/NativeWalletRewardRow.smali
++++ b/com/dubaocheng/toolkit/NativeWalletRewardRow.smali
+@@ -96,8 +96,7 @@
+     if-nez v0, :L0
+   .line 29
+     iget-object v0, p0, Lcom/dubaocheng/toolkit/NativeWalletRewardRow;->activity:Lcom/dubaocheng/toolkit/MainActivity;
+-    const-string v1, "/account.html?view=rewards"
+-    invoke-virtual { v0, v1 }, Lcom/dubaocheng/toolkit/MainActivity;->openOfficial(Ljava/lang/String;)V
++    invoke-static { v0 }, Lcom/dubaocheng/toolkit/WalletRewardSheet;->open(Lcom/dubaocheng/toolkit/MainActivity;)V
+   :L0
+   .line 30
+     return-void

@@ -5,7 +5,7 @@ import {installAiMessageActions} from '/chat-ai-message-actions.js?v=1';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {installLocalChatVoice} from '/chat-local-voice.js?v=4';
 let localKnowledge;
-void import('./site-help-knowledge.js?v=6').then(x=>{localKnowledge=x}).catch(()=>{});
+void import('./site-help-knowledge.js?v=7').then(x=>{localKnowledge=x}).catch(()=>{});
 const containsPrivateData=text=>/(?:^|[^\d])(?:\d{17}[\dXx]|(?:\d[ -]?){14,19})(?!\d)|(?:^|\W)sk-[A-Za-z0-9_-]{12,}|(?:密码|验证码|密钥|身份证号|银行卡号|token)\s*(?:是|为|=|:|：|\s)\s*[\w.+/-]{4,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/iu.test(text);
 
 const $=id=>document.getElementById(id);
@@ -38,7 +38,7 @@ function append(text,kind='helper'){
   log.scrollTop=log.scrollHeight;return wrap;
 }
 function refreshExamples(){
-  const samples=app?['帮我做黑白扫描','帮我压缩图片']:['PDF 页序怎么调？','怎么做双语字幕？'];
+  const samples=['查我的潼币流水','明天我的旅行行程','怎么获取潼币？',app?'帮我做黑白扫描':'PDF 页序怎么调？'];
   for(const str of samples){const b=document.createElement('button');b.type='button';b.textContent=str;b.addEventListener('click',()=>void ask(str));examples.append(b);}
 }
 function actions(wrap,action){
