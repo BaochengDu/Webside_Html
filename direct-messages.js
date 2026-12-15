@@ -1,3 +1,4 @@
+import {gameInvite,inviteCard} from '/android-feature-trials/game-invite.mjs';
 import {tripMarker,travelCard} from '/travel-card.js?v=1';
 import {drawMessageMeta,markRecalled,findMessage,installMessageActions,isRecalled} from '/chat-message-actions.js?v=1';
 import {createTransferReader,drawTransferCard,mergeChatTimeline,compareChatRows} from '/web-transfer-cards.js?v=1';
@@ -39,7 +40,7 @@ const findRow=id=>loaded.find(row=>row.id===id);
 const dmAuthor=row=>row.mine?'你':thread?.nickname||thread?.username||'对方';
 const msgActions=installMessageActions({root:messages,input:body,composer:send,lookup:findRow,author:dmAuthor,
  canCompose:()=>!running&&thread?.can_send===true,
- canMutate:row=>row.mine===true&&!row.pending&&row.body!=='[照片]'&&!tripMarker(row.body)&&!mutating.has(row.id),
+ canMutate:row=>row.mine===true&&!row.pending&&row.body!=='[照片]'&&!tripMarker(row.body)&&!gameInvite(row.body)&&!mutating.has(row.id),
  change:mutateMessage,note:m=>{$('dm-thread-status').textContent=m;}});
 function auth(authenticated,pending=false){
   $('dm-login').hidden=authenticated||pending;workspace.hidden=!authenticated;
@@ -170,9 +171,9 @@ function showMessages(isOlder=false,newThread=false,forceBottom=false){
     if(m.kind==='credit-transfer')return drawTransferCard(m,time(m.created_at),make);
     const li=make('li');li.className='dm-message';li.dataset.messageId=m.id;li.dataset.mine=String(m.mine===true);
     if(isRecalled(m)){markRecalled(li,m,{author:dmAuthor,original:recalledBodies.get(m.id),onRecover:msgActions.recover});return li;}
-    const photo=photos?.bubble(m),trip=tripMarker(m.body);
+    const photo=photos?.bubble(m),trip=tripMarker(m.body),game=gameInvite(m.body);
     if(trip)m.actionText='[旅行行程]';
-    li.append(photo||(trip?travelCard(trip):make('p',m.body)),make('small',(m.mine?'我 · ':'')+time(m.created_at)));
+    li.append(photo||(trip?travelCard(trip):game?inviteCard(game,make):make('p',m.body)),make('small',(m.mine?'我 · ':'')+time(m.created_at)));
     drawMessageMeta(li,m,{lookup:findRow,author:dmAuthor,onFind:id=>{if(!findMessage(messages,id))$('dm-thread-status').textContent='原消息未加载，可先查看更早的记录。';}});return li;
   });
   messages.replaceChildren(...nodes);older.hidden=!(olderMore||transferCards.more);

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css"><script type="module" src="/android-feature-trials/online-games.mjs"></script></head>
+<body><main>
+<header class="hero"><span>潼CHAT · 棋牌房</span><h1>联机小游戏</h1><p>自己练一局，或叫好友来玩。每款游戏有独立 Rank。</p></header>
+<section class="panel" id="lounge" aria-labelledby="lounge-title">
+<h2 id="lounge-title">选个游戏</h2><div id="games" class="game-grid" aria-label="游戏列表"></div>
+<label id="seats-label">人数<select id="seats" aria-label="对局人数"></select></label>
+<p id="game-note" class="muted"></p><div class="actions"><button id="npc" class="primary" type="button">跟 NPC 玩</button><button id="friends" type="button">创建好友房</button><button id="match" type="button">在线匹配</button></div>
+<div class="join"><label for="code">邀请码</label><input id="code" maxlength="12" autocomplete="off" placeholder="输入 12 位邀请码"><button id="join" type="button">加入</button></div>
+<p id="rank"></p><button id="rank-button" type="button">查看这款游戏的 Rank</button>
+<p id="login-help" class="muted" hidden>真人对局需要登录潼Chat。<a href="/account.html">前往个人中心</a>，登录后再打开邀请链接。</p>
+</section>
+<section class="panel" id="table" hidden>
+<div class="headline"><h2 id="table-title"></h2><button id="back" type="button">返回大厅</button></div>
+<p id="room-info" class="muted"></p>
+<div id="invites" hidden><code id="invitation-code"></code><div class="actions"><button id="copy" type="button">复制邀请</button><button id="load-friends" type="button">邀请好友</button></div>
+<div id="friend-picker" hidden><label>聊天对象<select id="peer"></select></label><button id="send-friend" type="button">发送游戏邀请</button><label>申请加好友<input id="friend-id" maxlength="32" placeholder="输入对方账号 ID"></label><button id="request-friend" type="button">发送好友申请</button></div></div>
+<p id="turn" class="turn" role="status"></p><div id="arena" aria-label="棋盘或牌桌"></div><p id="result" role="status"></p>
+</section><p id="notice" class="notice" role="status" hidden></p>
+</main></body></html>
