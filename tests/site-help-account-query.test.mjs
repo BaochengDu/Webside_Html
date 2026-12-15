@@ -101,3 +101,13 @@ test('does not forward prior private results to the language model',async()=>{
  assert.equal(out.code,200);assert.equal(out.raw.answer,'这里可以做本地预览。');
  }finally{if(prevEnv===undefined)delete env.SITE_HELP_DEEPSEEK_ENABLED;else env.SITE_HELP_DEEPSEEK_ENABLED=prevEnv;delete env.SITE_HELP_DEEPSEEK_KEY;}
 });
+
+test('web transit sends natural-language lookups to authenticated endpoint instead of generic buttons',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {suggestChoices}=await import('../site-help-actions.js');
+ const registry=JSON.parse(readFileSync('tool-actions.json','utf8')).tools;
+ assert.equal(suggestChoices(registry,'帮我看看明天的行程'),null);
+ assert.equal(suggestChoices(registry,'查看我的旅行行程'),null);
+ assert.equal(suggestChoices(registry,'打开旅行行程').action.url,'/travel.html');
+ assert.match(suggestChoices(registry,'帮我修改明天的旅行行程').action.url,/assist=edit/);
+});

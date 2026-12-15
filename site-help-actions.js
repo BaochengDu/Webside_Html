@@ -64,6 +64,10 @@ export function suggest(registry,q,localTool){
 
 const colorOptions=[['蓝底','blue'],['白底','white'],['红底','red'],['原背景','original']];
 export function suggestChoices(registry,q,localTool){
+ // An account lookup must reach the authenticated assistant, not open a generic tool card.
+ if(typeof q==='string' && /(?:旅行|行程)/u.test(q) &&
+    !/(?:打开|进入|新建|创建|编辑|修改|更改|调整|改成|新增|删除|分享|取消|生成|规划|制作)/u.test(q) &&
+    /(?:查|看|列|显示|告诉我|我的|有什么|有哪些|去哪|[昨今明]天|[前后]天|\d{1,2}月\d{1,2}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2})/u.test(q))return null;
  if(typeof q==='string' && q.length<=180 && registry.some(t=>t?.id==='travel'&&allowed(t)) && !excluded.test(q)){
    const request=q.trim();
    // Existing-trip editing has its own flow. No title, note, URL, or identifiers

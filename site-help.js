@@ -1,4 +1,4 @@
-import {matchChoice} from '/site-help-actions.js?v=5';
+import {matchChoice} from '/site-help-actions.js?v=6';
 import {mediaIntent} from '/assistant-media-intent.mjs';
 import {workbenchPlan,workbenchTarget,cueCorrection,looksLikeCueCorrection} from '/assistant-media-workbench.js?v=1';
 import {installAiMessageActions} from '/chat-ai-message-actions.js?v=1';
@@ -20,7 +20,7 @@ const voice=installLocalChatVoice({button:$('help-voice'),input,status:$('help-v
 const history=[];
 const msgActions=installAiMessageActions({peer:'help',root:log,input,composer:$('ask'),render:row=>append(row.body,row.mine?'user':'helper'),busy:()=>busy,assistant:'AI 小助手',note:m=>{$('help-voice-status').textContent=m;}});
 void msgActions.ready();
-const actionRegistry=!nativeChat?import('./site-help-actions.js?v=5').then(async m=>({m,tools:await m.loadActionRegistry()})).catch(()=>null):Promise.resolve(null);
+const actionRegistry=!nativeChat?import('./site-help-actions.js?v=6').then(async m=>({m,tools:await m.loadActionRegistry()})).catch(()=>null):Promise.resolve(null);
 if(nativeChat)document.documentElement.classList.add('embedded');
 if(embedded){
   document.documentElement.classList.add('embedded');
