@@ -23,3 +23,11 @@ dialog{width:min(510px,calc(100% - 32px));padding:19px;border:1.5px solid var(--
 #open-photo-review{background:var(--pink);color:var(--ink)}
 #friend-photo-review{padding:.9rem 1rem;border-radius:1rem;border:1px solid var(--line);background:var(--card)}
 #friend-review-more{margin-top:.5rem}
+
+.owner-edit-photos{display:grid;gap:.5rem;margin:.6rem 0}
+.owner-edit-photo{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding:.35rem;border:1px solid #e5d8f4;border-radius:.65rem}
+.owner-edit-photo img{display:block;width:3rem;height:3rem;object-fit:cover;border-radius:.45rem}
+.owner-edit-photo span{flex:1;min-width:5rem;overflow-wrap:anywhere}
+#moments-owner-editor textarea{width:100%;box-sizing:border-box}
+#moments-owner-form{display:grid;gap:.55rem;margin-top:.7rem}
+#moments-owner-editor textarea{resize:vertical;padding:.55rem .65rem;border:1px solid var(--line);border-radius:9px;font-size:16px}

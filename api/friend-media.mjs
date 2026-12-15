@@ -25,6 +25,7 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
    if(status==='login')return bad(401,'请登录后再进行操作。');
    if(status==='denied'||status==='forbidden')return bad(403,'你的账号不能进行这项操作。');
    if(status==='missing'||status==='gone')return bad(404,'这条记录不存在或已处理。');
+   if(status==='conflict')return bad(409,'这条动态已被修改，请重新打开后再编辑。');
    if(status==='limited')return bad(429,'上传过于频繁，或已到容量上限。');
    if(status==='invalid')return bad(400,'请检查填写内容。');
    throw Error('unexpected media result');
@@ -59,6 +60,15 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
      if(data?.status!=='ok'||!Array.isArray(data.items))return respond(data);
      return ok({items:data.items.map(postInfo),has_more:data.has_more===true});
     }
+    if(q.mode==='owner_edit_access'){
+     const result=await svc.ownerEdit('access',actor);
+     return result?.status==='ok'?ok({can_edit:true}):respond(result);
+    }
+    if(q.mode==='owner_edit'){
+     if(!uuid(q.id))return bad(400,'动态位置不正确。');
+     const result=await svc.ownerEdit('read',actor,{id:q.id});
+     return result?.status==='ok'?ok({body:result.body,version:result.version,photos:result.photos}):respond(result);
+    }
     if(q.mode==='review_access'){
      const result=await svc.moderation('access',actor);
      return result?.status==='ok'?ok({can_review:true}):respond(result);
@@ -90,6 +100,52 @@ export function createFriendMedia({env=process.env,net=fetch,prepare=prepareFrie
    try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;}catch{return bad(400,'提交格式不正确。');}
    if(!body||!uuid(body.id))return bad(400,'提交资料不正确。');
    const {id}=body;
+   if(body.action==='owner_edit'){
+    const message=clean(body.body,1000);
+    const {version,keep,request_id,photos:received}=body;
+    if(message===null||typeof version!=='string'||!/^[a-f0-9]{32}$/.test(version)||!uuid(request_id)||
+       !Array.isArray(keep)||keep.some(x=>!uuid(x))||new Set(keep).size!==keep.length||
+       !Array.isArray(received)||received.length+keep.length>3||(!message&&!received.length&&!keep.length))
+      return bad(400,'请填写 1000 字以内的内容或保留照片，一条动态最多 3 张。');
+    const access=await svc.ownerEdit('access',actor);
+    if(access?.status!=='ok')return respond(access);
+    // Check prior receipts before allocating storage on a retry.
+    const existing=await svc.ownerEdit('receipt',actor,{id,request_id});
+    if(existing?.status==='ok')return ok({status:'ok'});
+    if(existing?.status!=='missing')return respond(existing);
+    const snapshot=await svc.ownerEdit('read',actor,{id});
+    if(snapshot?.status!=='ok')return respond(snapshot);
+    if(snapshot.version!==version)return respond({status:'conflict'});
+    if(keep.some(x=>!snapshot.photos.includes(x)))return respond({status:'invalid'});
+    let images=[];
+    try{if(received.length)images=await prepare(received);}catch{return bad(400,'请添加可读取的 JPG、PNG 或 WebP 图片。');}
+    const pending=images.flatMap(x=>[[x.id+'.jpg',x.large],[x.id+'-thumb.jpg',x.thumb]]);
+    const cleanFiles=async keys=>{try{if(keys.length)await svc.remove(keys);}catch{}};
+    const attempts=await Promise.allSettled(pending.map(async ([key,body])=>{
+     const out=await svc.object(key,false,{method:'POST',headers:{'Content-Type':'image/jpeg','x-upsert':'false'},body});
+     if(!out.ok)throw Error('storage upload failed');
+    }));
+    if(attempts.some(x=>x.status==='rejected')){
+     await cleanFiles(pending.map(f=>f[0]));
+     return bad(503,'照片没有上传完成，请稍后重试。');
+    }
+    let result;
+    try{
+     result=await svc.ownerEdit('apply',actor,{id,request_id,version,body:message,keep,
+      add:images.map(x=>({id:x.id,size:x.large.length,thumb:x.thumb.length}))});
+    }catch{
+     // An uncertain database response may already be committed. Never remove newly attached photos.
+     try{result=await svc.ownerEdit('receipt',actor,{id,request_id});}catch{}
+     if(result?.status!=='ok')return bad(503,'暂时无法确认保存结果，请稍后重试。');
+     // A receipt does not establish whether this request or a concurrent retry uploaded the committed objects.
+     await cleanFiles((result.removed||[]).filter(uuid).flatMap(key=>[key+'.jpg',key+'-thumb.jpg']));
+     return ok({status:'ok'});
+    }
+    if(result?.status!=='ok'||result.replayed===true)await cleanFiles(pending.map(f=>f[0]));
+    if(result?.status!=='ok')return respond(result);
+    await cleanFiles((result.removed||[]).filter(uuid).flatMap(key=>[key+'.jpg',key+'-thumb.jpg']));
+    return ok({status:'ok'});
+   }
    if(body.action==='review_pending'){
     if(!['published','rejected'].includes(body.status))return bad(400,'审核操作不正确。');
     return respond(await svc.moderation('review',actor,{id,status:body.status}));

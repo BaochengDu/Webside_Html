@@ -14,6 +14,11 @@ export function mediaServices(req,env,net=fetch){
    if(!r.ok)throw Error('friends media datastore unavailable');
    return r.json();
   },
+  async ownerEdit(op,actor,p={}){
+   const r=await call('/rest/v1/rpc/bowen_moments_owner_edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,actor,p})});
+   if(!r.ok)throw Error('moments edit unavailable');
+   return r.json();
+  },
   async moderation(op,actor,p={}){
    const r=await call('/rest/v1/rpc/bowen_moments_moderation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,actor,p})});
    if(!r.ok)throw Error('moments moderation unavailable');

@@ -1,5 +1,6 @@
 import {previews} from '/web-preview-cache.mjs?v=1';
 import {profileName} from '/chat-identity.js?v=1';
+import {photoPayload} from '/friends-photos.mjs?v=1';
 const $=id=>document.getElementById(id),feed=$('feed'),more=$('more');
 const login=$('needs-login'),writer=$('writer'),form=$('write-form'),textarea=$('post-body');
 const selected=new URLSearchParams(location.search),highlight=selected.get('post'),replyTarget=selected.get('reply');
@@ -133,21 +134,102 @@ async function setupReview(autoOpen=false){
 reviewOpen.onclick=()=>review.hidden?void loadReview():closeReview();
 reviewMore.onclick=()=>void loadReview(true);
 window.addEventListener('focus',()=>void setupReview());
-async function photoPayload(file){
- if(file.size>20000000)throw new Error('单张原图不能超过 20 MB。');
- let bitmap;
- try{bitmap=await createImageBitmap(file);}catch{throw new Error('无法读取图片，请改用 JPG、PNG 或 WebP。');}
- try{
-  const canvas=document.createElement('canvas'),budget=1800;
-  for(const factor of [1,.83,.62]){
-   const scale=Math.min(1,budget*factor/Math.max(bitmap.width,bitmap.height));
-   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-   const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-   const data=canvas.toDataURL('image/jpeg',.8).split(',')[1];if(data?.length<=1000000)return data;
-  }
-  throw new Error('照片压缩后仍然太大，请换一张。');
- }finally{bitmap.close();}
+const editDialog=$('moments-owner-editor'),editForm=$('moments-owner-form'),editInput=$('moments-owner-add');
+const editBody=$('moments-owner-body'),editNote=$('moments-owner-note'),editPhotos=$('moments-owner-photos');
+const editClose=$('moments-owner-close'),editSave=editForm.querySelector('[type=submit]');
+let editDraft=null,editBusy=false,ownerAccessRun=0;
+function setOwnerAccess(allowed){
+ for(const b of feed.querySelectorAll('[data-moment-edit]'))b.hidden=!allowed;
+ canOwnerEdit=allowed;
 }
+let canOwnerEdit=false;
+async function setupOwnerAccess(){
+ const run=++ownerAccessRun;
+ try{
+  const result=await mediaRead('?mode=owner_edit_access');
+  if(run===ownerAccessRun)setOwnerAccess(result?.can_edit===true);
+ }catch{
+  if(run===ownerAccessRun)setOwnerAccess(false);
+ }
+}
+function renderEditPhotos(){
+ editPhotos.replaceChildren();
+ if(!editDraft)return;
+ const render=(id,file)=>{
+  const row=newNode('div','owner-edit-photo'),name=newNode('span','',file?file.name:'现有照片');
+  if(id){
+   const img=newNode('img');img.src=imagePath(id,true);img.alt='现有照片';row.append(img);
+  }
+  row.append(name);
+  if(id){
+   const link=newNode('a','','下载');link.href=imagePath(id,false);link.download='朋友圈-'+id.slice(0,8)+'.jpg';row.append(link);
+  }
+  const remove=button('移除',()=>{
+   if(editBusy)return;
+   if(id)editDraft.keep=editDraft.keep.filter(x=>x!==id);
+   else editDraft.add=editDraft.add.filter(x=>x!==file);
+   editDraft.requestId=crypto.randomUUID();
+   editNote.textContent='';renderEditPhotos();
+  });remove.disabled=editBusy;row.append(remove);editPhotos.append(row);
+ };
+ for(const id of editDraft.keep)render(id,null);
+ for(const file of editDraft.add)render(null,file);
+ editInput.disabled=editBusy||editDraft.keep.length+editDraft.add.length>=3;
+}
+function setEditBusy(busy){
+ editBusy=busy;editBody.disabled=editClose.disabled=editSave.disabled=busy;renderEditPhotos();
+}
+async function openOwnerEdit(post,item){
+ if(!canOwnerEdit||editBusy||editDialog.open)return;
+ editDraft=null;editNote.textContent='正在加载动态…';editBody.value='';editInput.value='';
+ setEditBusy(true);editInput.disabled=true;editDialog.showModal();
+ try{
+  const result=await mediaRead('?mode=owner_edit&id='+encodeURIComponent(post.id));
+  editDraft={post,item,version:result.version,keep:result.photos,add:[],requestId:crypto.randomUUID()};
+  editBody.value=result.body;editNote.textContent='';
+ }catch(e){
+  if(e.http===401||e.http===403)setOwnerAccess(false);
+  editNote.textContent=e.message;
+ }finally{setEditBusy(false);editSave.disabled=editInput.disabled=!editDraft;if(editDraft){renderEditPhotos();editBody.focus();}}
+}
+editBody.oninput=()=>{if(editDraft)editDraft.requestId=crypto.randomUUID();};
+editInput.onchange=()=>{
+ if(!editDraft||editBusy)return;
+ const chosen=[...editInput.files];editInput.value='';
+ if(chosen.length+editDraft.keep.length+editDraft.add.length>3){editNote.textContent='一条动态最多放 3 张。';return;}
+ editDraft.add.push(...chosen);editDraft.requestId=crypto.randomUUID();
+ editNote.textContent='';renderEditPhotos();
+};
+editClose.onclick=()=>{if(!editBusy)editDialog.close();};
+editDialog.addEventListener('cancel',e=>{if(editBusy)e.preventDefault();});
+editDialog.addEventListener('close',()=>{editDraft=null;editPhotos.replaceChildren();});
+editForm.onsubmit=async event=>{
+ event.preventDefault();if(!editDraft||editBusy)return;
+ const d=editDraft,body=editBody.value.trim();
+ if(!body&&!d.keep.length&&!d.add.length){editNote.textContent='请输入正文或保留至少一张照片。';return;}
+ setEditBusy(true);editNote.textContent='正在保存…';
+ try{
+  const encoded=[];
+  for(const file of d.add)encoded.push(await photoPayload(file));
+  await rpc({action:'owner_edit',id:d.post.id,body,version:d.version,keep:d.keep,photos:encoded,request_id:d.requestId},mediaRoot);
+  editDialog.close();
+  // Refresh the post in place without replacing the reaction/reply controls.
+  try{
+   const {item:fresh}=await mediaRead('?post='+encodeURIComponent(d.post.id));
+   const oldBody=d.item.querySelector(':scope > .post-body'),oldPhotos=d.item.querySelector(':scope > .friend-photo-grid');
+   const actions=d.item.querySelector(':scope > .post-actions');
+   oldBody?.remove();oldPhotos?.remove();
+   if(fresh.body)actions.before(newNode('p','post-body',fresh.body));
+   if(fresh.photos?.length)actions.before(photos(fresh.photos));
+   d.post.body=fresh.body;d.post.photos=fresh.photos;
+  }catch{await load();}
+  $('feed-status').textContent='动态已更新。';
+ }catch(e){
+  if(e.http===401||e.http===403)setOwnerAccess(false);
+  editNote.textContent=e.message;
+ }finally{setEditBusy(false);}
+};
+window.addEventListener('focus',()=>void setupOwnerAccess());
 function previewKey(parent,cursor,single=false){
  return 'moments:'+(parent||(single?'feed-single':'feed'))+':'+(cursor?.id||'first');
 }
@@ -234,6 +316,10 @@ function card(post,isReply=false,preview=false){
   post.refresh=async()=>{post.replies++;list.hidden=false;open.setAttribute('aria-expanded','true');open.textContent='收起回复（'+post.replies+'）';await loadReplies();};
   const reply=button('回复',()=>compose(post));reply.disabled=preview;
   actions.append(reply,open);
+  if(!preview){
+   const edit=button('修改',()=>void openOwnerEdit(post,item));
+   edit.dataset.momentEdit='';edit.hidden=!canOwnerEdit;actions.append(edit);
+  }
   list.append(output,note,next);item.append(list);
  }
  return item;
@@ -389,11 +475,11 @@ form.onsubmit=async e=>{
   else $('write-status').textContent=err.message;
  }finally{submitting=false;send.disabled=false;$('dismiss-write').disabled=false;}
 };
-void load();void setupReview(true);
+void load();void setupReview(true);void setupOwnerAccess();
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
  // Returning via Back can restore the old DOM after a logout on another page.
  signedIn=null;mainCursor=null;feed.replaceChildren();
  if(login.open)login.close();
- denyReview();void load();void setupReview(true);
+ denyReview();setOwnerAccess(false);void load();void setupReview(true);void setupOwnerAccess();
 });

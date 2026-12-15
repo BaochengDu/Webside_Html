@@ -1,0 +1,56 @@
+// Run against an ephemeral PGlite instance, never production.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const db=new PGlite();
+await db.exec(`
+create role anon; create role authenticated; create role service_role;
+create schema auth; create schema storage; create schema bowen_private;
+create table auth.users(id uuid primary key,email_confirmed_at timestamptz);
+create table public.profiles(id uuid primary key,role text,username text,nickname text);
+create table public.guestbook_posts(id uuid primary key,author_id uuid,body text,parent_id uuid,status text,media_ready boolean,has_media boolean,created_at timestamptz default now(),check (char_length(body)>0 or has_media));
+create table public.albums(id uuid primary key default gen_random_uuid(),creator_id uuid,title text,is_friends boolean);
+create table public.photos(id uuid primary key,album_id uuid,uploader_id uuid,object_key text, mime_type text, size_bytes int,thumb_bytes int,title text,source_post_id uuid,ready boolean,status text,uploaded_at timestamptz default now());
+create table storage.objects(bucket_id text,name text);
+create table public.guestbook_likes(post_id uuid references public.guestbook_posts,id uuid);
+`);
+await db.exec(await readFile(new URL('../supabase/migrations/20261215152000_moments_owner_edit.sql',import.meta.url),'utf8'));
+const uid=n=>String(n).padStart(8,'0')+'-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+const owner=uid(1),admin=uid(2),author=uid(3),post=uid(4),reply=uid(5),album=uid(6),oldImage=uid(7),image=uid(8),request=uid(9),other=uid(10),pending=uid(11);
+for(const [id,role] of [[owner,'owner'],[admin,'admin'],[author,'user']]){
+ await db.query('insert into auth.users values($1,now())',[id]);
+ await db.query("insert into public.profiles values($1,$2,$2,$2)",[id,role]);
+}
+await db.query("insert into public.guestbook_posts values($1,$2,'before',null,'published',true,true),($3,$2,'reply',$1,'published',true,false),($4,$2,'pending',null,'pending',true,false)",[post,author,reply,pending]);
+await db.query("insert into public.guestbook_likes values($1,$2)",[post,admin]);
+await db.query("insert into public.albums values($1,$2,'Moments',true)",[album,author]);
+await db.query("insert into public.photos values($1,$2,$3,$1::uuid::text,'image/jpeg',100,20,'photo',$4,true,'published')",[oldImage,album,author,post]);
+for(const end of ['.jpg','-thumb.jpg'])await db.query("insert into storage.objects values('bowen-album',$1)",[image+end]);
+const run=async(op,actor,p={})=>(await db.query('select public.bowen_moments_owner_edit($1,$2,$3::jsonb) as result',[op,actor,p])).rows[0].result;
+assert.equal((await run('access',owner)).status,'ok');
+assert.equal((await run('access',admin)).status,'denied');
+assert.equal((await run('access',null)).status,'login');
+assert.equal((await run('read',owner,{id:pending})).status,'missing');
+assert.equal((await run('read',owner,{id:reply})).status,'missing');
+assert.deepEqual((await db.query("select has_function_privilege('authenticated','public.bowen_moments_owner_edit(text,uuid,jsonb)','execute') as allowed")).rows,[{allowed:false}]);
+const before=(await db.query('select created_at from public.guestbook_posts where id=$1',[post])).rows[0].created_at;
+const state=await run('read',owner,{id:post});
+assert.deepEqual(state.photos,[oldImage]);
+const data={id:post,request_id:request,version:state.version,body:'更正',keep:[],add:[{id:image,size:345000,thumb:20000}]};
+assert.equal((await run('apply',admin,data)).status,'denied');
+assert.equal((await run('apply',owner,{...data,keep:[other]})).status,'invalid');
+assert.equal((await run('apply',owner,{...data,add:[{id:image,size:1000000,thumb:10}]})).status,'invalid');
+assert.deepEqual(await run('apply',owner,data),{status:'ok',replayed:false,removed:[oldImage]});
+assert.equal((await run('apply',owner,data)).replayed,true);
+assert.equal((await run('receipt',owner,{id:post,request_id:request})).replayed,true);
+assert.equal((await run('apply',owner,{...data,request_id:other})).status,'conflict');
+const current=await run('read',owner,{id:post});
+assert.equal(current.body,'更正');assert.deepEqual(current.photos,[image]);
+assert.equal((await run('apply',owner,{...data,request_id:other,version:current.version,body:'',add:[]})).status,'invalid');
+assert.equal((await run('apply',owner,{...data,request_id:other,version:current.version,body:'纯文字',add:[]})).status,'ok');
+assert.deepEqual((await db.query('select author_id,created_at,has_media from public.guestbook_posts where id=$1',[post])).rows,[{author_id:author,created_at:before,has_media:false}]);
+assert.equal((await db.query('select count(*)::int n from public.guestbook_likes where post_id=$1',[post])).rows[0].n,1);
+assert.equal((await db.query('select count(*)::int n from public.guestbook_posts where parent_id=$1',[post])).rows[0].n,1);
+assert.equal((await db.query('select count(*)::int n from bowen_private.moment_owner_edits')).rows[0].n,2);
+await db.close();
+console.log('PASS: actual migration, owner checks, edit/retry, photos, provenance, and audit');

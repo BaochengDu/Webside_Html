@@ -410,7 +410,7 @@ async function loadAccount(current){
 const staffDialog=$('staff-user-dialog');
 const staffDetails=$('staff-user-settings'), staffSummary=$('staff-user-summary'), staffStatus=$('staff-user-status');
 let staffRequest=0,staffSelection=null,staffSaving=false;
-const staffDeltaRequests=new Map();
+const staffDeltaRequests=new Map(),staffMembershipRequests=new Map();
 function closeStaffDialog(){
   staffSelection=null;staffDetails.replaceChildren();staffSummary.textContent='';staffStatus.textContent='';
   if(staffDialog.open)staffDialog.close();
@@ -448,7 +448,10 @@ async function saveStaffSetting(u,action,args,message){
     if(action==='bowen_owner_credit_delta'){
       const {p_request,...request}=args;staffDeltaRequests.delete(JSON.stringify(request));
     }
-    if(result?.status==='replayed')message='该笔潼币已调整，没有重复记账。';
+    if(action==='bowen_owner_set_membership'){
+      const {p_request,...request}=args;staffMembershipRequests.delete(JSON.stringify(request));
+    }
+    if(result?.status==='replayed'&&action==='bowen_owner_credit_delta')message='该笔潼币已调整，没有重复记账。';
     if(active!==session)return;
     closeStaffDialog();
     try{await staffList();note(message);}
@@ -456,8 +459,44 @@ async function saveStaffSetting(u,action,args,message){
   }catch(e){
     if(e.http===401){showLogin();note('登录已过期，请重新登录。');}
     else if(e.http===403){closeStaffDialog();note('当前账号没有权限改这项设置。');}
-    else staffStatus.textContent='暂未确认操作结果。请先刷新查看；重试同一笔潼币调整不会重复记账。';
+    else staffStatus.textContent=action==='bowen_owner_set_membership'?'暂未确认保存结果。可先刷新会员资格，或重试同一项更改。':'暂未确认操作结果。请先刷新查看；重试同一笔潼币调整不会重复记账。';
   }finally{staffSaving=false;for(const c of controls)c.disabled=false;}
+}
+function staffMembershipSection(u){
+  const section=elem('section');section.className='staff-edit-section';
+  const status=elem('p','正在读取会员资格…');status.setAttribute('role','status');
+  section.append(elem('h3','会员资格'),status);
+  const active=session;
+  rpc('bowen_owner_membership_status',{p_user:u.id}).then(result=>{
+    if(active!==session||profile?.role!=='owner'||!section.isConnected||staffSelection!==u.id)return;
+    if(result?.status!=='ok'||!['none','dated','permanent'].includes(result.mode))throw Error();
+    const form=elem('form'),modeLabel=elem('label','会员类型'),dateLabel=elem('label','有效至（北京时间，含当天）');
+    const select=elem('select'),date=elem('input'),save=elem('button','保存会员资格');
+    const names={none:'非会员',dated:'限期会员',permanent:'永久会员'};
+    for(const [mode,label] of Object.entries(names)){
+      const option=elem('option',label);option.value=mode;select.append(option);
+    }
+    date.type='date';date.max='9999-12-30';
+    date.min=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format();
+    select.value=result.mode;date.value=result.valid_through||'';save.type='submit';
+    modeLabel.append(select);dateLabel.append(date);form.append(modeLabel,dateLabel,save);
+    status.textContent='当前：'+names[result.mode]+(result.mode==='dated'?' · '+result.valid_through:'');
+    function toggleDate(){
+      const dated=select.value==='dated';dateLabel.hidden=!dated;date.required=dated;date.disabled=!dated;
+    }
+    select.addEventListener('change',toggleDate);toggleDate();
+    form.addEventListener('submit',e=>{
+      e.preventDefault();if(staffSaving||profile?.role!=='owner'||!form.reportValidity())return;
+      const mode=select.value,through=mode==='dated'?date.value:null;
+      if(mode===result.mode&&through===(result.valid_through??null)){staffStatus.textContent='会员资格没有变化。';return;}
+      if(!confirm('确定将 '+accountName(u)+' 的会员资格设为'+names[mode]+(through?'（有效至 '+through+'，含当天）':'')+'？'))return;
+      const data={p_user:u.id,p_mode:mode,p_valid_through:through},key=JSON.stringify(data);
+      const p_request=staffMembershipRequests.get(key)||crypto.randomUUID();staffMembershipRequests.set(key,p_request);
+      void saveStaffSetting(u,'bowen_owner_set_membership',{...data,p_request},'会员资格已更新。');
+    });
+    section.append(form);
+  }).catch(()=>{if(active===session&&section.isConnected)status.textContent='暂时无法读取会员资格。请关闭后重试。';});
+  return section;
 }
 function openStaffAccount(u){
   if(!isStaff()||$('staff-home').hidden||staffSaving)return;
@@ -475,6 +514,7 @@ function openStaffAccount(u){
     const row=staffPermissionRow('角色管理','');row.lastElementChild.replaceWith(change);staffDetails.append(row);
   }
   if(owner){
+    staffDetails.append(staffMembershipSection(u));
     const profileBox=elem('section');profileBox.className='staff-edit-section';
     profileBox.append(elem('h3','账号资料'));
     const form=elem('form'),name=elem('input'),nameLabel=elem('label','昵称'),save=elem('button','保存资料');
@@ -596,7 +636,7 @@ async function staffList(){
   const data=await rpc('bowen_staff_accounts',{p_search:search});
   if(ticket!==staffRequest||active!==session||!isStaff())return;
   const list=$('staff-users');list.replaceChildren();
-  $('staff-scope').textContent=profile.role==='owner'?'点账号右侧的「管理」，可编辑资料、调整角色和潼币，或删除账号。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
+  $('staff-scope').textContent=profile.role==='owner'?'点账号右侧的「管理」，可编辑资料、调整角色、会员资格和潼币，或删除账号。':'点账号右侧的「管理」查看普通账号权限。反馈入口仍在下方。';
   $('staff-title').textContent=profile.role==='owner'?'站长后台':'管理后台';
   $('staff-create').hidden=profile.role!=='owner';
   for(const u of Array.isArray(data)?data:[]){

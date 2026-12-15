@@ -9,11 +9,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>我的朋友圈 · Bowen</title>
-<link rel="stylesheet" href="/friends.css?v=3">
+<link rel="stylesheet" href="/friends.css?v=4">
 <link rel="stylesheet" href="/account-nav.css?v=1">
 <link rel="stylesheet" href="/site-help-widget.css?v=5">
 <script type="module" src="/site-help-widget.js?v=8"></script>
-<script type="module" src="/friends.js?v=8"></script>
+<script type="module" src="/friends.js?v=9"></script>
 
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=4"></script>
@@ -44,6 +44,19 @@
     <small>用 @账号名 可以提醒对方。普通用户的新动态通过审核后才会公开，请不要上传隐私信息。</small>
     <p id="write-status" role="status"></p>
     <div class="dialog-actions"><button id="dismiss-write" type="button">取消</button><button class="primary" type="submit">发表</button></div>
+  </form>
+</dialog>
+<dialog id="moments-owner-editor" aria-labelledby="moments-owner-heading">
+  <h2 id="moments-owner-heading">编辑朋友圈动态</h2>
+  <p>修改正文或照片，原作者、发布时间及互动不变。</p>
+  <form id="moments-owner-form">
+    <label for="moments-owner-body">动态正文</label>
+    <textarea id="moments-owner-body" rows="5" maxlength="1000"></textarea>
+    <div id="moments-owner-photos" class="owner-edit-photos"></div>
+    <label for="moments-owner-add">添加照片（最多 3 张）</label>
+    <input id="moments-owner-add" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+    <p id="moments-owner-note" role="status"></p>
+    <div class="dialog-actions"><button id="moments-owner-close" type="button">取消</button><button class="primary" type="submit">保存修改</button></div>
   </form>
 </dialog>
 <footer><div class="wrap footer-row"><a href="/function.html">返回功能导航 ↗</a><span>BOWEN.EXE ✶</span></div></footer>

@@ -177,6 +177,13 @@ function operation(action,args){
     return [rpc+action,'POST',{p_search:args.p_search}];
   if(action==='bowen_owner_set_role'&&uuid.test(args.p_user||'')&&['user','admin'].includes(args.p_role))
     return [rpc+action,'POST',{p_user:args.p_user,p_role:args.p_role}];
+  if(action==='bowen_owner_membership_status'&&keyset(args,['p_user'])&&typeof args.p_user==='string'&&uuid.test(args.p_user))
+    return [rpc+action,'POST',{p_user:args.p_user}];
+  if(action==='bowen_owner_set_membership'&&keyset(args,['p_user','p_mode','p_valid_through','p_request'])&&
+    typeof args.p_user==='string'&&uuid.test(args.p_user)&&typeof args.p_request==='string'&&v4.test(args.p_request)&&
+    ['none','dated','permanent'].includes(args.p_mode)&&
+    (args.p_mode==='dated'?typeof args.p_valid_through==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(args.p_valid_through):args.p_valid_through===null))
+    return [rpc+action,'POST',{p_user:args.p_user,p_mode:args.p_mode,p_valid_through:args.p_valid_through,p_request:args.p_request}];
   if(action==='bowen_owner_account_details'&&keyset(args,['p_user'])&&uuid.test(args.p_user||''))
     return [rpc+action,'POST',{p_user:args.p_user}];
   if(action==='bowen_owner_edit_account'&&keyset(args,['p_user','p_nickname','p_email'])&&uuid.test(args.p_user||'')&&
