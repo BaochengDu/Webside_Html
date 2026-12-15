@@ -6,6 +6,13 @@ import {newLandlord,playLandlord,landlordView} from '../../lib/online-landlord.m
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const codeRe=/^[A-Z0-9]{12}$/;
 const modes={...games,landlord:{players:[3],title:'斗地主'}};
+const rematchActions=new Map([['rematch_status','status'],['rematch_ready','ready'],['rematch_leave','leave']]);
+function rematchForClient(value){
+ const bools=v=>Array.isArray(v)&&(v.length===2||v.length===3)&&v.every(x=>typeof x==='boolean');
+ if(!value||!bools(value.ready)||!bools(value.present)||value.present.length!==value.ready.length||typeof value.solo!=='boolean'||
+    !(value.target===null||typeof value.target==='string'&&uuid.test(value.target)))throw Error('bad rematch state');
+ return {ready:value.ready,present:value.present,target:value.target,solo:value.solo};
+}
 const issueCode=()=>randomBytes(6).toString('hex').toUpperCase();
 const errors={
  login:[401,'请先登录潼Chat。'],invalid:[400,'请求格式不正确。'],missing:[404,'找不到房间，邀请码可能已失效。'],
@@ -21,6 +28,28 @@ export function clientRoom(row,actor){
   access:row.access,seat,joined:row.users.length,status:row.phase,revision:row.revision,expires_at:row.expires_at,
   rank_result:row.rank_result??null,state:row.state?(row.game==='landlord'?landlordView(row.state,seat):playerView(row.state,seat)):null};
 }
+// Only public seat labels in active and settled games are returned.
+// IDs come from the authorized room, never from the request payload.
+async function roomPlayerNames(row,cfg,net){
+ const ids=row.users;
+ if(ids.length<2||ids.length>3||!ids.every(id=>typeof id==='string'&&uuid.test(id)))return undefined;
+ const empty=()=>ids.map(()=>null);
+ const url=new URL(cfg.host+'/rest/v1/profiles');
+ url.searchParams.set('select','id,nickname');
+ url.searchParams.set('id','in.('+ids.join(',')+')');
+ try{
+  const r=await net(url.href,{cache:'no-store',redirect:'error',
+   headers:{apikey:cfg.serviceKey,...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{})},
+   signal:AbortSignal.timeout(1800)});
+  if(!r.ok)return empty();
+  const rows=await r.json();
+  if(!Array.isArray(rows))return empty();
+  const labels=new Map(rows.filter(p=>ids.includes(p?.id)&&typeof p.nickname==='string')
+   .map(p=>[p.id,Array.from(p.nickname.trim()).slice(0,80).join('')||null]));
+  return ids.map(id=>labels.get(id)??null);
+ }catch{return empty();} // The move already succeeded even if profile lookup did not.
+}
+
 function selected(input){
  const just=input.action;
  if(['create','match','rank'].includes(just)){
@@ -29,12 +58,27 @@ function selected(input){
   if(!modes[input.game].players.includes(input.seats))return null;
   return {game:input.game,seats:input.seats,code:issueCode()};
  }
+ if(rematchActions.has(just)){
+  if(typeof input.room!=='string'||!uuid.test(input.room))return null;
+  return just==='rematch_ready'?{room:input.room,code:issueCode()}:{room:input.room};
+ }
  if(just==='join')return typeof input.code==='string'&&codeRe.test(input.code)?{code:input.code}:null;
  if(!['get','move','cancel'].includes(just)||typeof input.room!=='string'||!uuid.test(input.room))return null;
  if(just==='move'&&(!Number.isInteger(input.revision)||input.revision<0||!Object.hasOwn(input,'move')))return null;
  return {room:input.room};
 }
 export function createGamesHandler({env=process.env,net=fetch}={}){
+ const labelsCache=new Map();
+ function cachedPlayerNames(row,cfg){
+  if(!row.state)return undefined;
+  const key=row.id+'|'+row.users.join(','),now=Date.now(),cached=labelsCache.get(key);
+  if(cached&&cached.until>now)return cached.task;
+  if(cached)labelsCache.delete(key);
+  if(labelsCache.size>=256)labelsCache.delete(labelsCache.keys().next().value);
+  const task=roomPlayerNames(row,cfg,net);
+  labelsCache.set(key,{until:now+60000,task});
+  return task;
+ }
  return async(req,res)=>{
   res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Cookie, Origin');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -52,13 +96,32 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
   try{
    const refresh=beforeWebSession({req,res,cfg,net});if(refresh)await refresh;
    const actor=await identify(cfg,readToken(req),net);if(!actor)return fail('login');
-   const rpc=async(op,p)=>{
-     const r=await net(cfg.host+'/rest/v1/rpc/tong_game_op',{method:'POST',cache:'no-store',redirect:'error',
+   const callRpc=async(name,action,p,missingAllowed=false)=>{
+     const r=await net(cfg.host+'/rest/v1/rpc/'+name,{method:'POST',cache:'no-store',redirect:'error',
           headers:{apikey:cfg.serviceKey,...(cfg.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+cfg.serviceKey}:{}),'Content-Type':'application/json'},
-          body:JSON.stringify({p_actor:actor,p_action:op,p}),signal:AbortSignal.timeout(6000)});
-     if(!r.ok)throw Error('room service unavailable');return r.json();
+          body:JSON.stringify({p_actor:actor,p_action:action,p}),signal:AbortSignal.timeout(6000)});
+     if(!r.ok){
+      if(missingAllowed&&r.status===404&&(await r.json())?.code==='PGRST202')return null;
+      throw Error('room service unavailable');
+     }
+     const result=await r.json();
+     if(!result||typeof result!=='object'||Array.isArray(result))throw Error('bad RPC response');
+     return result;
    };
-   let row=await rpc(op==='move'?'get':op,args);if(row?.error)return fail(row.error);
+   const rpc=(action,p)=>callRpc('tong_game_op',action,p);
+   if(rematchActions.has(op)){
+    const status=await callRpc('tong_game_rematch',rematchActions.get(op),args);
+    if(status.error)return fail(status.error);
+    return res.status(200).json(rematchForClient(status));
+   }
+   let row;
+   if(op==='match'){
+    // Permit a rolling release only when the rematch RPC is not yet registered.
+    // A substantive SQL/API error must not turn into a second matchmaking request.
+    row=await callRpc('tong_game_rematch','match',args,true);
+    if(row===null)row=await rpc('match',args);
+   }else row=await rpc(op==='move'?'get':op,args);
+   if(row?.error)return fail(row.error);
    if(op==='rank'||op==='cancel')return res.status(200).json(row);
    if(op==='move'){
     if(row.phase!=='playing'||row.revision!==payload.revision)return fail('stale');
@@ -74,7 +137,9 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
     if(start?.error)return fail(start.error);
     row=start;
    }
-   return res.status(200).json(clientRoom(row,actor));
+   const room=clientRoom(row,actor); // membership verified before any nickname lookup
+   const playerNames=await cachedPlayerNames(row,cfg);
+   return res.status(200).json(playerNames?{...room,player_names:playerNames}:room);
   }catch{return fail('unavailable');}
  };
 }

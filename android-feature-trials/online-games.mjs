@@ -6,7 +6,8 @@ const params=new URLSearchParams(location.search),style=params.get('theme');
 const embedded=params.get('app')==='1'||style==='light'||style==='dark';
 if(embedded) $('login-help').textContent='真人对局需要登录。在潼Chat 内登录后，再返回棋室。';
 document.documentElement.dataset.theme=style==='dark'?'dark':'light';
-let picked='gomoku', mode=null,game=null,room=null,loop=null,busy=false,epoch=0,npcTimer=null,selected=new Set();
+let picked='gomoku', mode=null,game=null,room=null,loop=null,busy=false,epoch=0,npcTimer=null,memoryTimer=null,memoryCovered=-1,dropSnapshot=null,selected=new Set();
+let rematch=null,rematchTimer=null,rematchBusy=false,rematchExpired=false,rematchMessage='';
 const message=(copy='')=>{dom.notice.textContent=copy;dom.notice.hidden=!copy;};
 function node(tag,txt){
  const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;
@@ -26,15 +27,18 @@ function gameIcon(d){
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',d);svg.append(path);return svg;
 }
 function gameMenu(focus=true){
+ document.documentElement.dataset.view='lobby';
  $('game-options').hidden=true;dom.games.hidden=false;$('lounge-title').hidden=false;
  if(focus)(dom.games.querySelector('[data-game="'+picked+'"]')||$('lounge-title')).focus();
 }
 function choose(id){
- picked=id;dom.games.hidden=true;$('lounge-title').hidden=true;$('game-options').hidden=false;
+ picked=id;document.documentElement.dataset.view='mode';dom.games.hidden=true;$('lounge-title').hidden=true;$('game-options').hidden=false;
  $('game-title').textContent=titles[id];$('game-title').focus();
+ $('game-selected-icon').replaceChildren(gameIcon(gameCards[id][2]));
+ $('game-options').dataset.game=id;$('game-summary').textContent=gameCards[id][1];
  dom.seats.replaceChildren(...all[id].players.map(n=>{const o=node('option',n+' 人');o.value=n;return o;}));
  $('seats-label').hidden=all[id].players.length===1;
- $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'斗地主只支持三位真人联网，不支持人机。':'游客可玩人机；好友房和公开匹配需要登录。';
+ $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'仅限三人真人对局':'真人对局需要潼Chat 账号';
  $('rank').textContent='';message();
 }
 Object.keys(all).forEach((id,index)=>{
@@ -48,21 +52,44 @@ Object.keys(all).forEach((id,index)=>{
 });
 $('change-game').onclick=()=>{message();gameMenu();};
 async function api(payload,path='/api/online-games'){
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
- let d;try{d=await r.json();}catch{throw Error('联机服务还没开放，或暂时连不上。人机练习仍可使用。');}
- if(!r.ok){const e=Error(d.error||'暂时无法连接。');e.status=r.status;e.code=d.code;throw e;}return d;
+ const request=async()=>{
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
+  let d;try{d=await r.json();}catch{throw Error('暂时连不上棋室。人机练习仍可使用。');}
+  if(!r.ok){const e=Error(d.error||'暂时无法连接。');e.status=r.status;e.code=d.code;throw e;}return d;
+ };
+ try{const value=await request();if(path==='/api/online-games')$('login-help').hidden=true;return value;}
+ catch(e){
+  // Only a first, explicit authentication rejection is safe to retry: the server
+  // rejects it before a room operation. Never retry a network error or a move.
+  if(!embedded||path!=='/api/online-games'||e.status!==401||e.code!=='login'||
+     !['join','create','match','rank'].includes(payload.action))throw e;
+  await new Promise(ok=>setTimeout(ok,700));
+  const value=await request();$('login-help').hidden=true;return value;
+ }
 }
-function fail(e){if(e.status===401)$('login-help').hidden=false;message(e.message);}
+function fail(e){
+ if(e.status===401){
+  $('login-help').hidden=false;
+  if(embedded){message('暂时没接上 App 的登录状态。已登录的话，返回后重新打开棋室再试。');return;}
+ }
+ message(e.message);
+}
+function resetRematch(){
+ clearTimeout(rematchTimer);rematchTimer=null;rematch=null;rematchBusy=false;rematchExpired=false;rematchMessage='';
+}
 function open(modeName){
- mode=modeName;selected.clear();dom.lounge.hidden=true;dom.table.hidden=false;$('friend-picker').hidden=true;
+ resetRematch();
+ mode=modeName;document.documentElement.dataset.view='table';memoryCovered=-1;dropSnapshot=null;selected.clear();dom.lounge.hidden=true;dom.table.hidden=false;$('friend-picker').hidden=true;
  $('result').textContent='';message();dom.arena.replaceChildren();
 }
 function leave(){
- epoch++;clearTimeout(loop);clearTimeout(npcTimer);loop=null;busy=false;
+ resetRematch();
+ document.documentElement.classList.remove('land-active');$('land-rules').hidden=true;$('land-rules').open=false;
+ epoch++;clearTimeout(loop);clearTimeout(npcTimer);clearTimeout(memoryTimer);loop=null;busy=false;
  const old=room;mode=null;room=null;game=null;selected.clear();dom.table.hidden=true;dom.lounge.hidden=false;message();gameMenu();
  if(old?.status==='lobby')void api({action:'cancel',room:old.id}).catch(()=>{});
 }
-$('back').onclick=leave;
+$('back').onclick=()=>onlineSettled()?leaveRematch(false):leave();
 $('npc').onclick=()=>{if(picked==='landlord')return;open('npc');game=newGame(picked,choice());draw();};
 async function enter(action,code){
  if(busy)return;busy=true;message();const now=++epoch;
@@ -89,17 +116,17 @@ function schedule(){
    if(document.hidden||busy){schedule();return;}
    const update=await api({action:'get',room:id});if(token!==epoch||room?.id!==id)return;
    if(update.revision!==room.revision){room=update;game=update.state;draw();}
-  }catch(e){if(token!==epoch)return;if([401,404].includes(e.status)){message(e.message);return;}message('连接暂不稳定，正在重试…');}
+  }catch(e){if(token!==epoch)return;if(e.status===401){fail(e);return;}if(e.status===404){message(e.message);return;}message('连接暂不稳定，正在重试…');}
   if(token===epoch)schedule();
  },room.status==='lobby'?2200:1800);
 }
 function onlineTurn(){return game?.status==='playing'&&game.turn===room?.seat;}
 async function move(value){
- if(!game||game.status!=='playing'||busy)return;
+ if(!game||game.status!=='playing'||busy||memoryPairPending(game))return;
  if(mode==='npc'){
    if(game.turn!==0)return;
-   try{game=playMove(game,0,value);draw();npc();}catch(e){message('这个位置现在不能下。');}
-   return;
+   try{game=playMove(game,0,value);}catch{message(game?.game==='memory'?'这张牌暂时不能翻。':'这个位置现在不能下。');return;}
+   draw();npc();return;
  }
  if(!onlineTurn())return;
  busy=true;const token=epoch;
@@ -115,59 +142,406 @@ function npc(){
   if(token!==epoch||mode!=='npc'||game.turn===0||game.status!=='playing')return;
   const seat=game.turn,m=npcMove(game,seat);
   if(m!==null){game=playMove(game,seat,m);draw();npc();}
- },game.game==='memory'?600:300);
+ },game.game==='memory'?(memoryPairPending(game)?1500:600):380);
 }
-const cardFace=c=>c>=52?(c===52?'小王':'大王'):[3,4,5,6,7,8,9,10,'J','Q','K','A','2'][Math.floor(c/4)]+['♠','♥','♣','♦'][c%4];
+const landRanks=['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+const landSuits=['♠','♥','♣','♦'],landSuitNames=['黑桃','红桃','梅花','方块'];
+function landCard(c,buttonCard=false){
+ const joker=c>=52,rank=joker?(c===52?'小王':'大王'):landRanks[Math.floor(c/4)];
+ const b=node(buttonCard?'button':'span');
+ b.className='land-card'+(c===53||!joker&&[1,3].includes(c%4)?' land-red':'')+(joker?' land-joker':'');
+ b.setAttribute('aria-label',joker?rank:landSuitNames[c%4]+rank);
+ if(buttonCard)b.type='button';
+ const r=node('span',rank);r.className='land-rank';r.setAttribute('aria-hidden','true');b.append(r);
+ if(!joker){
+  const suit=node('span',landSuits[c%4]);suit.className='land-suit';suit.setAttribute('aria-hidden','true');b.append(suit);
+ }
+ return b;
+}
+const landKind={straight:'顺子','pair-run':'连对',airplane:'飞机','airplane-singles':'飞机带单','airplane-pairs':'飞机带对','triple-single':'三带一','triple-pair':'三带二','four-singles':'四带二','four-pairs':'四带两对',bomb:'炸弹',rocket:'王炸'};
+function landRankLabel(n){return landRanks[n-3]||(n===16?'小王':n===17?'大王':'');}
+function landPlayLabel(type,rank){
+ const name=landRankLabel(rank);
+ if(type==='pair')return '出了一对 '+name;
+ if(type==='single')return '出了一张 '+name;
+ if(type==='triple')return '出了三个 '+name;
+ return '出了'+(landKind[type]||'牌');
+}
+const onlineSettled=()=>mode==='online'&&[2,3].includes(room?.seats)&&['won','draw'].includes(room.status);
+const roomIdPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+function readRematch(raw){
+ if(!raw||!['ready','present'].every(k=>Array.isArray(raw[k])&&raw[k].length===room.seats&&raw[k].every(x=>typeof x==='boolean'))||
+    typeof raw.solo!=='boolean'||!(raw.target===null||typeof raw.target==='string'&&roomIdPattern.test(raw.target)))throw Error('续局状态还没准备好，请再试一次。');
+ return {ready:raw.ready,present:raw.present,target:raw.target,solo:raw.solo};
+}
+async function followRematch(target,roundEpoch){
+ const next=await api({action:'get',room:target});
+ if(roundEpoch!==epoch||!onlineSettled())return false;
+ if(next.id!==target||next.game!==room.game||next.seats!==room.seats)throw Error('新一局正在准备，请稍候。');
+ epoch++;open('online');room=next;game=next.state;picked=next.game;draw();schedule();
+ return true;
+}
+function scheduleRematch(){
+ if(rematchTimer!==null||!onlineSettled()||rematchExpired)return;
+ const at=epoch,old=room.id;
+ rematchTimer=setTimeout(async()=>{
+  rematchTimer=null;
+  if(at!==epoch||!onlineSettled())return;
+  if(document.hidden||rematchBusy){scheduleRematch();return;}
+  try{
+   const next=readRematch(await api({action:'rematch_status',room:old}));
+   if(at!==epoch||rematchBusy||!onlineSettled())return;
+   const changed=JSON.stringify(next)!==JSON.stringify(rematch);
+   rematch=next;if(changed)draw();
+   if(next.target&&!rematchBusy){
+    rematchBusy=true;
+    try{await followRematch(next.target,at);}
+    finally{if(at===epoch)rematchBusy=false;}
+   }
+  }catch(e){
+   if(at!==epoch)return;
+   if(e.status===401){fail(e);return;}
+   if(e.status===404){rematchExpired=true;draw();return;}
+   // Keep the last confirmed display on a transient polling failure.
+  }finally{if(at===epoch)scheduleRematch();}
+ },1550);
+}
+async function readyForRematch(){
+ if(rematchBusy||!onlineSettled()||rematch?.ready?.[room.seat]||rematch?.solo)return;
+ const at=epoch,old=room.id;rematchBusy=true;rematchMessage='';draw();
+ try{
+  const next=readRematch(await api({action:'rematch_ready',room:old}));
+  if(at!==epoch)return;
+  rematch=next;
+  if(next.target)await followRematch(next.target,at);
+ }catch(e){
+  if(at===epoch)rematchMessage=e.status===401?'登录状态没接上，请返回再试。':(e.message||'暂时没有准备成功，请重试。');
+ }finally{if(at===epoch){rematchBusy=false;draw();}}
+}
+async function leaveRematch(queue){
+ if(rematchBusy||!onlineSettled())return;
+ const at=epoch,old=room.id,chosen=room.game,capacity=room.seats;rematchBusy=true;rematchMessage='';draw();
+ try{
+  const next=await api({action:'rematch_leave',room:old});
+  if(at!==epoch)return;
+  // If the table was filled in the same instant as the leave click, do not
+  // pretend the next room was cancelled. Open the already committed round.
+  if(next?.target){
+   await followRematch(next.target,at);
+   message('新一局刚刚配齐，已开始。');
+   return;
+  }
+ }catch(e){
+  if(at!==epoch)return;
+  if(e.status!==404){
+   rematchBusy=false;rematchMessage='暂时没能通知牌桌你已退出，请再试一次。';draw();return;
+  }
+ }
+ if(at===epoch){leave();if(queue){choose(chosen);dom.seats.value=String(capacity);await enter('match');}}
+}
+function renderRematchActions(parent,self){
+ const wrap=node('div');wrap.className='land-rematch';
+ const solo=rematch?.solo===true||rematchExpired;
+ const meReady=rematch?.ready?.[self]===true;
+ const vacant=rematch?.present?.some(x=>!x)===true;
+ const readyCount=rematch?.ready?.filter(Boolean).length??0;
+ const waiting=node('p',solo?(rematchExpired?'续局等待已结束，要重新匹配吗？':(room.seats===2?'和你对局的玩家已退出，要重新匹配吗？':'和你一起玩的两位玩家都已退出，要重新匹配吗？')):
+   meReady?(vacant?(room.access==='public'?(readyCount>=2?'已准备，等待匹配玩家补位。':'已准备，等另一位玩家准备后再补位。'):'已准备。好友房不会自动补入陌生人。'):'已准备，等其他玩家准备。'):'');
+ waiting.className='land-rematch-note';waiting.setAttribute('role','status');if(waiting.textContent)wrap.append(waiting);
+ const actions=node('div');actions.className='land-rematch-actions';
+ const repeat=button(solo?'重新匹配':meReady?'已准备':'再来一局',solo?()=>leaveRematch(true):readyForRematch,'primary');
+ const back=button('返回游戏菜单',()=>leaveRematch(false));
+ repeat.disabled=rematchBusy||(!solo&&meReady);back.disabled=rematchBusy;actions.append(repeat,back);wrap.append(actions);
+ if(rematchMessage){const error=node('p',rematchMessage);error.className='land-rematch-note';error.setAttribute('role','status');wrap.append(error);}
+ parent.append(wrap);
+}
+function landSeat(st,i,self){
+ const local=i===self, role=st.landlord===null?'':i===st.landlord?'地主':'农民';
+ const name=local?'你':seatLabel(i,self);
+ const seat=node('div');seat.className='land-seat';seat.dataset.seat=local?'self':i===(self+1)%3?'left':'right';
+ if(!local&&onlineSettled()&&rematch?.present?.[i]===false){
+  seat.classList.add('land-seat-empty');seat.setAttribute('aria-label','空位');return seat;
+ }
+ const active=st.status==='playing'&&st.turn===i;seat.classList.toggle('is-turn',active);
+ const avatar=node('span',Array.from(name)[0]||'·');avatar.className='land-avatar';avatar.setAttribute('aria-hidden','true');
+ const copy=node('div');copy.className='land-seat-copy';
+ const n=node('strong',local&&role?'你 · '+role:name);n.className='land-name';copy.append(n);
+ if(!local){
+  const meta=node('div');meta.className='land-seat-meta';
+  if(role){const tag=node('span',role);tag.className='land-tag'+(role==='地主'?' land-role':'');meta.append(tag);}
+  const count=node('span',st.handCounts[i]+' 张');count.className='land-count';meta.append(count);copy.append(meta);
+ }
+ seat.append(avatar,copy);
+ const pass=st.lastPlay&&st.passCount===1&&(st.lastPlay.seat+1)%3===i;
+ const bid=st.phase==='bidding'?st.bids[i]:null;
+ const ready=onlineSettled()&&rematch?.ready?.[i];
+ const action=ready?'已准备':pass?'过':active?(local?'轮到你':st.phase==='bidding'?'叫分中':'出牌中'):bid===0?'不叫':bid?bid+' 分':'';
+ if(action){const flag=node('span',action);flag.className='land-seat-flag'+(pass?' is-pass':'')+(ready?' is-ready':'');seat.append(flag);}
+ return seat;
+}
+function landSelectionLabel(){
+ const len=selected.size;
+ if(!len)return '点一下选牌，再点一下取消';
+ const cards=[...selected],rank=c=>c>=52?c:Math.floor(c/4);
+ const pair=len===2&&rank(cards[0])===rank(cards[1]);
+ return '已选 '+len+' 张'+(pair?' · 对 '+landRanks[rank(cards[0])]:'');
+}
+function landOutcome(st,self){
+ const draw=st.status==='draw',win=!draw&&
+   (st.winningSide==='landlord'?self===st.landlord:self!==st.landlord);
+ const side=st.winningSide==='landlord'?'地主':'农民';
+ const report=node('div');report.className='land-outcome';report.dataset.outcome=draw?'draw':win?'win':'loss';
+ report.setAttribute('role','status');report.setAttribute('aria-atomic','true');
+ const tag=node('p','本局结算');tag.className='land-outcome-kicker';
+ const title=node('h3',draw?'平局':win?'你获胜':'你输了');title.className='land-outcome-title';
+ const settledSeats=st.winningSide==='landlord'?[st.landlord]:[0,1,2].filter(i=>i!==st.landlord);
+ const namedWinners=settledSeats.filter(i=>rematch?.present?.[i]!==false).map(i=>seatLabel(i,self));
+ const lossDetail=namedWinners.length?namedWinners.join('、')+' 获胜（'+side+'）':side+'获胜';
+ const detail=node('p',draw?'无人叫地主':win?'你是'+side:lossDetail);detail.className='land-outcome-detail';
+ report.append(tag,title,detail);
+ const rank=room?.rank_result;
+ if(rank?.eligible){
+  const change=rank.deltas?.[self],current=rank.ratings?.[self];
+  if(Number.isFinite(change)&&Number.isFinite(current)){
+   const line=node('p','段位 '+(change>=0?'+':'')+change+' · 当前 '+current+' 分');line.className='land-outcome-points';report.append(line);
+  }
+ }else if(rank?.reason==='pair_limit'||draw){
+  const line=node('p',draw?'本局不计分':'今日同对手计分局数已达上限');line.className='land-outcome-points';report.append(line);
+ }
+ renderRematchActions(report,self);
+ return report;
+}
 function landlord(st){
- const mine=onlineTurn();
- const caption=st.handCounts.map((n,i)=>'玩家 '+(i+1)+'：'+n+' 张'+(i===st.landlord?'（地主）':'')).join('　');
- dom.arena.append(node('p',caption));if(st.bottom?.length)dom.arena.append(node('p','底牌：'+st.bottom.map(cardFace).join(' ')));
- if(st.lastPlay)dom.arena.append(node('p','上手：玩家 '+(st.lastPlay.seat+1)+' · '+st.lastPlay.cards.map(cardFace).join(' ')));
+ const self=room.seat,mine=onlineTurn(),playing=st.phase==='playing';
+ const panel=node('div');panel.className='land-room';
+ const info=node('div');info.className='land-info';
+ const presentCount=onlineSettled()&&rematch?rematch.present.filter(Boolean).length:room.joined;
+ const modeTag=node('span',(room.access==='public'?'公开匹配':'好友房')+' · '+presentCount+'/'+room.seats+' 人');modeTag.className='land-tag';
+ const bottom=node('div');bottom.className='land-bottom';bottom.append(node('span','底牌'));
+ if(st.bottom.length){for(const card of st.bottom)bottom.append(landCard(card));}
+ else for(let i=0;i<3;i++){const back=node('span','✦');back.className='land-back';back.setAttribute('aria-label','未公开的底牌');bottom.append(back);}
+ info.append(modeTag,bottom);panel.append(info);
+ const seats=node('div');seats.className='land-opponents';
+ seats.append(landSeat(st,(self+1)%3,self),landSeat(st,(self+2)%3,self));panel.append(seats);
+ const table=node('div');table.className='land-felt';
+ const central=node('div');central.className='land-center';
+ const settled=st.status!=='playing';
+ if(settled){
+  table.classList.add('land-felt-settled');central.append(landOutcome(st,self));
+ }else{
+ const tag=node('p',st.lastPlay?'桌面 · 上一手':st.phase==='bidding'?'叫地主':'桌面');tag.className='land-felt-tag';
+ let playTitle=st.status!=='playing'?'本局结束':st.phase==='bidding'?(st.highestBid?'当前叫分：'+st.highestBid+' 分':'等待首轮叫分'):'新一轮 · 等待首出';
+ if(st.lastPlay){
+  const prev=st.lastPlay,who=seatLabel(prev.seat,self);
+  playTitle=who+landPlayLabel(prev.combo?.type,prev.combo?.rank);
+ }
+ const headline=node('p',playTitle);headline.className='land-play-title';
+ central.append(tag,headline);
+ if(st.lastPlay){
+  const cards=node('div');cards.className='land-last-cards';cards.dataset.count=st.lastPlay.cards.length;
+  cards.dataset.group=st.lastPlay.cards.length>10?'large':st.lastPlay.cards.length>5?'medium':'small';
+  cards.setAttribute('aria-label','上一手');
+  for(const card of st.lastPlay.cards)cards.append(landCard(card));
+  central.append(cards);
+ }else{
+  const n=node('span',st.phase==='bidding'?'叫到 3 分直接成为地主':'先出牌的人不能过牌');n.className='land-center-hint';central.append(n);
+ }
+ }
+ table.append(central,landSeat(st,self,self));panel.append(table);
+ const tray=node('div');tray.className='land-tray';
+ const handtitle=node('div');handtitle.className='land-hand-title';
+ handtitle.append(node('strong','我的手牌'),node('span',st.hand.length+' 张'));
+ const hand=node('div');hand.className='hand land-hand';
+ const count=Math.max(1,st.hand.length);
+ hand.style.setProperty('--count',String(count));
+ hand.style.setProperty('--interval','calc((100% - var(--hand-card-w)) / '+Math.max(1,count-1)+')');
+ const feedback=node('p',playing?landSelectionLabel():st.phase==='bidding'?(mine?'轮到你叫分':'等待其他人叫分'):'本局已结束');feedback.className='land-feedback';
+ let playButton;
+ for(const [i,c] of st.hand.entries()){
+  const b=landCard(c,true);
+  b.style.setProperty('--i',String(i));b.setAttribute('aria-pressed',String(selected.has(c)));b.disabled=!mine||!playing;
+  b.onclick=()=>{
+   if(busy||!onlineTurn())return;
+   if(selected.has(c))selected.delete(c);else selected.add(c);
+   b.setAttribute('aria-pressed',String(selected.has(c)));feedback.textContent=landSelectionLabel();
+   playButton.disabled=!selected.size;message();
+  };
+  hand.append(b);
+ }
+ tray.append(handtitle,hand,feedback);
  if(st.phase==='bidding'){
-  dom.arena.append(node('p','当前叫分：'+st.highestBid+' 分'));
-  const row=node('div');row.className='actions';for(const v of [0,1,2,3]){const b=button(v?v+' 分':'不叫',()=>move({type:'bid',value:v}));b.disabled=!mine||(v!==0&&v<=st.highestBid);row.append(b);}dom.arena.append(row);
+  const row=node('div');row.className='land-actions land-bids';
+  for(const v of [0,1,2,3]){const b=button(v?v+' 分':'不叫',()=>move({type:'bid',value:v}),v===3?'primary':'');b.disabled=!mine||(v!==0&&v<=st.highestBid);row.append(b);}
+  tray.append(row);
+ }else if(playing){
+  const actions=node('div');actions.className='land-actions';
+  playButton=button('出牌',()=>move({type:'play',cards:[...selected]}),'primary');
+  const pass=button('过牌',()=>move({type:'pass'}));
+  playButton.disabled=!mine||!selected.size;pass.disabled=!mine||!st.lastPlay||st.lastPlay.seat===self;
+  actions.append(playButton,pass);tray.append(actions);
  }
- const hand=node('div');hand.className='hand';
- for(const c of st.hand||[]){
-   const b=button(cardFace(c),()=>{if(selected.has(c))selected.delete(c);else selected.add(c);b.setAttribute('aria-pressed',String(selected.has(c)));});
-   if(c===53||c<52&&[1,3].includes(c%4))b.classList.add('red');b.setAttribute('aria-pressed',String(selected.has(c)));b.disabled=!mine||st.phase!=='playing';hand.append(b);
- }
- dom.arena.append(hand);
- if(st.phase==='playing'){
-  const buttons=node('div');buttons.className='actions';const p=button('出牌',()=>move({type:'play',cards:[...selected]}),'primary');
-  const pass=button('过牌',()=>move({type:'pass'}));p.disabled=!mine;pass.disabled=!mine||!st.lastPlay||st.lastPlay.seat===room.seat;buttons.append(p,pass);dom.arena.append(buttons);
- }
+ if(!settled||st.hand.length)panel.append(tray);dom.arena.append(panel);
 }
-function board(st){
- const local=mode==='npc',seat=local?0:room.seat,can=st.status==='playing'&&st.turn===seat;
- const view=local?playerView(st,0):st,zone=node('div');zone.className='board w'+st.width;
+function seatLabel(seat,self){
+ if(seat===self)return '你';
+ if(mode==='npc')return game?.players===3?'NPC '+(seat+1):'NPC';
+ const name=room?.player_names?.[seat];
+ return typeof name==='string'&&name.trim()?name.trim():game?.players===3?(seat===(self+1)%3?'左侧对手':'右侧对手'):'对手';
+}
+function winners(st,self){
+ if(st.game!=='landlord'){if(st.winner===self)return '你获胜';const name=mode==='npc'?'NPC':seatLabel(st.winner,self);return name+' 获胜';}
+ const farmerWin=st.winningSide==='farmers';
+ const won=farmerWin?[0,1,2].filter(n=>n!==st.landlord):[st.landlord];
+ const others=won.filter(n=>n!==self).map(n=>seatLabel(n,self));
+ if(won.includes(self))return farmerWin?'你获胜（农民）':'你获胜（地主）';
+ return others.join('、')+' 获胜（'+(farmerWin?'农民':'地主')+'）';
+}
+function memoryPairPending(st){
+ return st.game==='memory'&&st.reveal?.length===2&&st.reveal.every(i=>st.board[i]===-1)&&memoryCovered!==st.ply;
+}
+function presentMemory(st){
+ clearTimeout(memoryTimer);
+ if(!memoryPairPending(st))return false;
+ const ply=st.ply,token=epoch;
+ memoryTimer=setTimeout(()=>{
+  if(token!==epoch||game?.game!=='memory'||game.ply!==ply)return;
+  memoryCovered=ply;draw();
+ },1250);
+ return true;
+}
+function board(st,parent){
+ const local=mode==='npc',seat=local?0:room.seat;
+ // st is the authoritative local board or the already-sanitized remote view.
+ const view=local?playerView(st,seat):st,pending=memoryPairPending(st);
+ const can=st.status==='playing'&&st.turn===seat&&!pending;
+ const zone=node('div');zone.className='board w'+st.width+' board-'+st.game;
+ if(st.game==='gomoku'){
+  const ns='http://www.w3.org/2000/svg',grid=document.createElementNS(ns,'svg'),lines=document.createElementNS(ns,'path');
+  grid.setAttribute('viewBox','0 0 15 15');grid.setAttribute('class','gomoku-grid');grid.setAttribute('aria-hidden','true');
+  lines.setAttribute('d',Array.from({length:15},(_,i)=>'M.5 '+(i+.5)+'H14.5 M'+(i+.5)+' .5V14.5').join(' '));
+  grid.append(lines);zone.append(grid);
+ }
  const moves=can?new Set(legalMoves(st)):null;
  const labels=st.game==='tictactoe'?['×','○']:['●','○','◆'];
- if(st.game==='reversi'||st.game==='memory')dom.arena.append(node('p',st.scores?.map((x,i)=>'玩家 '+(i+1)+'：'+x).join('　')||''));
- for(let i=0;i<st.board.length;i++){
-  const col=i%st.width,owner=st.board[i],v=st.game==='memory'?view.faces?.[i]:null;
-  const label=st.game==='memory'?(v===null||v===undefined?'？':['🍋','🍎','🌙','🌻','🎈','⭐','🍀','🍒'][v]||String(v)):(owner<0?'':labels[owner]);
-  const target=st.game==='connect4'?col:i;
-  const b=button(label,()=>move(target));b.setAttribute('aria-label',st.game==='connect4'?'第 '+(col+1)+' 列':'第 '+(Math.floor(i/st.width)+1)+' 行第 '+(col+1)+' 列 '+label);
-  b.disabled=!can||(moves?!moves.has(target):(st.game==='connect4'?st.board[col]!==-1:st.game!=='reversi'&&owner!==-1));
-  if(owner>=0)b.classList.add('p'+owner);
-  if(st.lastMove===i)b.classList.add('last');zone.append(b);
+ let falling=-1;
+ if(st.game==='connect4'){
+  if(dropSnapshot&&st.ply===dropSnapshot.ply+1&&Number.isInteger(st.lastMove)&&
+     dropSnapshot.board[st.lastMove]===-1&&st.board[st.lastMove]>=0)falling=st.lastMove;
+  dropSnapshot={ply:st.ply,board:st.board.slice()};
  }
- dom.arena.append(zone);
+ for(let i=0;i<st.board.length;i++){
+  const col=i%st.width,row=Math.floor(i/st.width),owner=st.board[i],memory=st.game==='memory';
+  const v=memory&&!(owner<0&&memoryCovered===st.ply)?view.faces?.[i]:null;
+  const face=memory?(v==null?'✦':['🍋','🍎','🌙','🌻','🎈','⭐','🍀','🍒'][v]||String(v)):(owner<0?'':labels[owner]);
+  const target=st.game==='connect4'?col:i;
+  const b=button('',()=>move(target));b.dataset.row=row;b.dataset.col=col;
+  const visible=memory?v!=null:owner>=0;
+  const piece=node('span',st.game==='gomoku'||st.game==='connect4'?'':face);piece.className='board-piece';piece.setAttribute('aria-hidden','true');b.append(piece);
+  b.setAttribute('aria-label',st.game==='connect4'?'第 '+(col+1)+' 列':
+     '第 '+(row+1)+' 行第 '+(col+1)+' '+(st.game==='gomoku'?'个交点':'列')+(visible?' '+face:''));
+  b.disabled=!can||!moves.has(target);
+  if(memory&&visible)b.classList.add('face-up');
+  if(st.game==='reversi'&&moves?.has(i)&&owner<0)b.classList.add('can-land');
+  if(owner>=0)b.classList.add('p'+owner);
+  if(st.winningLine?.includes(i))b.classList.add('winning');
+  if(st.lastMove===i)b.classList.add('last');
+  if(falling===i)piece.classList.add('drop','drop-'+row);
+  zone.append(b);
+ }
+ parent.append(zone);
 }
+const boardTips={
+ gomoku:'点横竖线的交点落子，先连成五子就赢。',
+ tictactoe:'在九宫格内落子，先连成横、竖或斜线就赢。',
+ connect4:'点一列让棋子落下，先连成四子就赢。',
+ reversi:'夹住对方棋子就能翻面；结束时棋子多的人赢。',
+ memory:'每次翻两张。相同得一分并继续，翻错就盖回去换人。'
+};
+const boardActions={gomoku:'落子',tictactoe:'落子',connect4:'落子',reversi:'落子',memory:'翻牌'};
+function boardSeat(st,seat,self){
+ const local=seat===self,el=node('div');
+ el.className='land-seat tabletop-seat';el.dataset.owner=String(seat);
+ el.dataset.seat=local?'self':st.players===2?'top':seat===(self+1)%st.players?'left':'right';
+ if(!local&&onlineSettled()&&rematch?.present?.[seat]===false){el.classList.add('land-seat-empty');el.setAttribute('aria-label','空位');return el;}
+ const active=st.status==='playing'&&st.turn===seat;
+ const ready=onlineSettled()&&rematch?.ready?.[seat]===true;
+ el.classList.toggle('is-turn',active);
+ const marks=st.game==='tictactoe'?['×','○']:['●','○','◆'];
+ const marker=node('span',st.game==='memory'?'✦':marks[seat]);marker.className='tabletop-marker';marker.setAttribute('aria-hidden','true');
+ const copy=node('div');copy.className='land-seat-copy';
+ const label=node('strong',seatLabel(seat,self));label.className='land-name';copy.append(label);
+ const side=st.game==='tictactoe'?['叉方','圈方'][seat]:['先手','次席','第三席'][seat];
+ const count=Array.isArray(st.scores)?st.scores[seat]+(st.game==='memory'?' 对':' 枚'):side;
+ const data=node('span',count);data.className='tabletop-seat-data';copy.append(data);
+ el.append(marker,copy);
+ if(active||ready){
+  const flag=node('span',ready?'已准备':local?'轮到你':boardActions[st.game]+'中');
+  flag.className='land-seat-flag'+(ready?' is-ready':'');el.append(flag);
+ }
+ return el;
+}
+function boardOutcome(st,self){
+ const tied=st.status==='draw',won=!tied&&st.winner===self;
+ const result=node('div');result.className='land-outcome tabletop-outcome';result.dataset.outcome=tied?'draw':won?'win':'loss';
+ result.setAttribute('role','status');result.setAttribute('aria-atomic','true');
+ const kicker=node('p','本局结算');kicker.className='land-outcome-kicker';
+ const title=node('h3',tied?'平局':won?'你获胜':'你输了');title.className='land-outcome-title';
+ const label=tied?'本局未分胜负':won?'本局胜利':(rematch?.present?.[st.winner]===false?'对手':seatLabel(st.winner,self))+' 获胜';
+ const detail=node('p',label);detail.className='land-outcome-detail';
+ result.append(kicker,title,detail);
+ const rank=room?.rank_result,points=node('p',mode==='npc'?'人机练习 · 不计段位':
+  rank?.eligible&&Number.isFinite(rank.deltas?.[self])&&Number.isFinite(rank.ratings?.[self])?
+    '段位 '+(rank.deltas[self]>=0?'+':'')+rank.deltas[self]+' · 当前 '+rank.ratings[self]+' 分':
+    rank?.reason==='pair_limit'?'今日同对手计分局数已达上限':'本局不计段位');
+ points.className='land-outcome-points';result.append(points);
+ if(onlineSettled())renderRematchActions(result,self);
+ else if(mode==='npc'){
+  const actions=node('div');actions.className='land-rematch-actions';
+  const again=button('再来一局',()=>{const players=st.players,id=st.game;epoch++;clearTimeout(npcTimer);clearTimeout(memoryTimer);open('npc');picked=id;game=newGame(id,players);draw();},'primary');
+  actions.append(again,button('返回游戏菜单',leave));
+  const wrap=node('div');wrap.className='land-rematch';wrap.append(actions);result.append(wrap);
+ }
+ return result;
+}
+function boardTable(st){
+ const self=mode==='npc'?0:room.seat,table=node('div');table.className='land-room tabletop';table.dataset.boardGame=st.game;
+ const meta=node('div');meta.className='tabletop-meta';
+ const host=mode==='npc'?'人机练习 · 不计段位':(room.access==='public'?'公开匹配':'好友房')+' · '+(rematch?.present?.filter(Boolean).length??room.joined)+'/'+st.players+' 人';
+ const tag=node('span',host);tag.className='land-tag';
+ const moves=node('span',st.ply+' '+(st.game==='memory'?'次翻牌':'步'));moves.className='tabletop-moves';meta.append(tag,moves);table.append(meta);
+ const opponents=node('div');opponents.className='land-opponents tabletop-opponents';opponents.dataset.count=String(st.players-1);
+ for(let i=1;i<st.players;i++)opponents.append(boardSeat(st,(self+i)%st.players,self));
+ const mount=node('div');mount.className='tabletop-mount';
+ if(st.status!=='playing')mount.classList.add('has-outcome');
+ board(st,mount);
+ if(st.status!=='playing'){
+  const center=node('div');center.className='tabletop-overlay';center.append(boardOutcome(st,self));mount.append(center);
+ }
+ const footer=node('div');footer.className='tabletop-footer';footer.append(boardSeat(st,self,self));
+ const help=node('p',st.status==='playing'&&memoryPairPending(st)?'图案不同，马上盖回去…':boardTips[st.game]);help.className='table-tip';
+ table.append(opponents,mount,footer,help);dom.arena.append(table);
+}
+
 function draw(){
  const isOnline=mode==='online',id=game?.game||room?.game||picked;
- $('table-title').textContent=titles[id];$('room-info').textContent=isOnline?(room.access==='public'?'公开匹配':'好友房')+' · '+room.joined+'/'+room.seats+' 人':'人机练习 · 不计 Rank';
+ const round=!!game;
+ document.documentElement.classList.toggle('land-active',round);
+ $('land-rules').hidden=!round;
+ if(round)$('land-rules').querySelector('p').textContent=id==='landlord'?'三人叫分，3 分直接拿地主。桌面显示当前要压的牌；两人都过牌后，上一手出牌者重新领出。':boardTips[id]||'';
+ $('table-title').textContent=titles[id];$('room-info').textContent=isOnline?(room.access==='public'?'公开匹配':'好友房')+' · '+room.joined+'/'+room.seats+' 人':'人机练习 · 不计段位';
  $('invites').hidden=!isOnline||room.access!=='private'||room.status!=='lobby';
  if(isOnline&&room.code)$('invitation-code').textContent=room.code;
+ $('table-tip').hidden=true;
  if(!game){dom.turn.textContent='等待其他玩家加入…';return;}
- const view=mode==='npc'?playerView(game,0):game;
- dom.turn.textContent=game.status==='playing'?(game.game==='landlord'&&game.phase==='bidding'?'叫地主 · ':'')+(game.turn===(isOnline?room.seat:0)?'轮到你':'轮到玩家 '+(game.turn+1)):game.status==='draw'?'本局结束：平局':'本局结束';
- const self=isOnline?room.seat:0;const winnerText=game.game==='landlord'?(game.winningSide==='farmers'?'农民胜':'地主胜'):game.winner===self?'你赢了':'玩家 '+(game.winner+1)+' 获胜';
- const rank=room?.rank_result;
- $('result').textContent=game.status==='playing'?'':(game.status==='won'?winnerText:game.game==='landlord'?'所有人不叫，本局不计分。':'平局')+
-    (rank?.eligible?' · Rank '+(rank.deltas[self]>=0?'+':'')+rank.deltas[self]+'，当前 '+rank.ratings[self]+' 分':rank?.reason==='pair_limit'?' · 今日同对手计分局数已达上限。':'');
- dom.arena.replaceChildren();if(view.game==='landlord')landlord(view);else board(view);
+ const self=isOnline?room.seat:0,waiting=presentMemory(game);
+ dom.turn.textContent=game.status==='playing'?
+   waiting?'图案不同，马上盖回去…':(game.game==='landlord'&&game.phase==='bidding'?'叫地主 · ':'')+
+   (game.turn===self?(game.game==='memory'?'轮到你 · '+(game.reveal?.length===1?'再翻一张':'翻第一张'):'轮到你'):'轮到 '+seatLabel(game.turn,self)):
+   game.status==='draw'?'本局结束：平局':'本局结束';
+ $('result').textContent='';
+ dom.arena.replaceChildren();
+ if(game.game==='landlord')landlord(game);else boardTable(game);
+ if(onlineSettled())scheduleRematch();
 }
 $('copy').onclick=async()=>{if(room?.code)try{await navigator.clipboard.writeText(inviteText(room.game,room.code));message('已复制邀请链接和邀请码。');}catch{message('复制失败，可以手动复制上面的邀请码。');}};
 $('load-friends').onclick=async()=>{
