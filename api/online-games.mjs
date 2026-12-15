@@ -39,7 +39,7 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
   res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Cookie, Origin');
   res.setHeader('X-Content-Type-Options','nosniff');
   const fail=key=>{const [status,message]=errors[key]||[503,'棋室暂时无法连接，请稍后重试。'];return res.status(status).json({code:key,error:message});};
-  if(env.TONG_GAMES_ENABLED!=='1')return fail('unavailable');
+  if(env.TONG_GAMES_ENABLED!=='1'&&!(env.TONG_GAMES_ENABLED==null&&env.VERCEL_ENV==='production'))return fail('unavailable');
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'仅支持 POST。'});}
   if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||req.headers['sec-fetch-site']==='cross-site')
    return res.status(403).json({error:'请从潼Chat 打开联机小游戏。'});
