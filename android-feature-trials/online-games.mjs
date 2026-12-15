@@ -2,7 +2,10 @@ import {games,newGame,playMove,playerView,npcMove,legalMoves} from './online-boa
 import {inviteText} from './game-invite.mjs';
 const $=id=>document.getElementById(id),dom={games:$('games'),notice:$('notice'),arena:$('arena'),seats:$('seats'),turn:$('turn'),table:$('table'),lounge:$('lounge')};
 const all={...games,landlord:{title:'斗地主',players:[3]}},titles={gomoku:'五子棋',tictactoe:'井字棋',connect4:'四子棋',reversi:'黑白棋',memory:'记忆翻牌',landlord:'斗地主'};
-const style=new URLSearchParams(location.search).get('theme');if(new URLSearchParams(location.search).get('app')==='1') $('login-help').textContent='真人对局需要登录。在潼Chat 内登录后，再返回棋室。';document.documentElement.dataset.theme=style==='dark'?'dark':'light';
+const params=new URLSearchParams(location.search),style=params.get('theme');
+const embedded=params.get('app')==='1'||style==='light'||style==='dark';
+if(embedded) $('login-help').textContent='真人对局需要登录。在潼Chat 内登录后，再返回棋室。';
+document.documentElement.dataset.theme=style==='dark'?'dark':'light';
 let picked='gomoku', mode=null,game=null,room=null,loop=null,busy=false,epoch=0,npcTimer=null,selected=new Set();
 const message=(copy='')=>{dom.notice.textContent=copy;dom.notice.hidden=!copy;};
 function node(tag,txt){
@@ -10,13 +13,40 @@ function node(tag,txt){
 }
 function button(txt,fn,cls){const b=node('button',txt);b.type='button';if(cls)b.className=cls;b.onclick=fn;return b;}
 const choice=()=>Number(dom.seats.value);
-function choose(id){
- picked=id;dom.games.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===id)));
- dom.seats.replaceChildren(...all[id].players.map(n=>{const o=node('option',n+' 人');o.value=n;return o;}));
- $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'斗地主只支持三位真人联网，不支持人机。':'游客可玩人机；好友房和公开匹配需要登录。';
- $('rank').textContent='';
+const gameCards={
+ gomoku:['GOMOKU','凑成五子连线，可约两人或三人对局。','M4 5h16M4 12h16M4 19h16M5 4v16M12 4v16M19 4v16M5 5h.01M12 12h.01M19 19h.01'],
+ tictactoe:['TIC TAC TOE','九格里抢先连成一条线。','M9 3v18M15 3v18M3 9h18M3 15h18M4.5 4.5l3 3m0-3-3 3M17 18a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z'],
+ connect4:['CONNECT FOUR','把棋子落进棋架，先连四颗就赢。','M4 4h16v16H4zM8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01'],
+ reversi:['REVERSI','夹住对方棋子，把棋盘翻成你的颜色。','M13 9a5 5 0 1 0-10 0 5 5 0 0 0 10 0Zm8 6a5 5 0 1 0-10 0 5 5 0 0 0 10 0ZM5 9h6'],
+ memory:['MEMORY','翻出相同图案，看看谁记得更牢。','M3 5h7v14H3zM14 5h7v14h-7zM6.5 9v6m-2-3h4m9-3v6m-2-3h4'],
+ landlord:['LANDLORD','三人真人联网，一位地主对两位农民。','m6 5 7-2 5 14-7 2zM4 9l-1 12 8 1m7-16 3 11-4 1M10 8l4 6']
+};
+function gameIcon(d){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',d);svg.append(path);return svg;
 }
-for(const id of Object.keys(all)){const b=button(titles[id],()=>choose(id));b.dataset.game=id;dom.games.append(b);}choose('gomoku');
+function gameMenu(focus=true){
+ $('game-options').hidden=true;dom.games.hidden=false;$('lounge-title').hidden=false;
+ if(focus)(dom.games.querySelector('[data-game="'+picked+'"]')||$('lounge-title')).focus();
+}
+function choose(id){
+ picked=id;dom.games.hidden=true;$('lounge-title').hidden=true;$('game-options').hidden=false;
+ $('game-title').textContent=titles[id];$('game-title').focus();
+ dom.seats.replaceChildren(...all[id].players.map(n=>{const o=node('option',n+' 人');o.value=n;return o;}));
+ $('seats-label').hidden=all[id].players.length===1;
+ $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'斗地主只支持三位真人联网，不支持人机。':'游客可玩人机；好友房和公开匹配需要登录。';
+ $('rank').textContent='';message();
+}
+Object.keys(all).forEach((id,index)=>{
+ const [tag,description,icon]=gameCards[id],b=button('',()=>choose(id),'game-tile');
+ b.dataset.game=id;b.setAttribute('aria-label',titles[id]);b.setAttribute('aria-describedby','game-desc-'+id);
+ const badge=node('span');badge.className='game-icon';badge.append(gameIcon(icon));
+ const copy=node('span'),label=node('span',String(index+1).padStart(2,'0')+' / '+tag),title=node('strong',titles[id]),desc=node('span',description);
+ copy.className='game-copy';label.className='game-kicker';desc.className='game-desc';desc.id='game-desc-'+id;
+ const arrow=node('span','↗');arrow.className='game-arrow';arrow.setAttribute('aria-hidden','true');
+ copy.append(label,title,desc);b.append(badge,copy,arrow);dom.games.append(b);
+});
+$('change-game').onclick=()=>{message();gameMenu();};
 async function api(payload,path='/api/online-games'){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify(payload),signal:AbortSignal.timeout(10000)});
  let d;try{d=await r.json();}catch{throw Error('联机服务还没开放，或暂时连不上。人机练习仍可使用。');}
@@ -29,7 +59,7 @@ function open(modeName){
 }
 function leave(){
  epoch++;clearTimeout(loop);clearTimeout(npcTimer);loop=null;busy=false;
- const old=room;mode=null;room=null;game=null;selected.clear();dom.table.hidden=true;dom.lounge.hidden=false;message();
+ const old=room;mode=null;room=null;game=null;selected.clear();dom.table.hidden=true;dom.lounge.hidden=false;message();gameMenu();
  if(old?.status==='lobby')void api({action:'cancel',room:old.id}).catch(()=>{});
 }
 $('back').onclick=leave;
@@ -45,7 +75,8 @@ async function enter(action,code){
 $('friends').onclick=()=>enter('create');$('match').onclick=()=>enter('match');
 $('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{12}$/.test(code)){message('请填写 12 位邀请码。');return;}enter('join',code);};
 $('rank-button').onclick=async()=>{
- try{const r=await api({action:'rank',game:picked});$('rank').textContent=titles[picked]+' · '+r.rating+' 分 · 第 '+r.position+' 名 · '+r.played+' 局计分';}
+ const id=picked;
+ try{const r=await api({action:'rank',game:id});if(picked!==id||$('game-options').hidden)return;$('rank').textContent=titles[id]+' · '+r.rating+' 分 · 第 '+r.position+' 名 · '+r.played+' 局计分';}
  catch(e){fail(e);}
 };
 const linked=new URLSearchParams(location.search).get('join');

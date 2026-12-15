@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "features": [
+    {
+      "id": "site-album",
+      "icon": "album",
+      "title": "站点相册",
+      "description": "浏览本站公开的照片、截图和壁纸。",
+      "path": "/android-feature-trials/site-album.html",
+      "nativeSince": null
+    },
+    {
+      "id": "online-games",
+      "icon": "blocks",
+      "title": "联机小游戏",
+      "description": "玩五子棋、斗地主等六款游戏，支持好友约局和在线匹配。",
+      "path": "/android-feature-trials/online-games.html",
+      "nativeSince": 70
+    }
+  ]
+}

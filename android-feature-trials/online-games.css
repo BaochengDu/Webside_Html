@@ -1,3 +1,39 @@
 :root{color-scheme:light;--paper:#faf7ff;--card:#fff;--ink:#291b3c;--soft:#635473;--line:#e1d6ee;--purple:#5c399f;--violet:#efe6ff;--yellow:#ffe798}
 :root[data-theme=dark]{color-scheme:dark;--paper:#21182b;--card:#2a2035;--ink:#f8f0ff;--soft:#cebddb;--line:#574668;--purple:#d0aaff;--violet:#42305d;--yellow:#ffdc7c}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,sans-serif}main{max-width:650px;padding:16px;margin:auto}.hero{background:var(--violet);padding:20px;border:1px solid var(--line);border-radius:22px;margin-bottom:14px}.hero span{color:var(--purple);font-size:.76rem;font-weight:700;letter-spacing:.1em}.hero h1{margin:.25em 0;font-size:1.9rem}.hero p,.muted{color:var(--soft);margin:.45em 0;line-height:1.55;font-size:.9rem}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}.panel h2{font-size:1.15rem;margin:0 0 10px}.actions,.headline,.join{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.headline{justify-content:space-between}button,input,select{font:inherit;border:1px solid var(--line);border-radius:10px;min-height:42px;padding:7px 11px;background:var(--card);color:var(--ink)}button{cursor:pointer}button:disabled{cursor:default;opacity:.5}.primary{background:var(--yellow);color:#2b1d3f;font-weight:650}.game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}.game-grid button[aria-pressed=true]{color:var(--purple);background:var(--violet);border-color:var(--purple)}label select,label input{margin:4px 2px 4px 8px}.join input{min-width:9ch;max-width:100%;flex:1}.turn{font-weight:650;color:var(--purple);line-height:1.4}.notice{background:var(--violet);padding:10px 13px;border-radius:10px}.board{display:grid;gap:1px;max-width:510px;margin:0 auto;background:var(--line);padding:1px;border-radius:5px;overflow:hidden}.board.w3{grid-template-columns:repeat(3,minmax(0,1fr));max-width:320px}.board.w4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:360px}.board.w7{grid-template-columns:repeat(7,minmax(0,1fr))}.board.w8{grid-template-columns:repeat(8,minmax(0,1fr))}.board.w15{grid-template-columns:repeat(15,minmax(0,1fr))}.board button{display:grid;place-items:center;width:100%;min-height:0;aspect-ratio:1;line-height:1;padding:0;border:0;border-radius:0;font-weight:bold}.board.w15 button{font-size:clamp(.7rem,4vw,1.4rem)}.board button:disabled{opacity:1}.board .p0{color:var(--purple);background:var(--violet)}.board .p1{color:#7a4713;background:var(--yellow)}.board .p2{color:#166750;background:#ddf4e9}.board button:focus-visible,.hand button:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}.last{box-shadow:inset 0 0 0 2px var(--purple)}.hand{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.hand button{min-width:38px;min-height:46px;padding:3px;border-radius:8px}.hand button[aria-pressed=true]{background:var(--yellow);color:#291b3c;outline:2px solid var(--purple)}.red{color:#be3860}.join code,#invitation-code{letter-spacing:.1em;color:var(--purple);font-weight:750}.seat-info{font-size:.9rem;color:var(--soft)}[hidden]{display:none!important}
+
+
+/* The lobby uses the same card rhythm as the standalone arcade. */
+:root{--arcade-edge:#211a35;--arcade-dot:#e5daf8;--arcade-badge:#25203d;--arcade-kicker:#5431aa}
+:root[data-theme=dark]{--arcade-edge:#100a18;--arcade-dot:#3a2b49;--arcade-badge:#20192e;--arcade-kicker:#ead5ff}
+body{background-image:radial-gradient(var(--arcade-dot) 1px,transparent 1px);background-size:13px 13px}
+main{max-width:810px;padding:18px 16px 30px}
+.hero{padding:clamp(20px,5vw,36px);border:2px solid var(--arcade-edge);box-shadow:4px 5px var(--arcade-edge);margin-bottom:26px}
+#lounge{padding:0;border:0;background:transparent}
+#lounge-title{margin:0 0 12px 2px}
+.game-grid{grid-template-columns:minmax(0,1fr);gap:14px;margin:0 4px 24px 0}
+.game-tile{--tile:#e8dbfa;--symbol:#c7adff;display:grid;grid-template-columns:54px minmax(0,1fr) 19px;align-items:center;gap:13px;padding:14px;min-height:100px;text-align:left;background:var(--tile);border:2px solid var(--arcade-edge);border-radius:17px;box-shadow:4px 5px var(--arcade-edge)}
+.game-tile[data-game=tictactoe]{--tile:#d9f2e5;--symbol:#94e3ba}
+.game-tile[data-game=connect4]{--tile:#fce0ec;--symbol:#ffadcc}
+.game-tile[data-game=reversi]{--tile:#fff0b9;--symbol:#ffdc87}
+.game-tile[data-game=memory]{--tile:#deecff;--symbol:#a9d3ff}
+.game-tile[data-game=landlord]{--tile:#ebdffb;--symbol:#e8b7ff}
+:root[data-theme=dark] .game-tile[data-game=gomoku]{--tile:#4d3766}
+:root[data-theme=dark] .game-tile[data-game=tictactoe]{--tile:#28483f}
+:root[data-theme=dark] .game-tile[data-game=connect4]{--tile:#583649}
+:root[data-theme=dark] .game-tile[data-game=reversi]{--tile:#514128}
+:root[data-theme=dark] .game-tile[data-game=memory]{--tile:#334661}
+:root[data-theme=dark] .game-tile[data-game=landlord]{--tile:#57355e}
+.game-tile:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.game-tile:active{transform:translate(2px,2px);box-shadow:2px 3px var(--arcade-edge)}
+.game-icon{width:54px;height:54px;display:grid;place-items:center;background:var(--arcade-badge);border-radius:14px;transform:rotate(-4deg);color:var(--symbol)}
+.game-icon svg{width:31px;height:31px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+.game-copy{display:grid;gap:3px;min-width:0}.game-copy strong{font-size:1.19rem;line-height:1.2}
+.game-kicker{font:700 .72rem ui-monospace,monospace;letter-spacing:.08em;color:var(--arcade-kicker)}
+.game-desc{font-size:.86rem;line-height:1.45}
+.game-arrow{font-size:1.21rem;font-weight:800;text-align:right}
+#game-options,#lounge>.join{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px}
+#game-options{margin-bottom:16px}#game-options h2{margin:0;font-size:1.4rem}
+#rank:empty{display:none}
+@media(min-width:700px){.game-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+@media(max-width:340px){main{padding-inline:12px}.game-tile{grid-template-columns:42px minmax(0,1fr) 14px;gap:10px;padding:11px}.game-icon{width:42px;height:42px;border-radius:10px}.game-icon svg{width:26px;height:26px}}
