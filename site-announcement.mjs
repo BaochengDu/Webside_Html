@@ -9,6 +9,10 @@ export const announcementLines = Object.freeze([
   '预计 2027 年起，网站启用会员制，届时仅会员可使用网站功能。',
   '2027 年 6 月 30 日（含当天）前注册的账号可获得永久会员。',
 ]);
+const emphasis = new Set(['会员制', '仅会员']);
+export function noticeTextParts(line) {
+  return line.split(/(会员制|仅会员)/u).filter(Boolean).map(text => ({text, emphasis:emphasis.has(text)}));
+}
 let seen;
 function previous(today) {
   try { if (window.localStorage.getItem(KEY) === today) return true; } catch {}
@@ -41,7 +45,17 @@ function open() {
   heading.id = 'tongchat-notice-title';
   const copy = el('div');
   copy.id = 'tongchat-notice-copy';
-  copy.append(...announcementLines.map(line => el('p', line)));
+  copy.append(...announcementLines.map(line => {
+    const paragraph = el('p');
+    for (const part of noticeTextParts(line)) {
+      if (part.emphasis) {
+        const highlight = el('strong', part.text);
+        highlight.className = 'tongchat-notice-emphasis';
+        paragraph.append(highlight);
+      } else paragraph.append(document.createTextNode(part.text));
+    }
+    return paragraph;
+  }));
   const dismiss = el('button', '我知道了');
   dismiss.type = 'button';
   const focused = document.activeElement;

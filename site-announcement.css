@@ -7,3 +7,6 @@
 #tongchat-notice button{box-sizing:border-box;width:100%;min-height:2.8rem;padding:.6rem;margin-top:.75rem;border:1px solid #dec56b;border-radius:.8rem;background:#ffe47f;color:#301944;font:inherit;font-weight:700;cursor:pointer}
 #tongchat-notice button:focus-visible{outline:3px solid #7951ae;outline-offset:3px}
 :root[data-theme=dark] #tongchat-notice{background:#272033;color:#f6edff;border-color:#65527c}
+
+#tongchat-notice .tongchat-notice-emphasis{color:#b42335;font-weight:800}
+:root[data-theme=dark] #tongchat-notice .tongchat-notice-emphasis{color:#ff9aa5}

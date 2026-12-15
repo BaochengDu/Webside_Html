@@ -1,7 +1,7 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 const skip = new Set(['api','deploy','downloads','node_modules','source-archive','supabase','tests','vendor','android-release','windows-release']);
-const assets = '<link rel="stylesheet" href="/site-announcement.css?v=1">\n<script type="module" src="/site-announcement.mjs?v=1"></script>\n';
+const assets = '<link rel="stylesheet" href="/site-announcement.css?v=2">\n<script type="module" src="/site-announcement.mjs?v=2"></script>\n';
 export function injectNotice(html) {
   if (/<script\b[^>]*\bsrc=["']\/site-announcement\.mjs(?:\?[^"']*)?["']/i.test(html)) return html;
   const head=/<\/head\s*>/i, end=/(?:<\/body\s*>\s*)?<\/html\s*>\s*$/i;
