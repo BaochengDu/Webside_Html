@@ -1,5 +1,5 @@
-import verifySignup from './_private/signup-captcha.mjs';
-import {settings} from './_private/credits.mjs';
+import verifySignup from './signup-captcha.mjs';
+import {settings} from './credits.mjs';
 export default function(req,res){
  res.setHeader('Cache-Control','no-store');
  if(req.method==='POST')return verifySignup(req,res);

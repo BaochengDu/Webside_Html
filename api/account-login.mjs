@@ -1,3 +1,4 @@
+import accountConfigRoute from './_private/account-config-route.mjs';
 import {createHmac} from 'node:crypto';
 import {isIP} from 'node:net';
 import {cookieName,settings,siteAllowed} from './_private/credits.mjs';
@@ -11,6 +12,7 @@ const refreshOK=t=>typeof t==='string'&&/^[-.A-Za-z0-9_]{1,2048}$/.test(t);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export function createAccountLogin({env=process.env,net=fetch,now=Date.now,pause=sleep}={}){
   return async function(req,res){
+    if(req.query?.__bowen_account_config==='1'||(req.url||'').split('?')[0]==='/api/account-config')return accountConfigRoute(req,res);
     res.setHeader('Cache-Control','private, no-store');
     const reply=(status,error)=>res.status(status).json({error});
     if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(405,'请在登录页操作。');}

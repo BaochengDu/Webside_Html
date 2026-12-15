@@ -14,6 +14,18 @@
   },
   "rewrites": [
     {
+      "source": "/api/account-config",
+      "destination": "/api/account-login?__bowen_account_config=1"
+    },
+    {
+      "source": "/api/subtitle-translate",
+      "destination": "/api/subtitle-baidu?__bowen_subtitle_translate=1"
+    },
+    {
+      "source": "/api/online-games",
+      "destination": "/api/cloud-session?__tong_games_route=1"
+    },
+    {
       "source": "/api/avatar-voice",
       "destination": "/api/social-profile?__social_route=public_voice"
     },

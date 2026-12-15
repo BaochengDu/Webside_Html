@@ -1,8 +1,8 @@
 import {randomBytes} from 'node:crypto';
-import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
-import {beforeWebSession} from './_private/web-session.mjs';
-import {games,newGame,playMove,playerView} from '../lib/online-board.mjs';
-import {newLandlord,playLandlord,landlordView} from '../lib/online-landlord.mjs';
+import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
+import {beforeWebSession} from './web-session.mjs';
+import {games,newGame,playMove,playerView} from '../../lib/online-board.mjs';
+import {newLandlord,playLandlord,landlordView} from '../../lib/online-landlord.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const codeRe=/^[A-Z0-9]{12}$/;
 const modes={...games,landlord:{players:[3],title:'斗地主'}};

@@ -93,8 +93,8 @@ test('new quotes use rounded ledger debits; valid already-signed quotes and paid
 });
 
 test('cached standalone pages cannot charge without a fresh signed quote',async()=>{
- const {default:route}=await import('../api/subtitle-translate.mjs');
+ const {default:route}=await import('../api/subtitle-baidu.mjs');
  const res={setHeader(){},status(code){this.code=code;return this},json(value){this.value=value;return this}};
- await route({method:'POST',query:{},body:{target:'en',texts:['好']}},res);
+ await route({method:'POST',query:{__bowen_subtitle_translate:'1'},body:{target:'en',texts:['好']}},res);
  assert.equal(res.code,409);assert.match(res.value.error,/确认新价格/);
 });

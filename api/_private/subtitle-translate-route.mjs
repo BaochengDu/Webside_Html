@@ -1,4 +1,4 @@
-import {createPreciseSubtitle} from './_private/precise-subtitle.mjs';
+import {createPreciseSubtitle} from './precise-subtitle.mjs';
 
 const precise=createPreciseSubtitle('translate');
 const minutes=createPreciseSubtitle('minutes');

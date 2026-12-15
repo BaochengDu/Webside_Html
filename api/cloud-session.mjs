@@ -1,3 +1,4 @@
+import {createGamesHandler} from './_private/online-games.mjs';
 import {handleReferral,referralAction,referralPublic,referralScreenshotBody,referralWireLimit} from './_private/referral-rewards.mjs';
 import {randomUUID} from 'node:crypto';
 import {travelGeneration} from './_private/travel-generation.mjs';
@@ -201,7 +202,9 @@ function operation(action,args){
   return null;
 }
 export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
+  const serveOnlineGames=createGamesHandler({env,net});
   return async function(req,res){
+    if(req.query?.__tong_games_route==='1'||(req.url||'').split('?')[0]==='/api/online-games')return serveOnlineGames(req,res);
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('Vary','Origin, Cookie');
     if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host)return res.status(403).json({error:'只允许本站操作'});

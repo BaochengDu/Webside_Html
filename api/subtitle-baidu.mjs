@@ -1,3 +1,4 @@
+import subtitleTranslateRoute from './_private/subtitle-translate-route.mjs';
 import {createPreciseSubtitle} from './_private/precise-subtitle.mjs';
 import {creditGuard} from './_private/credits.mjs';
 import {asrCents} from '../credit-prices.mjs';
@@ -115,6 +116,7 @@ export function createBaiduHandler({env=process.env,fetchImpl=fetch}={}) {
 const precise=createPreciseSubtitle('baidu');
 const legacy=createBaiduHandler();
 export default function route(req,res){
+ if(req.query?.__bowen_subtitle_translate==='1'||(req.url||'').split('?')[0]==='/api/subtitle-translate')return subtitleTranslateRoute(req,res);
  if(req.query?.billing==='precise')return precise(req,res);
  if(process.env.BOWEN_PRECISE_CUTOVER==='1'){
   res.setHeader('Cache-Control','private, no-store');
