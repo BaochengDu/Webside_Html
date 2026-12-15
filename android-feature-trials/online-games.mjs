@@ -13,7 +13,20 @@ function node(tag,txt){
  const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;
 }
 function button(txt,fn,cls){const b=node('button',txt);b.type='button';if(cls)b.className=cls;b.onclick=fn;return b;}
-const choice=()=>Number(dom.seats.value);
+const seatButtons=[...dom.seats.querySelectorAll('[data-seats]')];
+let seatCount=all[picked].players[0];
+const choice=()=>seatCount;
+function setSeats(count){
+ const available=all[picked].players;
+ seatCount=available.includes(count)?count:available[0];
+ $('seats-label').hidden=available.length<2;
+ for(const b of seatButtons){
+  const value=Number(b.dataset.seats);
+  b.hidden=!available.includes(value);
+  b.setAttribute('aria-pressed',String(value===seatCount));
+ }
+}
+for(const b of seatButtons)b.onclick=()=>setSeats(Number(b.dataset.seats));
 const gameCards={
  gomoku:['GOMOKU','凑成五子连线，可约两人或三人对局。','M4 5h16M4 12h16M4 19h16M5 4v16M12 4v16M19 4v16M5 5h.01M12 12h.01M19 19h.01'],
  tictactoe:['TIC TAC TOE','九格里抢先连成一条线。','M9 3v18M15 3v18M3 9h18M3 15h18M4.5 4.5l3 3m0-3-3 3M17 18a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z'],
@@ -36,8 +49,7 @@ function choose(id){
  $('game-title').textContent=titles[id];$('game-title').focus();
  $('game-selected-icon').replaceChildren(gameIcon(gameCards[id][2]));
  $('game-options').dataset.game=id;$('game-summary').textContent=gameCards[id][1];
- dom.seats.replaceChildren(...all[id].players.map(n=>{const o=node('option',n+' 人');o.value=n;return o;}));
- $('seats-label').hidden=all[id].players.length===1;
+ setSeats(all[id].players[0]);
  $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'仅限三人真人对局':'真人对局需要潼Chat 账号';
  $('rank').textContent='';message();
 }
@@ -237,7 +249,7 @@ async function leaveRematch(queue){
    rematchBusy=false;rematchMessage='暂时没能通知牌桌你已退出，请再试一次。';draw();return;
   }
  }
- if(at===epoch){leave();if(queue){choose(chosen);dom.seats.value=String(capacity);await enter('match');}}
+ if(at===epoch){leave();if(queue){choose(chosen);setSeats(capacity);await enter('match');}}
 }
 function renderRematchActions(parent,self){
  const wrap=node('div');wrap.className='land-rematch';

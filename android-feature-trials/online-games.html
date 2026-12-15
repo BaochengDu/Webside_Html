@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css"><script type="module" src="/android-feature-trials/online-games.mjs"></script></head>
+<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css?v=20261216-seats"><script type="module" src="/android-feature-trials/online-games.mjs?v=20261216-seats"></script></head>
 <body><main>
 <header class="hero"><span>潼CHAT · 棋牌房</span><h1>联机小游戏</h1><p>自己练一局，或叫好友来玩。每款游戏有独立段位。</p></header>
 <section class="panel" id="lounge" aria-label="游戏大厅">
@@ -14,7 +14,13 @@
   <button id="change-game" class="quiet" type="button">换个游戏</button>
 </div>
 <p id="game-summary" class="muted"></p>
-<label id="seats-label" class="seat-choice">对局人数<select id="seats" aria-label="对局人数"></select></label>
+<div id="seats-label" class="seat-choice" hidden>
+  <span id="seat-heading">对局人数</span>
+  <div id="seats" class="seat-buttons" role="group" aria-labelledby="seat-heading">
+    <button class="seat-button" type="button" data-seats="2" aria-pressed="true">2 人</button>
+    <button class="seat-button" type="button" data-seats="3" aria-pressed="false">3 人</button>
+  </div>
+</div>
 <div class="mode-list">
   <button id="npc" class="mode-tile mode-featured" type="button" aria-label="跟 NPC 玩"><span class="mode-symbol" aria-hidden="true">◈</span><span><strong>跟 NPC 玩</strong><small>单人练习，不计段位</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
   <button id="friends" class="mode-tile" type="button" aria-label="创建好友房"><span class="mode-symbol" aria-hidden="true">◇</span><span><strong>创建好友房</strong><small>分享邀请码，和好友约局</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
