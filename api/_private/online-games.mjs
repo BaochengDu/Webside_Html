@@ -1,3 +1,4 @@
+import {publicGameBoard} from './public-game-board.mjs';
 import {randomBytes} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 import {beforeWebSession} from './web-session.mjs';
@@ -84,7 +85,19 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
   res.setHeader('X-Content-Type-Options','nosniff');
   const fail=key=>{const [status,message]=errors[key]||[503,'棋室暂时无法连接，请稍后重试。'];return res.status(status).json({code:key,error:message});};
   if(env.TONG_GAMES_ENABLED!=='1'&&!(env.TONG_GAMES_ENABLED==null&&env.VERCEL_ENV==='production'))return fail('unavailable');
-  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'仅支持 POST。'});}
+  if(req.method==='GET'){
+   const origin='https://'+req.headers.host;
+   if(!siteAllowed({headers:{...req.headers,origin}},env)||(req.headers.origin&&req.headers.origin!==origin)||req.headers['sec-fetch-site']==='cross-site')
+    return res.status(403).json({error:'请从潼Chat 打开联机小游戏。'});
+   const game=req.query?.game;
+   if(typeof game!=='string'||!Object.hasOwn(modes,game))return fail('invalid');
+   const cfg=settings(env,{requireServer:false});if(!cfg)return fail('unavailable');
+   try{
+    const refresh=beforeWebSession({req,res,cfg,net});if(refresh)await refresh;
+    return res.status(200).json(await publicGameBoard({cfg,net,mode:'online',game,viewer:readToken(req)}));
+   }catch{return fail('unavailable');}
+  }
+  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'仅支持 GET 和 POST。'});}
   if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||req.headers['sec-fetch-site']==='cross-site')
    return res.status(403).json({error:'请从潼Chat 打开联机小游戏。'});
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return fail('invalid');

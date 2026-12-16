@@ -69,7 +69,11 @@ main{max-width:810px;padding:18px 16px 30px}
 .mode-symbol{display:grid;place-items:center;height:33px;background:var(--violet);color:var(--purple);border-radius:9px}
 .mode-featured .mode-symbol{background:#fff3cb;color:#533a79}.mode-arrow{font-size:1.15rem;font-weight:750}
 .rank-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.rank-row .muted{font-size:.75rem}
-#rank{font-size:.86rem;margin:9px 0 0;color:var(--purple);font-weight:700}
+.game-leaderboard{margin-top:12px;border:1px solid var(--line,#d9c8eb);border-radius:16px;padding:12px;text-align:start}
+.game-leaderboard h3{margin:0 0 8px}.game-leaderboard p{font-size:.86rem;margin:8px 0}
+.game-leaderboard p:empty{display:none}.game-leaderboard #rank-self{color:var(--purple);font-weight:700}
+.game-leaderboard table{width:100%;border-collapse:collapse;font-size:.84rem}.game-leaderboard th,.game-leaderboard td{padding:7px 5px;border-bottom:1px solid var(--line,#d9c8eb)}
+.game-leaderboard th:first-child,.game-leaderboard td:first-child{width:3em}.game-leaderboard td:nth-child(2){overflow-wrap:anywhere}.game-leaderboard th:last-child,.game-leaderboard td:last-child{text-align:end;white-space:nowrap}
 #lounge>.join{margin-top:12px}
 :root[data-view=mode] #lounge>.join{padding:11px 14px}
 .join label{font-size:.82rem;font-weight:750}

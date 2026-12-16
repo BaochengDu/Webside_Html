@@ -7,6 +7,7 @@ const embedded=params.get('app')==='1'||style==='light'||style==='dark';
 if(embedded) $('login-help').textContent='真人对局需要登录。在潼Chat 内登录后，再返回棋室。';
 document.documentElement.dataset.theme=style==='dark'?'dark':'light';
 let picked='gomoku', mode=null,game=null,room=null,loop=null,busy=false,epoch=0,npcTimer=null,memoryTimer=null,memoryCovered=-1,dropSnapshot=null,selected=new Set();
+let rankView=0;
 let rematch=null,rematchTimer=null,rematchBusy=false,rematchExpired=false,rematchMessage='';
 const message=(copy='')=>{dom.notice.textContent=copy;dom.notice.hidden=!copy;};
 function node(tag,txt){
@@ -39,7 +40,11 @@ function gameIcon(d){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',d);svg.append(path);return svg;
 }
+function resetRank(){
+ rankView++;$('rank').hidden=true;$('rank-button').setAttribute('aria-expanded','false');$('rank-button').disabled=false;
+}
 function gameMenu(focus=true){
+ resetRank();
  document.documentElement.dataset.view='lobby';
  $('game-options').hidden=true;dom.games.hidden=false;$('lounge-title').hidden=false;
  if(focus)(dom.games.querySelector('[data-game="'+picked+'"]')||$('lounge-title')).focus();
@@ -51,7 +56,7 @@ function choose(id){
  $('game-options').dataset.game=id;$('game-summary').textContent=gameCards[id][1];
  setSeats(all[id].players[0]);
  $('npc').hidden=id==='landlord';$('game-note').textContent=id==='landlord'?'仅限三人真人对局':'真人对局需要潼Chat 账号';
- $('rank').textContent='';message();
+ resetRank();message();
 }
 Object.keys(all).forEach((id,index)=>{
  const [tag,description,icon]=gameCards[id],b=button('',()=>choose(id),'game-tile');
@@ -74,7 +79,7 @@ async function api(payload,path='/api/online-games'){
   // Only a first, explicit authentication rejection is safe to retry: the server
   // rejects it before a room operation. Never retry a network error or a move.
   if(!embedded||path!=='/api/online-games'||e.status!==401||e.code!=='login'||
-     !['join','create','match','rank'].includes(payload.action))throw e;
+     !['join','create','match'].includes(payload.action))throw e;
   await new Promise(ok=>setTimeout(ok,700));
   const value=await request();$('login-help').hidden=true;return value;
  }
@@ -114,9 +119,26 @@ async function enter(action,code){
 $('friends').onclick=()=>enter('create');$('match').onclick=()=>enter('match');
 $('join').onclick=()=>{const code=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{12}$/.test(code)){message('请填写 12 位邀请码。');return;}enter('join',code);};
 $('rank-button').onclick=async()=>{
- const id=picked;
- try{const r=await api({action:'rank',game:id});if(picked!==id||$('game-options').hidden)return;$('rank').textContent=titles[id]+' · '+r.rating+' 分 · 第 '+r.position+' 名 · '+r.played+' 局计分';}
- catch(e){fail(e);}
+ if(!$('rank').hidden){resetRank();return;}
+ const id=picked,view=++rankView,format=new Intl.NumberFormat('zh-CN');
+ const panel=$('rank'),status=$('rank-status'),mine=$('rank-self'),table=$('rank-table'),rows=$('rank-rows'),toggle=$('rank-button');
+ panel.hidden=false;toggle.setAttribute('aria-expanded','true');
+ $('rank-title').textContent=titles[id]+'排行榜 · 前 10';
+ mine.textContent='';status.textContent='正在加载排行榜…';rows.replaceChildren();table.hidden=true;
+ try{
+  const res=await fetch('/api/online-games?game='+encodeURIComponent(id),{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const data=await res.json();
+  if(!res.ok||!Array.isArray(data.rows))throw Error();
+  if(view!==rankView||picked!==id)return;
+  for(const item of data.rows.slice(0,10)){
+   const tr=node('tr');tr.append(node('td',format.format(item.rank)),node('td',item.nickname),node('td',format.format(item.score)));rows.append(tr);
+  }
+  table.hidden=!rows.children.length;
+  status.textContent=table.hidden?'还没有上榜成绩。':'';
+  mine.textContent=data.self?'我的排名：第 '+format.format(data.self.rank)+' 名 · '+format.format(data.self.score)+' 分':'我的排名：暂无。登录并取得上榜成绩后显示。';
+ }catch{
+  if(view===rankView)status.textContent='暂时加载不了排行榜，关掉后重新打开试试。';
+ }
 };
 const linked=new URLSearchParams(location.search).get('join');
 if(linked&&/^[A-Z0-9]{12}$/.test(linked)){$('code').value=linked;message('已带入邀请码。登录后点「加入」。');}

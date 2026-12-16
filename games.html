@@ -149,17 +149,18 @@ dialog::backdrop{background:#211b35a0}
 </aside>
 </main>
 <details class="arc-ranking" id="arc-ranking" open>
-<summary>站内排行榜</summary>
+<summary>站内排行榜 · 前 10</summary>
 <div class="rank-toolbar"><label for="rank-game">选择榜单</label><select id="rank-game">
 <option value="thunder">雷霆战机</option><option value="snake">贪吃蛇</option><option value="blocks">俄罗斯方块</option><option value="bricks">打砖块</option><option value="merge">2048</option><option value="sudoku">数独</option>
 </select><button type="button" class="btn" id="rank-refresh">刷新</button></div>
 <p>每款游戏展示前 20 名。登录后的有效对局结束会自动提交，只保留个人最高分；同分先达到的排前面。</p>
 <div class="rank-actions"><a href="/account.html" target="_blank" rel="noopener" id="rank-login" hidden>去个人中心登录</a><p id="rank-result" role="status"></p></div>
+<p id="rank-self" aria-live="polite"></p>
 <p id="rank-status" role="status"></p>
 <table aria-label="站内排名"><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">得分</th></tr></thead><tbody id="rank-rows"></tbody></table>
 </details>
 <script>if(document.documentElement.dataset.arcade!=='lobby')document.getElementById('arc-ranking').removeAttribute('open');</script>
-<script type="module" src="/arcade/rankings.js?v=6"></script>
+<script type="module" src="/arcade/rankings.js?v=7"></script>
 <script type="module" src="/arcade/sudoku.js?v=1"></script>
 <dialog id="settingsModal" aria-labelledby="settingsTitle">
   <div class="dialog-head"><h2 id="settingsTitle">飞行设置</h2><button id="closeSettingsBtn" class="btn" aria-label="关闭设置">关闭</button></div>

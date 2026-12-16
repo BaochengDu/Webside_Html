@@ -1,8 +1,8 @@
 import {previews} from '/web-preview-cache.mjs?v=1';
-import {profileName} from '/chat-identity.js?v=1';
 const byId=id=>document.getElementById(id);
 const panel=byId('arc-ranking'), select=byId('rank-game'), rows=byId('rank-rows');
 const boardStatus=byId('rank-status'), result=byId('rank-result'), login=byId('rank-login');
+const myRank=byId('rank-self');
 const endpoint='/api/game-rank';
 const mode=document.documentElement.dataset.arcade;
 const current=mode==='thunder'?'thunder':mode==='sudoku'?'sudoku':mode==='play'?new URLSearchParams(location.search).get('game'):null;
@@ -20,22 +20,24 @@ function renderBoard(data){
  for(const item of data){
   const tr=document.createElement('tr');
   const rank=document.createElement('td'),name=document.createElement('td'),score=document.createElement('td');
-  rank.textContent=item.rank;name.append(profileName(item.username,item.nickname,{avatar:!!item.username}));score.textContent=digits.format(item.score);
+  rank.textContent=item.rank;name.textContent=item.nickname;score.textContent=digits.format(item.score);
   tr.append(rank,name,score);rows.append(tr);
  }
 }
 async function showBoard(){
- const game=select.value, thisView=++view,started=Date.now(),key='rank:'+game,cached=previews.get(key);
+ const game=select.value, thisView=++view,started=Date.now(),key='rank-top10:'+game,cached=previews.get(key);
  renderBoard(cached||[]);
+ myRank.textContent='';
  boardStatus.textContent=cached?'显示上次榜单，正在刷新…':'正在加载榜单…';
  try{
   const r=await fetch(endpoint+'?game='+encodeURIComponent(game),{cache:'no-store',signal:AbortSignal.timeout(10000)});
   const data=await r.json();
   if(!r.ok||!Array.isArray(data.rows)){const e=new Error();e.status=r.status;throw e;}
-  // Account IDs in live results are login-gated. Keep only the guest projection.
-  previews.put(key,data.rows.map(({rank,nickname,score})=>({rank,nickname,score})),started);
+  const top=data.rows.slice(0,10).map(({rank,nickname,score})=>({rank,nickname,score}));
+  previews.put(key,top,started);
   if(view!==thisView)return;
-  renderBoard(data.rows);
+  renderBoard(top);
+  myRank.textContent=data.self?'我的排名：第 '+digits.format(data.self.rank)+' 名 · '+digits.format(data.self.score)+' 分':'我的排名：暂无。登录并取得上榜成绩后显示。';
   boardStatus.textContent=rows.children.length?'':'还没有上榜成绩，来拿第一个名次。';
  }catch(error){
   if([401,403,404].includes(error.status))previews.drop(key);

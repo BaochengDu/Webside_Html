@@ -1,3 +1,4 @@
+import {publicGameBoard} from './_private/public-game-board.mjs';
 import {beforeWebSession} from './_private/web-session.mjs';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {cookieName,identify,settings,siteAllowed} from './_private/credits.mjs';
@@ -46,12 +47,8 @@ export function createRankHandler({env=process.env,net=fetch,now=Date.now}={}){
    if(isGet){
     const game=req.query?.game;
     if(!known(game))return problem(400,'请选择榜单。');
-    const args={p_game:game,p_limit:20},viewer=cookieToken(req);
-    const data=await rpc('bowen_leaderboard_with_profiles',args,false,viewer)
-       .catch(()=>rpc('bowen_leaderboard_with_profiles',args))
-       .catch(()=>rpc('bowen_leaderboard',args));
-    if(!Array.isArray(data))throw Error('invalid ranking');
-    return out(200,{rows:data.slice(0,20).map(({rank,nickname,score,username})=>({rank,nickname,score,username}))});
+    res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Cookie');
+    return out(200,await publicGameBoard({cfg,net,mode:'solo',game,viewer:cookieToken(req)}));
    }
    if(!siteAllowed(req,env)||req.headers.origin!=='https://'+req.headers.host||!JSON_TYPE.test(req.headers['content-type']||''))return problem(403,'请在小游戏页面操作。');
    if(Number(req.headers['content-length'])>2000)return problem(413,'提交内容过长。');

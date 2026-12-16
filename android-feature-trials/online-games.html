@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css?v=20261216-seats"><script type="module" src="/android-feature-trials/online-games.mjs?v=20261216-seats"></script></head>
+<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css?v=20261216-top10"><script type="module" src="/android-feature-trials/online-games.mjs?v=20261216-top10"></script></head>
 <body><main>
 <header class="hero"><span>潼CHAT · 棋牌房</span><h1>联机小游戏</h1><p>自己练一局，或叫好友来玩。每款游戏有独立段位。</p></header>
 <section class="panel" id="lounge" aria-label="游戏大厅">
@@ -26,8 +26,13 @@
   <button id="friends" class="mode-tile" type="button" aria-label="创建好友房"><span class="mode-symbol" aria-hidden="true">◇</span><span><strong>创建好友房</strong><small>分享邀请码，和好友约局</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
   <button id="match" class="mode-tile" type="button" aria-label="在线匹配"><span class="mode-symbol" aria-hidden="true">✦</span><span><strong>在线匹配</strong><small>加入公开对局</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
 </div>
-<div class="rank-row"><p id="game-note" class="muted"></p><button id="rank-button" class="quiet" type="button">查看段位</button></div>
-<p id="rank" aria-live="polite"></p>
+<div class="rank-row"><p id="game-note" class="muted"></p><button id="rank-button" class="quiet" type="button" aria-controls="rank" aria-expanded="false">查看排行榜</button></div>
+<section id="rank" class="game-leaderboard" aria-labelledby="rank-title" hidden>
+<h3 id="rank-title">排行榜 · 前 10</h3>
+<p id="rank-self" aria-live="polite"></p>
+<p id="rank-status" role="status"></p>
+<table id="rank-table" aria-label="联机游戏前十排名" hidden><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">积分</th></tr></thead><tbody id="rank-rows"></tbody></table>
+</section>
 </section>
 <div class="join"><label for="code">邀请码</label><input id="code" maxlength="12" autocomplete="off" placeholder="输入 12 位邀请码"><button id="join" type="button">加入</button></div>
 <p id="login-help" class="muted" hidden>真人对局需要登录潼Chat。<a href="/account.html">前往个人中心</a>，登录后再打开邀请链接。</p>
