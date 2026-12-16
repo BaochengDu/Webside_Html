@@ -3,10 +3,10 @@ import {test} from 'node:test';
 import {answerLocal} from '../site-help-knowledge.js';
 import {SITE_HELP_GUIDE} from '../lib/site-help-guide.mjs';
 test('server guide describes the released versions and distinguishes pending and platform-specific features',()=>{
-  assert.match(SITE_HELP_GUIDE,/安卓 2\.0\.57/);
-  assert.match(SITE_HELP_GUIDE,/Windows 客户端最新版 0\.4\.28 和独立 EXE 安装器 0\.4\.27/);
-  assert.match(SITE_HELP_GUIDE,/选择国家或地区.{0,30}仍为空白/);
-  assert.match(SITE_HELP_GUIDE,/安卓可用网页版此功能，不把它说成安卓本机转换/);
+  assert.match(SITE_HELP_GUIDE,/安卓 2\.0\.59/);
+  assert.match(SITE_HELP_GUIDE,/Windows 0\.4\.30 提供独立 EXE 和应用内签名更新包/);
+  assert.match(SITE_HELP_GUIDE,/2\.0\.58 修复「选择国家或地区」/);
+  assert.match(SITE_HELP_GUIDE,/安卓 2\.0\.59 和 Windows 0\.4\.30 在「发现」打开原生界面/);
   assert.match(SITE_HELP_GUIDE,/不替用户操作/);
 });
 test('online-game, lightweight app and notice fallback do not offer obsolete single-player cards',()=>{
@@ -23,5 +23,11 @@ test('online-game, lightweight app and notice fallback do not offer obsolete sin
     assert.match(r.answer,pattern,query);
   }
   assert.equal(answerLocal('2048 点再来一局会清分吗')?.tool,'game');
-  assert.match(answerLocal('安卓最新版是什么')?.answer??'',/2\.0\.57/);
+  assert.match(answerLocal('安卓最新版是什么')?.answer??'',/2\.0\.59/);
+});
+
+test('PDF-to-Word and per-game rankings get platform-specific answers',()=>{
+  assert.match(answerLocal('安卓 PDF 转 Word')?.answer??'',/2\.0\.59.*0\.4\.30.*本机|2\.0\.59.*0\.4\.30.*原生/);
+  assert.match(answerLocal('单机排行榜怎么看前10')?.answer??'',/公开前 10/);
+  assert.match(answerLocal('安卓日历选择国家或地区')?.answer??'',/2\.0\.58 修复/);
 });
