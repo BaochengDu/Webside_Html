@@ -4,13 +4,14 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 const base=readFileSync(new URL('../supabase/migrations/20261216004600_tong_online_games.sql',import.meta.url),'utf8');
 const migration=readFileSync(new URL('../supabase/migrations/20261216023500_tong_game_rematches.sql',import.meta.url),'utf8');
+const presence=readFileSync(new URL('../supabase/migrations/20261223182300_online_game_presence_and_forfeit.sql',import.meta.url),'utf8');
 const [A,B,C,D,E]=[1,2,3,4,5].map(i=>'00000000-0000-4000-8000-00000000000'+i);
 const ROOM='00000000-0000-4000-8000-000000000099';
 const priorState={game:'landlord',players:3,status:'won',winner:0,winningSide:'landlord',landlord:0,ply:7};
 const priorRank={eligible:true,deltas:[14,0,0],ratings:[14,0,0]};
 async function init(access){
  const db=new PGlite();
- await db.exec('create role anon;create role authenticated;create role service_role;'+base+migration);
+ await db.exec('create role anon;create role authenticated;create role service_role;'+base+migration+presence);
  await db.query('insert into public.tong_game_rooms(id,code,game,seats,users,phase,access,revision,state,rank_result) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
  [ROOM,'ABCDEFG12345','landlord',3,[A,B,C],'won',access,4,JSON.stringify(priorState),JSON.stringify(priorRank)]);
  return db;
@@ -98,7 +99,7 @@ async function finished(db,id,game,seats,users,access='private'){
 }
 async function database(){
  const db=new PGlite();
- await db.exec('create role anon;create role authenticated;create role service_role;'+base+migration);
+ await db.exec('create role anon;create role authenticated;create role service_role;'+base+migration+presence);
  return db;
 }
 

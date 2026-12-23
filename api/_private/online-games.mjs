@@ -4,6 +4,8 @@ import {cookieName,identify,settings,siteAllowed} from './credits.mjs';
 import {beforeWebSession} from './web-session.mjs';
 import {games,newGame,playMove,playerView} from '../../lib/online-board.mjs';
 import {newLandlord,playLandlord,landlordView} from '../../lib/online-landlord.mjs';
+import {landlordHints} from '../../lib/online-landlord-hints.mjs';
+import {advanceOffline,applyForfeitOutcome} from '../../lib/online-resilience.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const codeRe=/^[A-Z0-9]{12}$/;
 const modes={...games,landlord:{players:[3],title:'斗地主'}};
@@ -19,15 +21,18 @@ const errors={
  login:[401,'请先登录潼Chat。'],invalid:[400,'请求格式不正确。'],missing:[404,'找不到房间，邀请码可能已失效。'],
  limit:[429,'同时开启的房间太多，请稍后再试。'],full:[409,'房间已满或已开局。'],
  stale:[409,'牌局已更新，请刷新后再试。'],waiting:[409,'还在等其他玩家加入。'],turn:[409,'还没轮到你。'],
- move:[400,'这个操作不符合游戏规则。']
+ move:[400,'这个操作不符合游戏规则。'],forfeit:[409,'你已因退出或长时间掉线判负。']
 };
 const readToken=req=>String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
 export function clientRoom(row,actor){
  if(!row||!uuid.test(row.id)||!Array.isArray(row.users)||!Object.hasOwn(modes,row.game))throw Error('bad room');
  const seat=row.users.indexOf(actor);if(seat<0)throw Error('not member');
+ const state=row.state?(row.game==='landlord'?landlordView(row.state,seat):playerView(row.state,seat)):null;
+ const disconnected=Array.isArray(row.disconnected)?row.disconnected:[],forfeits=Array.isArray(row.forfeits)?row.forfeits:[];
+ const hints=row.game==='landlord'&&state?.phase==='playing'&&state.turn===seat&&!forfeits.includes(seat)?landlordHints(state.hand,state.lastPlay?.combo??null):[];
  return {id:row.id,code:row.access==='public'?null:row.code,game:row.game,seats:row.seats,
   access:row.access,seat,joined:row.users.length,status:row.phase,revision:row.revision,expires_at:row.expires_at,
-  rank_result:row.rank_result??null,state:row.state?(row.game==='landlord'?landlordView(row.state,seat):playerView(row.state,seat)):null};
+  rank_result:row.rank_result??null,disconnected,forfeits,hints,state};
 }
 // Only public seat labels in active and settled games are returned.
 // IDs come from the authorized room, never from the request payload.
@@ -63,8 +68,9 @@ function selected(input){
   if(typeof input.room!=='string'||!uuid.test(input.room))return null;
   return just==='rematch_ready'?{room:input.room,code:issueCode()}:{room:input.room};
  }
+ if(just==='resume')return input.game===undefined?{}:typeof input.game==='string'&&Object.hasOwn(modes,input.game)?{game:input.game}:null;
  if(just==='join')return typeof input.code==='string'&&codeRe.test(input.code)?{code:input.code}:null;
- if(!['get','move','cancel'].includes(just)||typeof input.room!=='string'||!uuid.test(input.room))return null;
+ if(!['get','move','cancel','resign'].includes(just)||typeof input.room!=='string'||!uuid.test(input.room))return null;
  if(just==='move'&&(!Number.isInteger(input.revision)||input.revision<0||!Object.hasOwn(input,'move')))return null;
  return {room:input.room};
 }
@@ -138,11 +144,11 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
    if(op==='rank'||op==='cancel')return res.status(200).json(row);
    if(op==='move'){
     if(row.phase!=='playing'||row.revision!==payload.revision)return fail('stale');
-    const seat=row.users.indexOf(actor);if(row.state.turn!==seat)return fail('turn');
+    const seat=row.users.indexOf(actor);if((row.forfeits||[]).includes(seat))return fail('forfeit');if(row.state.turn!==seat)return fail('turn');
     let state;
     try{state=row.game==='landlord'?playLandlord(row.state,seat,payload.move):playMove(row.state,seat,payload.move);}
     catch{return fail('move');}
-    row=await rpc('move',{room:row.id,revision:row.revision,state});if(row?.error)return fail(row.error);
+    state=applyForfeitOutcome(state,row.forfeits||[]);row=await rpc('move',{room:row.id,revision:row.revision,state});if(row?.error)return fail(row.error);
    }else if(row.phase==='lobby'&&row.users.length===row.seats){
     const state=row.game==='landlord'?newLandlord():newGame(row.game,row.seats);
     let start=await rpc('start',{room:row.id,revision:row.revision,state});
@@ -150,9 +156,20 @@ export function createGamesHandler({env=process.env,net=fetch}={}){
     if(start?.error)return fail(start.error);
     row=start;
    }
+   // One automatic legal move at most per poll; DB rechecks the offline
+   // seat, revision and phase. A stale concurrent poll never replays a move.
+   const automatic=advanceOffline(row);
+   if(automatic){
+    let advanced=await rpc(automatic.action,{room:row.id,revision:row.revision,state:automatic.state});
+    if(advanced?.error==='stale'||advanced?.error==='turn')advanced=await rpc('get',{room:row.id});
+    if(advanced?.error)return fail(advanced.error);
+    row=advanced;
+   }
    const room=clientRoom(row,actor); // membership verified before any nickname lookup
    const playerNames=await cachedPlayerNames(row,cfg);
-   return res.status(200).json(playerNames?{...room,player_names:playerNames}:room);
+   // Keep old clients informed too, without disclosing identity or hidden cards.
+   const labels=playerNames?.map((n,i)=>room.forfeits.includes(i)?(n||'对手')+'（已判负）':room.disconnected.includes(i)?(n||'对手')+'（掉线托管）':n);
+   return res.status(200).json(labels?{...room,player_names:labels}:room);
   }catch{return fail('unavailable');}
  };
 }

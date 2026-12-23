@@ -7,7 +7,7 @@ const embedded=params.get('app')==='1'||style==='light'||style==='dark';
 if(embedded) $('login-help').textContent='真人对局需要登录。在潼Chat 内登录后，再返回棋室。';
 document.documentElement.dataset.theme=style==='dark'?'dark':'light';
 let picked='gomoku', mode=null,game=null,room=null,loop=null,busy=false,epoch=0,npcTimer=null,memoryTimer=null,memoryCovered=-1,dropSnapshot=null,selected=new Set();
-let rankView=0;
+let rankView=0,hintIndex=0,connectionLost=false,lastEffectKey='',lastSpringKey='',activeSwipe=false;
 let rematch=null,rematchTimer=null,rematchBusy=false,rematchExpired=false,rematchMessage='';
 const message=(copy='')=>{dom.notice.textContent=copy;dom.notice.hidden=!copy;};
 function node(tag,txt){
@@ -95,7 +95,7 @@ function resetRematch(){
  clearTimeout(rematchTimer);rematchTimer=null;rematch=null;rematchBusy=false;rematchExpired=false;rematchMessage='';
 }
 function open(modeName){
- resetRematch();
+ resetRematch();hintIndex=0;connectionLost=false;lastEffectKey='';lastSpringKey='';
  mode=modeName;document.documentElement.dataset.view='table';memoryCovered=-1;dropSnapshot=null;selected.clear();dom.lounge.hidden=true;dom.table.hidden=false;$('friend-picker').hidden=true;
  $('result').textContent='';message();dom.arena.replaceChildren();
 }
@@ -106,13 +106,33 @@ function leave(){
  const old=room;mode=null;room=null;game=null;selected.clear();dom.table.hidden=true;dom.lounge.hidden=false;message();gameMenu();
  if(old?.status==='lobby')void api({action:'cancel',room:old.id}).catch(()=>{});
 }
-$('back').onclick=()=>onlineSettled()?leaveRematch(false):leave();
+async function requestLeave(){
+ if(mode!=='online'||room?.status!=='playing'){if(onlineSettled())await leaveRematch(false);else leave();return;}
+ if(busy)return;
+ const dialog=$('leave-confirm');if(!dialog.open)dialog.showModal();
+}
+$('back').onclick=requestLeave;
+$('stay-game').onclick=()=>$('leave-confirm').close();
+$('forfeit-game').onclick=async()=>{
+ if(busy||!room)return;busy=true;const token=epoch;
+ $('forfeit-game').disabled=true;
+ try{await api({action:'resign',room:room.id});if(token===epoch){$('leave-confirm').close();leave();}}
+ catch(e){if(token===epoch){$('leave-confirm').close();fail(e);}}
+ finally{$('forfeit-game').disabled=false;if(token===epoch){busy=false;schedule();}}
+};
+window.addEventListener('beforeunload',e=>{if(mode==='online'&&room?.status==='playing'&&!(room.forfeits||[]).includes(room.seat)){e.preventDefault();e.returnValue='';}});
+async function resumeOnline(){
+ if(busy||mode||linked)return;busy=true;const token=++epoch;
+ try{const resumed=await api({action:'resume'});if(token!==epoch||mode)return;open('online');room=resumed;game=resumed.state;rememberEffect(game);draw();schedule();}
+ catch(e){if(e.status!==404&&e.status!==401&&token===epoch)message('暂时无法检查未完成对局，可稍后重试。');}
+ finally{if(token===epoch)busy=false;}
+}
 $('npc').onclick=()=>{if(picked==='landlord')return;open('npc');game=newGame(picked,choice());draw();};
 async function enter(action,code){
  if(busy)return;busy=true;message();const now=++epoch;
  try{
    const r=await api(action==='join'?{action,code}:{action,game:picked,seats:choice()});if(now!==epoch)return;
-   open('online');room=r;game=r.state;draw();schedule();
+   open('online');room=r;game=r.state;rememberEffect(game);draw();schedule();
  }catch(e){if(now===epoch)fail(e);}
  finally{if(now===epoch)busy=false;}
 }
@@ -147,14 +167,14 @@ function schedule(){
  const token=epoch,id=room.id;
  loop=setTimeout(async()=>{
   try{
-   if(document.hidden||busy){schedule();return;}
+   if(document.hidden||busy||activeSwipe){schedule();return;}
    const update=await api({action:'get',room:id});if(token!==epoch||room?.id!==id)return;
-   if(update.revision!==room.revision){room=update;game=update.state;draw();}
-  }catch(e){if(token!==epoch)return;if(e.status===401){fail(e);return;}if(e.status===404){message(e.message);return;}message('连接暂不稳定，正在重试…');}
+   const changed=update.revision!==room.revision;const recovered=connectionLost;connectionLost=false;room=update;game=update.state;if(changed||recovered){if(changed){selected.clear();hintIndex=0;}draw();if(recovered)message('已恢复连接');}
+  }catch(e){if(token!==epoch)return;if(e.status===401){fail(e);return;}if(e.status===404){message(e.message);return;}connectionLost=true;message('连接暂不稳定，正在重连…');}
   if(token===epoch)schedule();
  },room.status==='lobby'?2200:1800);
 }
-function onlineTurn(){return game?.status==='playing'&&game.turn===room?.seat;}
+function onlineTurn(){return game?.status==='playing'&&game.turn===room?.seat&&!(room?.forfeits||[]).includes(room.seat);}
 async function move(value){
  if(!game||game.status!=='playing'||busy||memoryPairPending(game))return;
  if(mode==='npc'){
@@ -166,7 +186,7 @@ async function move(value){
  busy=true;const token=epoch;
  try{
   const r=await api({action:'move',room:room.id,revision:room.revision,move:value});
-  if(token!==epoch)return;room=r;game=r.state;selected.clear();draw();message();
+  if(token!==epoch)return;room=r;game=r.state;selected.clear();hintIndex=0;draw();message();
  }catch(e){if(token===epoch)message(e.message);}
  finally{if(token===epoch){busy=false;schedule();}}
 }
@@ -291,6 +311,7 @@ function renderRematchActions(parent,self){
 }
 function landSeat(st,i,self){
  const local=i===self, role=st.landlord===null?'':i===st.landlord?'地主':'农民';
+ const presence=presenceLabel(i);
  const name=local?'你':seatLabel(i,self);
  const seat=node('div');seat.className='land-seat';seat.dataset.seat=local?'self':i===(self+1)%3?'left':'right';
  if(!local&&onlineSettled()&&rematch?.present?.[i]===false){
@@ -309,21 +330,21 @@ function landSeat(st,i,self){
  const pass=st.lastPlay&&st.passCount===1&&(st.lastPlay.seat+1)%3===i;
  const bid=st.phase==='bidding'?st.bids[i]:null;
  const ready=onlineSettled()&&rematch?.ready?.[i];
- const action=ready?'已准备':pass?'过':active?(local?'轮到你':st.phase==='bidding'?'叫分中':'出牌中'):bid===0?'不叫':bid?bid+' 分':'';
+ const action=presence|| (ready?'已准备':pass?'过':active?(local?'轮到你':st.phase==='bidding'?'叫分中':'出牌中'):bid===0?'不叫':bid?bid+' 分':'');
  if(action){const flag=node('span',action);flag.className='land-seat-flag'+(pass?' is-pass':'')+(ready?' is-ready':'');seat.append(flag);}
  return seat;
 }
 function landSelectionLabel(){
  const len=selected.size;
- if(!len)return '点一下选牌，再点一下取消';
+ if(!len)return '点击或滑动选牌，再滑动取消';
  const cards=[...selected],rank=c=>c>=52?c:Math.floor(c/4);
  const pair=len===2&&rank(cards[0])===rank(cards[1]);
  return '已选 '+len+' 张'+(pair?' · 对 '+landRanks[rank(cards[0])]:'');
 }
 function landOutcome(st,self){
- const draw=st.status==='draw',win=!draw&&
-   (st.winningSide==='landlord'?self===st.landlord:self!==st.landlord);
- const side=st.winningSide==='landlord'?'地主':'农民';
+ const forfeited=(room?.forfeits||[]).includes(self),draw=st.status==='draw'&&!forfeited,win=!forfeited&&!draw&&
+   (st.forcedWinnerSeat!=null&&st.winningSide==null?self===st.forcedWinnerSeat:st.winningSide==='landlord'?self===st.landlord:st.winningSide==='farmers'&&self!==st.landlord);
+ const side=st.winningSide==='landlord'?'地主':st.winningSide==='farmers'?'农民':'胜方';
  const report=node('div');report.className='land-outcome';report.dataset.outcome=draw?'draw':win?'win':'loss';
  report.setAttribute('role','status');report.setAttribute('aria-atomic','true');
  const tag=node('p','本局结算');tag.className='land-outcome-kicker';
@@ -331,7 +352,7 @@ function landOutcome(st,self){
  const settledSeats=st.winningSide==='landlord'?[st.landlord]:[0,1,2].filter(i=>i!==st.landlord);
  const namedWinners=settledSeats.filter(i=>rematch?.present?.[i]!==false).map(i=>seatLabel(i,self));
  const lossDetail=namedWinners.length?namedWinners.join('、')+' 获胜（'+side+'）':side+'获胜';
- const detail=node('p',draw?'无人叫地主':win?'你是'+side:lossDetail);detail.className='land-outcome-detail';
+ const detail=node('p',forfeited?'已判负 · 本局不能继续操作':draw?'本局未分胜负':win?(st.winningSide?'你是'+side:'对手退出，本局胜利'):lossDetail);detail.className='land-outcome-detail';
  report.append(tag,title,detail);
  const rank=room?.rank_result;
  if(rank?.eligible){
@@ -390,17 +411,25 @@ function landlord(st){
  hand.style.setProperty('--count',String(count));
  hand.style.setProperty('--interval','calc((100% - var(--hand-card-w)) / '+Math.max(1,count-1)+')');
  const feedback=node('p',playing?landSelectionLabel():st.phase==='bidding'?(mine?'轮到你叫分':'等待其他人叫分'):'本局已结束');feedback.className='land-feedback';
- let playButton;
+ let playButton;const cardButtons=[];
+ const refreshSelection=()=>{cardButtons.forEach(b=>b.setAttribute('aria-pressed',String(selected.has(Number(b.dataset.card)))));feedback.textContent=landSelectionLabel();if(playButton)playButton.disabled=!mine||!selected.size;};
  for(const [i,c] of st.hand.entries()){
   const b=landCard(c,true);
-  b.style.setProperty('--i',String(i));b.setAttribute('aria-pressed',String(selected.has(c)));b.disabled=!mine||!playing;
+  b.dataset.card=String(c);cardButtons.push(b);b.style.setProperty('--i',String(i));b.setAttribute('aria-pressed',String(selected.has(c)));b.disabled=!mine||!playing;
   b.onclick=()=>{
-   if(busy||!onlineTurn())return;
-   if(selected.has(c))selected.delete(c);else selected.add(c);
-   b.setAttribute('aria-pressed',String(selected.has(c)));feedback.textContent=landSelectionLabel();
-   playButton.disabled=!selected.size;message();
+   if(busy||!onlineTurn()||b._skipClick)return;
+   if(selected.has(c))selected.delete(c);else selected.add(c);refreshSelection();message();
   };
   hand.append(b);
+ }
+ if(mine&&playing){
+  let swipe=null;
+  const indexAt=x=>{let result=-1;cardButtons.forEach((b,i)=>{const a=b.getBoundingClientRect();if(x>=a.left&&x<=a.right)result=i;});return result;};
+  const setIndex=i=>{if(i<0||swipe.visited.has(i))return;swipe.visited.add(i);const c=st.hand[i];if(swipe.select)selected.add(c);else selected.delete(c);};
+  hand.addEventListener('pointerdown',e=>{if(e.button!==0||busy||!onlineTurn())return;const i=indexAt(e.clientX);if(i<0)return;swipe={id:e.pointerId,last:i,select:!selected.has(st.hand[i]),visited:new Set()};activeSwipe=true;hand.setPointerCapture(e.pointerId);setIndex(i);refreshSelection();e.preventDefault();});
+  hand.addEventListener('pointermove',e=>{if(!swipe||swipe.id!==e.pointerId)return;const i=indexAt(e.clientX);if(i<0)return;for(let j=Math.min(i,swipe.last);j<=Math.max(i,swipe.last);j++)setIndex(j);swipe.last=i;refreshSelection();});
+  const end=e=>{if(!swipe||swipe.id!==e.pointerId)return;swipe=null;activeSwipe=false;for(const b of cardButtons){b._skipClick=true;setTimeout(()=>b._skipClick=false,100);}refreshSelection();};
+  hand.addEventListener('pointerup',end);hand.addEventListener('pointercancel',end);hand.addEventListener('lostpointercapture',end);
  }
  tray.append(handtitle,hand,feedback);
  if(st.phase==='bidding'){
@@ -412,14 +441,27 @@ function landlord(st){
   playButton=button('出牌',()=>move({type:'play',cards:[...selected]}),'primary');
   const pass=button('过牌',()=>move({type:'pass'}));
   playButton.disabled=!mine||!selected.size;pass.disabled=!mine||!st.lastPlay||st.lastPlay.seat===self;
-  actions.append(playButton,pass);tray.append(actions);
+  const hints=Array.isArray(room.hints)?room.hints:[];const hint=button('提示',()=>{if(!hints.length||busy||!onlineTurn())return;selected=new Set(hints[hintIndex++%hints.length]);refreshSelection();feedback.textContent='提示 '+((hintIndex-1)%hints.length+1)+' / '+hints.length+' · '+landSelectionLabel();});hint.disabled=!mine||!hints.length;actions.append(hint,playButton,pass);tray.append(actions);
  }
- if(!settled||st.hand.length)panel.append(tray);dom.arena.append(panel);
+ if(!settled||st.hand.length)panel.append(tray);dom.arena.append(panel);showLandEffect(st,table);
+}
+function presenceLabel(seat){return (room?.forfeits||[]).includes(seat)?'已判负':(room?.disconnected||[]).includes(seat)?'掉线 · AI托管':'';}
+function playEffectKey(st){const p=st?.lastPlay;return p?room?.id+':'+p.seat+':'+p.cards.join(','):'';}
+function rememberEffect(st){if(st?.game==='landlord'){lastEffectKey=playEffectKey(st);lastSpringKey=st.spring?room?.id+':'+st.spring:'';}}
+function showLandEffect(st,table){
+ const key=playEffectKey(st),springKey=st.spring?room?.id+':'+st.spring:'';
+ let kind='';
+ if(key&&key!==lastEffectKey){lastEffectKey=key;const t=st.lastPlay?.combo?.type;if(t?.startsWith('airplane'))kind='plane';else if(t==='bomb'||t==='rocket')kind=t;}
+ if(springKey&&springKey!==lastSpringKey){lastSpringKey=springKey;kind='spring';}
+ if(!kind)return;
+ const effects={plane:['✈','飞机'],bomb:['💥','炸弹'],rocket:['🚀','王炸'],spring:['🌸',st.spring==='anti-spring'?'反春':'春天']};
+ const overlay=node('div');overlay.className='game-effect effect-'+kind;overlay.setAttribute('aria-hidden','true');
+ const symbol=node('span',effects[kind][0]);symbol.className='effect-symbol';overlay.append(symbol,node('strong',effects[kind][1]));if(kind==='rocket')overlay.append(node('span','☁'));table.append(overlay);setTimeout(()=>overlay.remove(),1800);
 }
 function seatLabel(seat,self){
  if(seat===self)return '你';
  if(mode==='npc')return game?.players===3?'NPC '+(seat+1):'NPC';
- const name=room?.player_names?.[seat];
+ const name=room?.player_names?.[seat]?.replace(/（(?:掉线托管|已判负)）$/,'');
  return typeof name==='string'&&name.trim()?name.trim():game?.players===3?(seat===(self+1)%3?'左侧对手':'右侧对手'):'对手';
 }
 function winners(st,self){
@@ -447,7 +489,7 @@ function board(st,parent){
  const local=mode==='npc',seat=local?0:room.seat;
  // st is the authoritative local board or the already-sanitized remote view.
  const view=local?playerView(st,seat):st,pending=memoryPairPending(st);
- const can=st.status==='playing'&&st.turn===seat&&!pending;
+ const can=st.status==='playing'&&st.turn===seat&&!pending&&(local||!(room?.forfeits||[]).includes(seat));
  const zone=node('div');zone.className='board w'+st.width+' board-'+st.game;
  if(st.game==='gomoku'){
   const ns='http://www.w3.org/2000/svg',grid=document.createElementNS(ns,'svg'),lines=document.createElementNS(ns,'path');
@@ -508,19 +550,20 @@ function boardSeat(st,seat,self){
  const count=Array.isArray(st.scores)?st.scores[seat]+(st.game==='memory'?' 对':' 枚'):side;
  const data=node('span',count);data.className='tabletop-seat-data';copy.append(data);
  el.append(marker,copy);
- if(active||ready){
-  const flag=node('span',ready?'已准备':local?'轮到你':boardActions[st.game]+'中');
+ const presence=presenceLabel(seat);
+ if(active||ready||presence){
+  const flag=node('span',presence|| (ready?'已准备':local?'轮到你':boardActions[st.game]+'中'));
   flag.className='land-seat-flag'+(ready?' is-ready':'');el.append(flag);
  }
  return el;
 }
 function boardOutcome(st,self){
- const tied=st.status==='draw',won=!tied&&st.winner===self;
+ const forfeited=(room?.forfeits||[]).includes(self),tied=st.status==='draw'&&!forfeited,won=!forfeited&&!tied&&st.winner===self;
  const result=node('div');result.className='land-outcome tabletop-outcome';result.dataset.outcome=tied?'draw':won?'win':'loss';
  result.setAttribute('role','status');result.setAttribute('aria-atomic','true');
  const kicker=node('p','本局结算');kicker.className='land-outcome-kicker';
  const title=node('h3',tied?'平局':won?'你获胜':'你输了');title.className='land-outcome-title';
- const label=tied?'本局未分胜负':won?'本局胜利':(rematch?.present?.[st.winner]===false?'对手':seatLabel(st.winner,self))+' 获胜';
+ const label=forfeited?'已判负 · 本局不能继续操作':tied?'本局未分胜负':won?'本局胜利':(rematch?.present?.[st.winner]===false?'对手':seatLabel(st.winner,self))+' 获胜';
  const detail=node('p',label);detail.className='land-outcome-detail';
  result.append(kicker,title,detail);
  const rank=room?.rank_result,points=node('p',mode==='npc'?'人机练习 · 不计段位':
@@ -576,6 +619,7 @@ function draw(){
  dom.arena.replaceChildren();
  if(game.game==='landlord')landlord(game);else boardTable(game);
  if(onlineSettled())scheduleRematch();
+ if(isOnline&&(room.forfeits||[]).includes(self)&&game.status==='playing')dom.turn.textContent='你已判负，本局的剩余回合由 AI 托管';
 }
 $('copy').onclick=async()=>{if(room?.code)try{await navigator.clipboard.writeText(inviteText(room.game,room.code));message('已复制邀请链接和邀请码。');}catch{message('复制失败，可以手动复制上面的邀请码。');}};
 $('load-friends').onclick=async()=>{
@@ -596,3 +640,6 @@ $('request-friend').onclick=async()=>{
  const handle=$('friend-id').value.trim();if(!/^@?[a-z0-9_]{3,32}$/i.test(handle)){message('请填写对方的账号 ID。');return;}
  try{await api({action:'request',handle},'/api/direct-messages');message('申请已发送。对方通过后就能把邀请卡发给他。');}catch(e){fail(e);}
 };
+
+if(!linked)void resumeOnline();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='online')schedule();});

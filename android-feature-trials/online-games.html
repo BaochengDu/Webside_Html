@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css?v=20261216-top10"><script type="module" src="/android-feature-trials/online-games.mjs?v=20261216-top10"></script></head>
+<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css?v=20261223-reconnect"><script type="module" src="/android-feature-trials/online-games.mjs?v=20261223-reconnect"></script></head>
 <body><main>
 <header class="hero"><span>潼CHAT · 棋牌房</span><h1>联机小游戏</h1><p>自己练一局，或叫好友来玩。每款游戏有独立段位。</p></header>
 <section class="panel" id="lounge" aria-label="游戏大厅">
@@ -44,4 +44,4 @@
 <div id="friend-picker" hidden><label>聊天对象<select id="peer"></select></label><button id="send-friend" type="button">发送游戏邀请</button><label>申请加好友<input id="friend-id" maxlength="32" placeholder="输入对方账号 ID"></label><button id="request-friend" type="button">发送好友申请</button></div></div>
 <p id="turn" class="turn" role="status"></p><p id="table-tip" class="table-tip" hidden></p><div id="arena" aria-label="棋盘或牌桌"></div><p id="result" role="status"></p>
 </section><p id="notice" class="notice" role="status" hidden></p>
-</main></body></html>
+<dialog id="leave-confirm" class="game-confirm"><h2>退出当前对局？</h2><p>退出本局将直接判负。断线时可以重新连接，返回后仍能继续本局。</p><div class="actions"><button id="stay-game" class="primary" type="button">继续游戏</button><button id="forfeit-game" type="button">确认退出并判负</button></div></dialog></main></body></html>

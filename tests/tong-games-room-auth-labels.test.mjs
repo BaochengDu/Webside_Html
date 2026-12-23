@@ -101,3 +101,25 @@ test('active Landlord seats use public names with a bounded room cache',async()=
  assert.equal(outside.res.statusCode,404);
  assert.ok(!outside.requests.includes('/rest/v1/profiles'));
 });
+
+test('resume and resign are membership checked, automatic moves never accept client requests',async()=>{
+ const actions=[];
+ const handler=createGamesHandler({env,net:async(url,init)=>{
+  const u=new URL(url);
+  if(u.pathname==='/auth/v1/user')return Response.json({id:owner,email_confirmed_at:'2026-12-15T00:00:00Z'});
+  if(u.pathname==='/rest/v1/profiles')return Response.json([{id:owner,nickname:'小星'},{id:guest,nickname:'小羽'}]);
+  const b=JSON.parse(init.body);actions.push(b);
+  assert.equal(b.p_actor,owner);
+  const base={id:room,phase:'playing',users:[owner,guest],seats:2,revision:10,game:'tictactoe',access:'private',state:active};
+  if(b.p_action==='resume'){assert.deepEqual(b.p,{});return Response.json({...base,disconnected:[1],forfeits:[]});}
+  if(b.p_action==='resign'){assert.deepEqual(b.p,{room});return Response.json({...base,disconnected:[0],forfeits:[0]});}
+  if(b.p_action==='settle_forfeit'){assert.equal(b.p.state.winner,1);return Response.json({...base,phase:'won',state:b.p.state,disconnected:[0],forfeits:[0],revision:11});}
+  assert.fail('unexpected action '+b.p_action);
+ }});
+ const run=async(body)=>{const res={statusCode:0,data:null,setHeader(){},status(c){this.statusCode=c;return this;},json(v){this.data=v;}};
+ await handler({method:'POST',headers:{host,origin:'https://'+host,'content-type':'application/json',cookie:'__Host-bowen-cloud='+verified},body},res);return res;};
+ const resumed=await run({action:'resume'});assert.equal(resumed.statusCode,200);assert.deepEqual(resumed.data.disconnected,[1]);assert.equal(resumed.data.player_names[1],'小羽（掉线托管）');
+ assert.equal((await run({action:'auto_move',room,state:{}})).statusCode,400);
+ const resigned=await run({action:'resign',room});assert.equal(resigned.statusCode,200);assert.equal(resigned.data.status,'won');assert.deepEqual(resigned.data.forfeits,[0]);
+ assert.deepEqual(actions.map(x=>x.p_action),['resume','resign','settle_forfeit']);
+});

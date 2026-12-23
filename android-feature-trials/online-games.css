@@ -271,3 +271,27 @@ main{max-width:810px;padding:18px 16px 30px}
 .tabletop .board-memory .board-piece{font-size:clamp(1.05rem,7vw,2rem)}
 .tabletop .board-memory .p0.face-up{background:var(--piece-a-bg)}.tabletop .board-memory .p1.face-up{background:var(--piece-b-bg)}.tabletop .board-memory .p2.face-up{background:var(--piece-c-bg)}
 @media(max-width:350px){.tabletop-opponents{gap:8px}.tabletop-seat{gap:6px}.tabletop-marker{width:28px;height:28px}.tabletop-mount{border-radius:17px}}
+
+/* Unified card gestures, reconnect and playful table effects. */
+.land-hand.hand{touch-action:none;user-select:none;-webkit-user-select:none}
+.land-hand.hand .land-card{touch-action:none}
+.land-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.land-actions.land-bids{grid-template-columns:repeat(4,minmax(0,1fr))}
+.game-confirm{max-width:min(420px,calc(100% - 32px));padding:24px;border:2px solid var(--arcade-edge);border-radius:22px;color:var(--ink);background:var(--card);box-shadow:5px 7px var(--arcade-edge)}
+.game-confirm::backdrop{background:#20112b9f;backdrop-filter:blur(5px)}
+.game-confirm h2{margin:0 0 10px}.game-confirm p{color:var(--soft);line-height:1.6}.game-confirm .actions{justify-content:flex-end}
+.land-outcome[data-outcome=win]{--outcome-bg:linear-gradient(145deg,#fff3b3ed,#ffda68e3)}
+.land-outcome[data-outcome=loss]{--outcome-bg:linear-gradient(145deg,#2b1722ed,#170f19e8)}
+.game-effect{position:absolute;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:6px;pointer-events:none;text-shadow:0 3px 6px #210c40;color:#fff1a2;font-size:1.4rem}
+.game-effect strong{background:#39205add;padding:5px 16px;border-radius:99px}
+.effect-symbol{font-size:clamp(3rem,16vw,6rem);line-height:1}
+.effect-plane .effect-symbol{animation:plane-cross 1.3s ease-in-out both}
+.effect-spring .effect-symbol{animation:blossom 1.3s ease-out both}
+.effect-bomb .effect-symbol{animation:pop-burst 1.2s ease-out both}
+.effect-rocket .effect-symbol{animation:rocket-party 1.2s ease-in-out both}
+.effect-rocket span:last-child{font-size:4rem;animation:pop-burst 1.3s .3s ease-out both}
+@keyframes plane-cross{0%{transform:translateX(-30vw) rotate(-14deg);opacity:0}35%{opacity:1}100%{transform:translateX(30vw) rotate(-14deg);opacity:0}}
+@keyframes blossom{0%{transform:scale(.3) rotate(-45deg);opacity:0}40%{transform:scale(1.4);opacity:1}100%{transform:scale(1.2);opacity:0}}
+@keyframes pop-burst{0%{transform:scale(.2);opacity:0}30%{transform:scale(1.35);opacity:1}100%{transform:scale(1.75);opacity:0}}
+@keyframes rocket-party{0%{transform:translateY(70px) scale(.5);opacity:0}35%{opacity:1}100%{transform:translateY(-60px) scale(1.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.game-effect span{animation:none!important}}
