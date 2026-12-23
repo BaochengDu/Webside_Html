@@ -75,11 +75,11 @@ struct GameRoom:Decodable{let id:String;let game:String;let seats:Int;let seat:I
 struct RematchInfo:Decodable{let ready:[Bool];let present:[Bool];let target:String?;let solo:Bool}
 struct GameCatalog:View{
  @ObservedObject var store:Store;let online:Bool
- var body:some View{List{Section{ForEach(BoardKind.allCases.filter{online||$0 != .landlord}){game in NavigationLink{GameLobby(store:store,game:game,online:online)}label:{HStack(spacing:14){Image(systemName:game.icon).font(.title2).foregroundStyle(plum).frame(width:48,height:48).background(gold.opacity(0.25),in:RoundedRectangle(cornerRadius:14));VStack(alignment:.leading,spacing:4){Text(game.title).font(.headline);Text(game.seats.map(String.init).joined(separator:" / ")+" 人游戏").font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(.vertical,4)}}}}.navigationTitle(online ? "联机小游戏":"单机小游戏")}
+ var body:some View{List{Section{ForEach(BoardKind.allCases.filter{online||$0 != .landlord}){game in NavigationLink{GameLobby(store:store,game:game,online:online)}label:{HStack(spacing:14){Image(systemName:game.icon).font(.title2).foregroundStyle(plum).frame(width:48,height:48).background(themeBubbleMine,in:RoundedRectangle(cornerRadius:14));VStack(alignment:.leading,spacing:4){Text(game.title).font(.headline);Text(game.seats.map(String.init).joined(separator:" / ")+" 人游戏").font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(.vertical,4)}}}}.tongThemeList().navigationTitle(online ? "联机小游戏":"单机小游戏")}
 }
 struct GameLobby:View{
  @ObservedObject var store:Store;let game:BoardKind;let online:Bool;@State private var seats=2;@State private var practice=false;@State private var room:GameRoom?;@State private var busy=false;@State private var code="";@State private var error="";@State private var rank:GameRankList?;@State private var showRank=false;@State private var resumed=false
- var body:some View{List{Section{VStack(alignment:.leading,spacing:10){Label(game.title,systemImage:game.icon).font(.largeTitle.bold());Text(online ? "和好友一起，或随机匹配玩家。":"只在人机练习，不上传成绩。").foregroundStyle(.secondary)}.padding(.vertical,8);if game.seats.count>1{Picker("人数",selection:$seats){ForEach(game.seats,id:\.self){n in Text("\(n) 人").tag(n)}}.pickerStyle(.segmented)}};if game != .landlord{Section("电脑对战"){Button("开始人机对战"){practice=true}.font(.headline);Text("离线练习，不计段位").font(.caption).foregroundStyle(.secondary)}};if online{Section("真人对战"){Button{Task{await resume(silent:false)}}label:{Label("恢复未结束的对局",systemImage:"arrow.clockwise")}.disabled(busy);Button("创建好友房"){Task{await enter("create")}};Button("在线匹配"){Task{await enter("match")}};TextField("12 位邀请码",text:$code).textInputAutocapitalization(.characters).autocorrectionDisabled();Button("加入房间"){Task{await enter("join")}}.disabled(code.count != 12);if busy{ProgressView("正在连接棋室…")}}};Section{Button(showRank ? "收起排行榜":"查看排行榜 · 前10"){showRank.toggle();if showRank{Task{await loadRank()}}};if showRank{if let rank{Text(rank.selfRow.map{"我的排名：第 \($0.rank) 名 · \($0.score) 分"} ?? "我的排名：暂无").font(.subheadline);ForEach(Array(rank.rows.prefix(10).enumerated()),id:\.offset){_,r in HStack{Text("\(r.rank)").foregroundStyle(.secondary);Text(r.nickname ?? "玩家");Spacer();Text("\(r.score)").monospacedDigit()}}}else{Text("正在加载排行榜…").font(.caption)}}};if !error.isEmpty{Text(error).font(.footnote).foregroundStyle(.red)}}.navigationTitle(game.title).task{if online && !resumed{resumed=true;await resume(silent:true)}}.onAppear{if !game.seats.contains(seats){seats=game.seats[0]}}.navigationDestination(isPresented:$practice){PracticeGame(kind:game,seats:seats)}.navigationDestination(isPresented:Binding(get:{room != nil},set:{if !$0{room=nil}})){if let room{OnlineGame(store:store,initial:room)}}}
+ var body:some View{List{Section{VStack(alignment:.leading,spacing:10){Label(game.title,systemImage:game.icon).font(.largeTitle.bold());Text(online ? "和好友一起，或随机匹配玩家。":"只在人机练习，不上传成绩。").foregroundStyle(.secondary)}.padding(.vertical,8);if game.seats.count>1{Picker("人数",selection:$seats){ForEach(game.seats,id:\.self){n in Text("\(n) 人").tag(n)}}.pickerStyle(.segmented)}};if game != .landlord{Section("电脑对战"){Button("开始人机对战"){practice=true}.font(.headline);Text("离线练习，不计段位").font(.caption).foregroundStyle(.secondary)}};if online{Section("真人对战"){Button{Task{await resume(silent:false)}}label:{Label("恢复未结束的对局",systemImage:"arrow.clockwise")}.disabled(busy);Button("创建好友房"){Task{await enter("create")}};Button("在线匹配"){Task{await enter("match")}};TextField("12 位邀请码",text:$code).textInputAutocapitalization(.characters).autocorrectionDisabled();Button("加入房间"){Task{await enter("join")}}.disabled(code.count != 12);if busy{ProgressView("正在连接棋室…")}}};Section{Button(showRank ? "收起排行榜":"查看排行榜 · 前10"){showRank.toggle();if showRank{Task{await loadRank()}}};if showRank{if let rank{Text(rank.selfRow.map{"我的排名：第 \($0.rank) 名 · \($0.score) 分"} ?? "我的排名：暂无").font(.subheadline);ForEach(Array(rank.rows.prefix(10).enumerated()),id:\.offset){_,r in HStack{Text("\(r.rank)").foregroundStyle(.secondary);Text(r.nickname ?? "玩家");Spacer();Text("\(r.score)").monospacedDigit()}}}else{Text("正在加载排行榜…").font(.caption)}}};if !error.isEmpty{Text(error).font(.footnote).foregroundStyle(themeDanger)}}.tongThemeList().navigationTitle(game.title).task{if online && !resumed{resumed=true;await resume(silent:true)}}.onAppear{if !game.seats.contains(seats){seats=game.seats[0]}}.navigationDestination(isPresented:$practice){PracticeGame(kind:game,seats:seats)}.navigationDestination(isPresented:Binding(get:{room != nil},set:{if !$0{room=nil}})){if let room{OnlineGame(store:store,initial:room)}}}
  func enter(_ action:String)async{guard !busy else{return};busy=true;defer{busy=false};do{let p:[String:Any]=action=="join" ? ["action":action,"code":code.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()]:["action":action,"game":game.rawValue,"seats":seats];room=try await store.api.call(GameRoom.self,"/api/online-games",method:"POST",body:p);error=""}catch{self.error=error.localizedDescription}}
  func resume(silent:Bool)async{
   guard !busy,online,store.account != nil else{return}
@@ -106,13 +106,13 @@ struct BoardGrid:View{
  let state:BoardState;let canMove:Bool;let hideMismatch:Bool;let action:(Int)->Void
  let emojis=["🐱","🍒","⭐","🎵","🌸","🚀","🍀","🎁"]
  var body:some View{GeometryReader{geo in let dimension=min(geo.size.width,geo.size.height);let size=dimension/CGFloat(max(state.w,state.h));ZStack(alignment:.topLeading){if state.kind == .gomoku{Canvas{ctx,sz in var p=Path();for i in 0..<state.w{let x=(CGFloat(i)+0.5)*size;p.move(to:CGPoint(x:x,y:size/2));p.addLine(to:CGPoint(x:x,y:(CGFloat(state.h)-0.5)*size))};for i in 0..<state.h{let y=(CGFloat(i)+0.5)*size;p.move(to:CGPoint(x:size/2,y:y));p.addLine(to:CGPoint(x:(CGFloat(state.w)-0.5)*size,y:y))};ctx.stroke(p,with:.color(.brown.opacity(0.85)),lineWidth:1)}};VStack(spacing:0){ForEach(0..<state.h,id:\.self){row in HStack(spacing:0){ForEach(0..<state.w,id:\.self){col in let i=row*state.w+col;Button{action(state.kind == .connect4 ? col:i)}label:{cell(i,size:size)}.buttonStyle(.plain).disabled(!canMove || !state.legal().contains(state.kind == .connect4 ? col:i))}}}}}.frame(width:size*CGFloat(state.w),height:size*CGFloat(state.h)).background(state.kind == .gomoku ? Color(red:0.92,green:0.73,blue:0.45):state.kind == .reversi ? .green.opacity(0.55):state.kind == .connect4 ? .blue.opacity(0.3):paper,in:RoundedRectangle(cornerRadius:12)).frame(maxWidth:.infinity,maxHeight:.infinity)}.aspectRatio(CGFloat(max(state.w,1))/CGFloat(max(state.h,1)),contentMode:.fit)}
- func cell(_ i:Int,size:CGFloat)->some View{let owner=state.cells.indices.contains(i) ? state.cells[i]:-1;return ZStack{if state.kind != .gomoku{RoundedRectangle(cornerRadius:state.kind == .memory ? 6:2).stroke(.secondary.opacity(0.3),lineWidth:1)};if state.kind == .memory{if let face=state.face(i,hideMismatch:hideMismatch){RoundedRectangle(cornerRadius:6).fill(owner>=0 ? seatColor(owner).opacity(0.5):.white);Text(emojis[face % emojis.count]).font(.system(size:size*0.45))}else{RoundedRectangle(cornerRadius:6).fill(plum.opacity(0.75));Image(systemName:"sparkle").foregroundStyle(.white)}}else if owner>=0{if state.kind == .tictactoe{Text(owner==0 ? "×":"○").foregroundStyle(seatColor(owner)).font(.system(size:size*0.68,weight:.bold))}else{Circle().fill(seatColor(owner)).overlay(Circle().stroke(.gray.opacity(0.7),lineWidth:1)).frame(width:size*0.74,height:size*0.74)}}else if state.kind == .reversi&&canMove&&state.legal().contains(i){Circle().fill(.white.opacity(0.55)).frame(width:size*0.16,height:size*0.16)};if state.winningLine?.contains(i)==true{Circle().stroke(gold,lineWidth:2).frame(width:size*0.85,height:size*0.85)}}.frame(width:size,height:size).padding(state.kind == .memory ? 1:0).contentShape(Rectangle()).accessibilityLabel("第 \(i/state.w+1) 行第 \(i%state.w+1) 列")}
+ func cell(_ i:Int,size:CGFloat)->some View{let owner=state.cells.indices.contains(i) ? state.cells[i]:-1;return ZStack{if state.kind != .gomoku{RoundedRectangle(cornerRadius:state.kind == .memory ? 6:2).stroke(.secondary.opacity(0.3),lineWidth:1)};if state.kind == .memory{if let face=state.face(i,hideMismatch:hideMismatch){RoundedRectangle(cornerRadius:6).fill(owner>=0 ? seatColor(owner).opacity(0.5):.white);Text(emojis[face % emojis.count]).font(.system(size:size*0.45))}else{RoundedRectangle(cornerRadius:6).fill(themeAction);Image(systemName:"sparkle").foregroundStyle(.white)}}else if owner>=0{if state.kind == .tictactoe{Text(owner==0 ? "×":"○").foregroundStyle(seatColor(owner)).font(.system(size:size*0.68,weight:.bold))}else{Circle().fill(seatColor(owner)).overlay(Circle().stroke(.gray.opacity(0.7),lineWidth:1)).frame(width:size*0.74,height:size*0.74)}}else if state.kind == .reversi&&canMove&&state.legal().contains(i){Circle().fill(.white.opacity(0.55)).frame(width:size*0.16,height:size*0.16)};if state.winningLine?.contains(i)==true{Circle().stroke(gold,lineWidth:2).frame(width:size*0.85,height:size*0.85)}}.frame(width:size,height:size).padding(state.kind == .memory ? 1:0).contentShape(Rectangle()).accessibilityLabel("第 \(i/state.w+1) 行第 \(i%state.w+1) 列")}
  func seatColor(_ seat:Int)->Color{if state.kind == .connect4{return seat==0 ? .red:.yellow};if state.kind == .tictactoe{return seat==0 ? plum:.orange};return seat==0 ? .black:seat==1 ? .white:.red}
 }
 struct PracticeGame:View{
  let kind:BoardKind;let seats:Int;@State private var state:BoardState;@State private var hide=false;@State private var tick=0
  init(kind:BoardKind,seats:Int){self.kind=kind;self.seats=seats;_state=State(initialValue:BoardState.start(kind,seats))}
- var body:some View{ScrollView{VStack(spacing:18){Text("人机练习 · 不计段位").font(.subheadline).foregroundStyle(.secondary);Text(state.status=="draw" ? "平局":state.status=="won" ? (state.winner==0 ? "你获胜！":"NPC 获胜"):state.turn==0 ? "轮到你":"NPC 思考中…").font(.title2.bold()).foregroundStyle(state.winner==0 ? .orange:.primary);if let scores=state.scores{HStack{ForEach(scores.indices,id:\.self){i in Text((i==0 ? "你":"NPC \(i)")+"：\(scores[i])").padding(8).background(paper,in:Capsule())}}};BoardGrid(state:state,canMove:state.status=="playing"&&state.turn==0&&(!state.mismatch()||hide),hideMismatch:hide){m in advance(m)};Button("再来一局"){state=BoardState.start(kind,seats);hide=false;tick+=1}.buttonStyle(.borderedProminent)}.padding(16)}.navigationTitle(kind.title).task(id:tick){await npcLoop()}}
+ var body:some View{ScrollView{VStack(spacing:18){Text("人机练习 · 不计段位").font(.subheadline).foregroundStyle(.secondary);Text(state.status=="draw" ? "平局":state.status=="won" ? (state.winner==0 ? "你获胜！":"NPC 获胜"):state.turn==0 ? "轮到你":"NPC 思考中…").font(.title2.bold()).foregroundStyle(state.winner==0 ? themeWarning:themeInk);if let scores=state.scores{HStack{ForEach(scores.indices,id:\.self){i in Text((i==0 ? "你":"NPC \(i)")+"：\(scores[i])").padding(8).background(paper,in:Capsule())}}};BoardGrid(state:state,canMove:state.status=="playing"&&state.turn==0&&(!state.mismatch()||hide),hideMismatch:hide){m in advance(m)};Button("再来一局"){state=BoardState.start(kind,seats);hide=false;tick+=1}.buttonStyle(.borderedProminent).tint(themeAction)}.padding(16)}.tongThemeScreen().navigationTitle(kind.title).task(id:tick){await npcLoop()}}
  func advance(_ m:Int){if let next=state.moving(m){withAnimation(.easeOut(duration:0.2)){state=next;hide=false};tick+=1}}
  func npcLoop()async{if state.mismatch() && !hide{try? await Task.sleep(for:.milliseconds(1250));guard !Task.isCancelled else{return};hide=true};guard state.status=="playing",state.turn != 0 else{return};try? await Task.sleep(for:.milliseconds(350));guard !Task.isCancelled,let m=state.npc()else{return};advance(m)}
 }
@@ -167,13 +167,13 @@ struct OnlineGame:View {
        let scoreText: String = s.scores.flatMap { scores in scores.indices.contains(n) ? String(scores[n]) : nil } ?? (s.turn == n ? "当前回合" : "等待")
        VStack(spacing:5) {
         Text(name(n)).font(.subheadline.bold()).lineLimit(1)
-        Text(offline ?? scoreText).font(.caption).foregroundStyle(offline == nil ? Color.secondary : Color.red)
+        Text(offline ?? scoreText).font(.caption).foregroundStyle(offline == nil ? themeMuted:themeDanger)
        }
-        .frame(maxWidth:.infinity).padding(10).background(s.turn==n ? gold.opacity(0.4):paper,in:RoundedRectangle(cornerRadius:13))
+        .frame(maxWidth:.infinity).padding(10).background(s.turn==n ? themeBubbleMine:themeSurface,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).stroke(s.turn==n ? themeOrchid:themeOutline,lineWidth:s.turn==n ? 1.5:1))
       }}
       BoardGrid(state:s,canMove:canMove(s)&&(!s.mismatch()||hideMemory),hideMismatch:hideMemory){m in Task{await move(m)}}
        .padding(8)
-       .background(.background,in:RoundedRectangle(cornerRadius:18))
+       .background(themeSurface,in:RoundedRectangle(cornerRadius:18))
        .overlay(RoundedRectangle(cornerRadius:18).stroke(plum.opacity(0.16),lineWidth:1))
      }
      if finished || forfeited {settlement(s)}
@@ -181,7 +181,7 @@ struct OnlineGame:View {
     if !note.isEmpty {Label(note,systemImage:note.contains("连接") ? "wifi.slash":"info.circle").font(.footnote).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)}
    }.padding(16)
   }
-  .navigationTitle(kind.title).navigationBarBackButtonHidden()
+  .tongThemeScreen().navigationTitle(kind.title).navigationBarBackButtonHidden()
   .toolbar{ToolbarItem(placement:.cancellationAction){Button("返回"){requestLeave()}.disabled(busy)}}
   .alert("确定退出本局？",isPresented:$confirmLeave){Button("继续游戏",role:.cancel){};Button("退出并认输",role:.destructive){Task{await leave()}}}message:{Text("退出本局将直接判负，即使队友最终获胜也不会改变结果。")}
   .task(id:scenePhase){if scenePhase == .active {rememberRoom();await poll()}}
@@ -220,32 +220,32 @@ struct OnlineGame:View {
  func settlement(_ s:BoardState)->some View{
   VStack(spacing:10){
    Text(forfeited ? "本局判负":s.status=="draw" ? "平局":won(s) ? "本局胜利":"本局失败")
-    .font(.title.bold()).foregroundStyle(won(s) ? .orange:forfeited || s.status=="won" ? .red:.secondary)
+    .font(.title.bold()).foregroundStyle(won(s) ? themeWarning:forfeited || s.status=="won" ? themeDanger:themeMuted)
    if forfeited{Text("退出或长时间掉线。").font(.caption).foregroundStyle(.secondary)}
    if let points=room.rank_result,points.eligible==true,let delta=points.deltas,let score=points.ratings,delta.indices.contains(room.seat),score.indices.contains(room.seat){Text("段位 \(delta[room.seat]>=0 ? "+":"")\(delta[room.seat]) · 当前 \(score[room.seat]) 分").font(.headline)}
    if finished{
-    Button(rematch?.ready.indices.contains(room.seat)==true&&rematch?.ready[room.seat]==true ? "已准备":"再来一局"){Task{await ready()}}.buttonStyle(.borderedProminent).disabled(busy || rematch?.solo==true)
+    Button(rematch?.ready.indices.contains(room.seat)==true&&rematch?.ready[room.seat]==true ? "已准备":"再来一局"){Task{await ready()}}.buttonStyle(.borderedProminent).tint(themeAction).disabled(busy || rematch?.solo==true)
    }
    Button("返回游戏菜单"){requestLeave()}.buttonStyle(.bordered).disabled(busy)
-  }.padding(18).frame(maxWidth:.infinity).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:20)).overlay(RoundedRectangle(cornerRadius:20).stroke((won(s) ? gold:plum).opacity(0.5),lineWidth:1))
+  }.padding(18).frame(maxWidth:.infinity).background(themeSurface,in:RoundedRectangle(cornerRadius:20)).overlay(RoundedRectangle(cornerRadius:20).stroke((won(s) ? gold:plum).opacity(0.5),lineWidth:1))
  }
  func tableSeat(_ s:BoardState,_ n:Int)->some View {
   HStack(spacing:9){
    ZStack{
-    Circle().fill(n==s.landlord ? gold:Color.white.opacity(0.2))
-    Text(String(name(n).prefix(1))).font(.headline).foregroundStyle(n==s.landlord ? plum:.white)
+    Circle().fill(n==s.landlord ? gold:themeBubbleOther)
+    Text(String(name(n).prefix(1))).font(.headline).foregroundStyle(n==s.landlord ? Color(red:0.19,green:0.13,blue:0.24):themeInk)
    }.frame(width:36,height:36)
    VStack(alignment:.leading,spacing:3){
-    Text(name(n)).font(.subheadline.bold()).lineLimit(1).foregroundStyle(.white)
+    Text(name(n)).font(.subheadline.bold()).lineLimit(1).foregroundStyle(themeInk)
     HStack(spacing:5){
-     if let landlord=s.landlord{Text(landlord==n ? "地主":"农民").font(.caption2.bold()).foregroundStyle(landlord==n ? gold:.white.opacity(0.85))}
-     if let counts=s.handCounts,counts.indices.contains(n){Text("\(counts[n]) 张").font(.caption2).foregroundStyle(.white.opacity(0.8))}
+     if let landlord=s.landlord{Text(landlord==n ? "地主":"农民").font(.caption2.bold()).foregroundStyle(landlord==n ? themePink:themeMuted)}
+     if let counts=s.handCounts,counts.indices.contains(n){Text("\(counts[n]) 张").font(.caption2).foregroundStyle(themeMuted)}
     }
-    if let presence=presence(n){Text(presence).font(.caption2.bold()).foregroundStyle(.orange)}
-    else if s.turn==n && s.status=="playing"{Text(n==room.seat ? "轮到你":s.phase=="bidding" ? "叫分中":"出牌中").font(.caption2.bold()).foregroundStyle(gold)}
+    if let presence=presence(n){Text(presence).font(.caption2.bold()).foregroundStyle(themeWarning)}
+    else if s.turn==n && s.status=="playing"{Text(n==room.seat ? "轮到你":s.phase=="bidding" ? "叫分中":"出牌中").font(.caption2.bold()).foregroundStyle(plum)}
    }
    Spacer(minLength:0)
-  }.padding(9).background(Color.white.opacity(0.1),in:RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:14).stroke(s.turn==n ? gold:.white.opacity(0.20),lineWidth:s.turn==n ? 1.5:1))
+  }.padding(9).background(s.turn==n ? themeBubbleMine:themeSurface,in:RoundedRectangle(cornerRadius:14)).overlay(RoundedRectangle(cornerRadius:14).stroke(s.turn==n ? themeOrchid:themeOutline,lineWidth:s.turn==n ? 1.5:1))
  }
  func landlord(_ s:BoardState)->some View{
   let cards=s.hand ?? []
@@ -253,24 +253,24 @@ struct OnlineGame:View {
   return VStack(spacing:12){
    VStack(spacing:12){
     HStack(spacing:8){
-     Text("斗地主 · 三人牌桌").font(.caption.bold()).foregroundStyle(.white.opacity(0.8));Spacer()
-     Text("底牌").font(.caption).foregroundStyle(.white.opacity(0.8))
+     Text("斗地主 · 三人牌桌").font(.caption.bold()).foregroundStyle(themeMuted);Spacer()
+     Text("底牌").font(.caption).foregroundStyle(themeMuted)
      if let bottom=s.bottom,!bottom.isEmpty{
       HStack(spacing:3){ForEach(bottom,id:\.self){c in card(c,false,width:28,height:38)}}
      }else{
       HStack(spacing:3){ForEach(0..<3,id:\.self){_ in
-       RoundedRectangle(cornerRadius:4).fill(plum).overlay(Image(systemName:"sparkle").foregroundStyle(gold)).frame(width:28,height:38)
+       RoundedRectangle(cornerRadius:4).fill(themeAction).overlay(Image(systemName:"sparkle").foregroundStyle(gold)).frame(width:28,height:38)
       }}
      }
     }
     HStack(spacing:8){tableSeat(s,(room.seat+1)%3);tableSeat(s,(room.seat+2)%3)}
     ZStack{
-     RoundedRectangle(cornerRadius:26).fill(Color.black.opacity(0.16))
-      .overlay(RoundedRectangle(cornerRadius:26).stroke(gold.opacity(0.5),lineWidth:1))
+     RoundedRectangle(cornerRadius:26).fill(themeSurface)
+      .overlay(RoundedRectangle(cornerRadius:26).stroke(themeOutline,lineWidth:1))
      VStack(spacing:12){
-      Text(s.phase=="bidding" ? "叫地主":s.lastPlay != nil ? "上一手":"新一轮").font(.caption.bold()).foregroundStyle(gold)
+      Text(s.phase=="bidding" ? "叫地主":s.lastPlay != nil ? "上一手":"新一轮").font(.caption.bold()).foregroundStyle(plum)
       if let last=s.lastPlay{
-       Text(name(last.seat)+" · "+comboLabel(last.combo?.type)).foregroundStyle(.white).font(.headline)
+       Text(name(last.seat)+" · "+comboLabel(last.combo?.type)).foregroundStyle(themeInk).font(.headline)
        let lastCards=last.cards
        GeometryReader{g in
         let width=min(40,max(25,(g.size.width-2*CGFloat(max(lastCards.count-1,0)))/CGFloat(max(lastCards.count,1))))
@@ -279,14 +279,14 @@ struct OnlineGame:View {
         ZStack(alignment:.leading){ForEach(Array(lastCards.enumerated()),id:\.element){i,c in card(c,false,width:width,height:width*1.35).offset(x:CGFloat(i)*step)}}.frame(width:total,height:60,alignment:.leading).frame(maxWidth:.infinity,maxHeight:.infinity)
        }.frame(height:60)
       }else{
-       Text(s.phase=="bidding" ? "当前最高 \(s.highestBid ?? 0) 分":"等待首出").font(.headline).foregroundStyle(.white)
-       Text(s.phase=="bidding" ? "3 分直接成为地主":"首出不能过牌").font(.caption).foregroundStyle(.white.opacity(0.75))
+       Text(s.phase=="bidding" ? "当前最高 \(s.highestBid ?? 0) 分":"等待首出").font(.headline).foregroundStyle(themeInk)
+       Text(s.phase=="bidding" ? "3 分直接成为地主":"首出不能过牌").font(.caption).foregroundStyle(themeMuted)
       }
      }.padding(12)
      if let effect{CardEffectOverlay(effect:effect).id(effectNonce).allowsHitTesting(false)}
     }.frame(minHeight:160)
     tableSeat(s,room.seat)
-   }.padding(12).background(LinearGradient(colors:[Color(red:0.20,green:0.13,blue:0.37),Color(red:0.10,green:0.28,blue:0.28)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:22)).overlay(RoundedRectangle(cornerRadius:22).stroke(gold.opacity(0.65),lineWidth:1.5))
+   }.padding(12).background(themeCanvas,in:RoundedRectangle(cornerRadius:22)).overlay(RoundedRectangle(cornerRadius:22).stroke(themeOutline,lineWidth:1.5))
    HStack{
     Text("我的手牌").font(.headline)
     Spacer()
@@ -296,14 +296,14 @@ struct OnlineGame:View {
    if s.status=="playing" && !forfeited {
     if s.phase=="bidding"{
      HStack{ForEach(0...3,id:\.self){v in
-      Button(v==0 ? "不叫":"\(v) 分"){Task{await move(["type":"bid","value":v])}}.buttonStyle(.borderedProminent).disabled(!mine || (v>0 && v<=(s.highestBid ?? 0)))
+      Button(v==0 ? "不叫":"\(v) 分"){Task{await move(["type":"bid","value":v])}}.buttonStyle(.borderedProminent).tint(themeAction).disabled(!mine || (v>0 && v<=(s.highestBid ?? 0)))
      }}
     }else{
      Text("点按或滑过牌面选择，已选牌可再次滑过取消。").font(.caption2).foregroundStyle(.secondary)
      HStack(spacing:12){
       Button{nextHint(s)}label:{Label("提示",systemImage:"lightbulb")}.buttonStyle(.bordered).disabled(!mine)
       Button("过牌"){Task{await move(["type":"pass"])}}.buttonStyle(.bordered).disabled(!mine || s.lastPlay==nil || s.lastPlay?.seat==room.seat)
-      Button("出牌"){Task{await move(["type":"play","cards":Array(selected).sorted()])}}.buttonStyle(.borderedProminent).disabled(!mine || selected.isEmpty)
+      Button("出牌"){Task{await move(["type":"play","cards":Array(selected).sorted()])}}.buttonStyle(.borderedProminent).tint(themeAction).disabled(!mine || selected.isEmpty)
      }
     }
    }
@@ -361,8 +361,8 @@ struct OnlineGame:View {
    Spacer(minLength:0)
   }.frame(maxWidth:.infinity,alignment:.topLeading).padding(5)
    .foregroundStyle(color).frame(width:width,height:height)
-   .background(selected ? Color(red:1,green:0.93,blue:0.71):.white,in:RoundedRectangle(cornerRadius:6))
-   .overlay(RoundedRectangle(cornerRadius:6).stroke(selected ? gold:.gray.opacity(0.6),lineWidth:selected ? 2:0.8))
+   .background(selected ? themeCardPicked:.white,in:RoundedRectangle(cornerRadius:6))
+   .overlay(RoundedRectangle(cornerRadius:6).stroke(selected ? themeCardBorder:.gray.opacity(0.6),lineWidth:selected ? 2:0.8))
    .shadow(color:.black.opacity(0.15),radius:2,x:0,y:2)
  }
  func apply(_ update:GameRoom,animate:Bool=true){

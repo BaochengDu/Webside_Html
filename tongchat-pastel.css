@@ -1,0 +1,115 @@
+/* TongChat 2026-12-23: pastel brand palette. Presentation only.
+   Monetary transfer gold, errors, success indicators and game pieces keep their semantic colors.
+   Load last in application HTML documents, with data-tc-skin on html. */
+:root[data-tc-skin] {
+  --tc-theme-pink:#FFF5FC; --tc-theme-lilac:#F2EAFE; --tc-theme-blue:#E2ECFF;
+  --tc-theme-brand:#7550B8; --tc-theme-highlight:#A35CE0;
+  --tc-theme-ink:#30213E; --tc-theme-muted:#665475; --tc-theme-line:#D9C8E9;
+  --tc-theme-card:#FFFBFE; --tc-theme-action:#E7D5FA; --tc-theme-focus:#7550B8;
+  --tc-theme-shadow:0 6px 22px #68439D1B;
+  --tc-theme-wash:linear-gradient(120deg,#FFE4F5 0%,#F2EAFE 52%,#E2ECFF 100%);
+  --tc-theme-shell:radial-gradient(ellipse at 3% 0%,#FFE3F6 0%,transparent 48%),radial-gradient(ellipse at 95% 8%,#E2ECFF,transparent 45%),#F2EAFE;
+}
+:root[data-tc-skin][data-theme=dark] {
+  --tc-theme-pink:#433048; --tc-theme-lilac:#31243E; --tc-theme-blue:#303850;
+  --tc-theme-brand:#D8BCFF; --tc-theme-highlight:#B990F2;
+  --tc-theme-ink:#F8EEFF; --tc-theme-muted:#D3C0E2; --tc-theme-line:#654F7A;
+  --tc-theme-card:#2D2239; --tc-theme-action:#674C82; --tc-theme-focus:#D8BCFF;
+  --tc-theme-shadow:0 6px 22px #120B1B65;
+  --tc-theme-wash:linear-gradient(120deg,#4B3049,#362747 52%,#303850);
+  --tc-theme-shell:radial-gradient(ellipse at 3% 0%,#422D42,transparent 48%),radial-gradient(ellipse at 95% 8%,#303850,transparent 45%),#21182D;
+}
+:root[data-tc-skin]:not([data-tc-skin=index]):not([data-theme=dark]) {
+  --paper:var(--tc-theme-lilac); --ink:var(--tc-theme-ink); --muted:var(--tc-theme-muted);
+  --line:var(--tc-theme-line); --card:var(--tc-theme-card); --purple:var(--tc-theme-brand);
+  --bowen-choice-ink:var(--tc-theme-brand);--bowen-choice-line:var(--tc-theme-line);--bowen-choice-bg:var(--tc-theme-pink);
+}
+:root[data-tc-skin]:not([data-theme=dark]):is([data-tc-skin=function],[data-tc-skin=friends],[data-tc-skin=pdf-tools],[data-tc-skin=document-scan],[data-tc-skin=image-tools],[data-tc-skin=video-subtitles]) {
+  --yellow:var(--tc-theme-action); --violet:var(--tc-theme-brand); --lav:var(--tc-theme-lilac);
+}
+:root[data-tc-skin]:not([data-tc-skin=index]):not([data-tc-skin=chat]):not([data-tc-skin=direct-messages]):not([data-tc-skin=ai-avatar]) body {
+  background:var(--tc-theme-shell);
+}
+/* Browsing, discover and account surfaces. Keep photos, avatar crops, game canvas and transfer cards intact. */
+html[data-tc-skin] :is([data-bowen-page=function],[data-bowen-page=friends],[data-bowen-page=site-help],[data-bowen-page=pdf-tools],[data-bowen-page=image-tools],[data-bowen-page=document-scan],[data-bowen-page=video-subtitles]) .hero {
+  background:var(--tc-theme-wash);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);
+}
+html[data-tc-skin] :is([data-bowen-page=account],[data-bowen-page=function],[data-bowen-page=friends],[data-bowen-page=site-help],[data-bowen-page=profile],[data-bowen-page=pdf-tools],[data-bowen-page=image-tools],[data-bowen-page=document-scan],[data-bowen-page=video-subtitles]) :is(.card,.post,.profile-card,.workspace,.panel) {
+  border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);
+}
+html[data-tc-skin] [data-bowen-page=function] .card:hover {box-shadow:0 10px 25px #68439D28;}
+html[data-tc-skin] [data-bowen-page=function] .card:active {box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin] [data-bowen-page=function] .card::after {border-color:#A35CE030;box-shadow:0 0 0 13px #A35CE014,0 0 0 29px #A35CE00C;}
+html[data-tc-skin] [data-bowen-page=function] :is(.featured,.travel,.meeting-tool) {--surface:var(--tc-theme-lilac);}
+html[data-tc-skin] [data-bowen-page=function] :is(.album,.games,.video-tool) {--surface:var(--tc-theme-pink);}
+html[data-tc-skin] [data-bowen-page=function] :is(.friends,.pdf-tool,.image-tool,.scan-tool) {--surface:var(--tc-theme-blue);}
+html[data-tc-skin] [data-bowen-page=function] .sticker {background:var(--tc-theme-wash);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=function] .catalog-heading::before {background:var(--tc-theme-highlight);}
+html[data-tc-skin] [data-bowen-page=account] .card {background:var(--tc-theme-card);}
+html[data-tc-skin] [data-bowen-page=account] .account-grid>div:not(:first-child) {background:var(--tc-theme-blue);border-color:var(--tc-theme-line);}
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=account] #notice {background:var(--tc-theme-pink);border-color:var(--tc-theme-line);}
+html[data-tc-skin] [data-bowen-page=friends] .sticker {background:var(--tc-theme-wash);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin] [data-bowen-page=friends] .replies {background:var(--tc-theme-lilac);border-color:var(--tc-theme-line);}
+html[data-tc-skin] [data-bowen-page=friends] .back span {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);}
+html[data-tc-skin] [data-bowen-page=friends] .sticker small {color:var(--tc-theme-ink);}
+html[data-tc-skin] [data-bowen-page=profile] :is(.profile-brand span,#profile-like[aria-pressed=true]) {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);}
+/* Shared primary buttons use light pastel surface + plum text, including in dark mode. */
+html[data-tc-skin] :is([data-bowen-page=account],[data-bowen-page=friends],[data-bowen-page=pdf-tools],[data-bowen-page=image-tools],[data-bowen-page=document-scan],[data-bowen-page=video-subtitles],[data-bowen-page=site-help],[data-bowen-page=games]) :is(.primary,.btn.primary,.upload,.assistant-action) {
+  background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);box-shadow:0 2px 8px #68439D20;
+}
+html[data-tc-skin] [data-bowen-page=account] .login-options button[aria-pressed=true] {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);box-shadow:none;}
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=function] .choice.primary,
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=profile] .profile-action:not(.profile-action-secondary):not([aria-pressed=true]) {background:var(--tc-theme-brand);color:#fff;border-color:var(--tc-theme-brand);}
+html[data-tc-skin][data-theme=dark] [data-bowen-page=function] .choice.primary,
+html[data-tc-skin][data-theme=dark] [data-bowen-page=profile] .profile-action:not(.profile-action-secondary):not([aria-pressed=true]) {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);}
+html[data-tc-skin] :is([data-bowen-page=pdf-tools],[data-bowen-page=image-tools],[data-bowen-page=document-scan],[data-bowen-page=video-subtitles]) :is(.mode[aria-pressed=true],.modes button[aria-pressed=true],.choices button[aria-pressed=true],.mode[aria-pressed=true] span,.modes button[aria-pressed=true] span) {
+  background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);
+}
+html[data-tc-skin] :is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options),
+html[data-tc-skin]:not([data-tc-skin=index]):not([data-tc-skin=games]):not([data-tc-skin=online-games]) dialog {
+  background:var(--tc-theme-card);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);
+}
+html[data-tc-skin] dialog::backdrop {background:#36244380;backdrop-filter:blur(5px);}
+html[data-tc-skin] :is(#avatar-chat-options,#toolkit-nav-options,#windows-client-options) :is(.btn-primary,.choice.primary) {
+  background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);
+}
+/* Mobile, managed, native-host and standalone chat share the same chat colors. */
+:root[data-tc-skin]:not([data-theme=dark]) {--chat-bg:var(--tc-theme-lilac);--chat-card:var(--tc-theme-card);--chat-ink:var(--tc-theme-ink);--chat-line:var(--tc-theme-line);--chat-accent:var(--tc-theme-brand);--chat-mine:#E8D6FA;--chat-peer:#FFE7F5;--chat-send:var(--tc-theme-action);--dm-bg:var(--tc-theme-lilac);--dm-card:var(--tc-theme-card);--dm-ink:var(--tc-theme-ink);--dm-line:var(--tc-theme-line);--dm-blue:var(--tc-theme-brand);--dm-mine:#E8D6FA;--dm-peer:#E2ECFF;--dm-yellow:var(--tc-theme-action);--tc-bg:var(--tc-theme-lilac);--tc-top:var(--tc-theme-card);--tc-card:var(--tc-theme-card);--tc-tint:#FBE6F6;--tc-ink:var(--tc-theme-ink);--tc-muted:var(--tc-theme-muted);--tc-accent:var(--tc-theme-brand);--tc-line:var(--tc-theme-line);}
+:root[data-tc-skin][data-theme=dark] {--chat-bg:#21182D;--chat-card:var(--tc-theme-card);--chat-ink:var(--tc-theme-ink);--chat-line:var(--tc-theme-line);--chat-accent:var(--tc-theme-brand);--chat-mine:#58416E;--chat-peer:#4C334C;--chat-send:var(--tc-theme-action);--dm-bg:#21182D;--dm-card:var(--tc-theme-card);--dm-ink:var(--tc-theme-ink);--dm-line:var(--tc-theme-line);--dm-blue:var(--tc-theme-brand);--dm-mine:#58416E;--dm-peer:#303850;--dm-yellow:var(--tc-theme-action);--tc-bg:#21182D;--tc-top:var(--tc-theme-card);--tc-card:var(--tc-theme-card);--tc-tint:#49354F;--tc-ink:var(--tc-theme-ink);--tc-muted:var(--tc-theme-muted);--tc-accent:var(--tc-theme-brand);--tc-line:var(--tc-theme-line);}
+html[data-tc-skin] .tc-top {background:var(--tc-theme-wash);}
+html[data-tc-skin] .tc-group {box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin] #dm-inbox,html[data-tc-skin] #dm-conversation,html[data-tc-skin] #dm-login {border-color:var(--tc-theme-line);}
+html[data-tc-skin] .dm-thread[aria-current=true] {background:var(--tc-theme-action);border-color:var(--tc-theme-brand);}
+html[data-tc-skin] :is(#dm-send button,#dm-request button,#btnSend,#send) {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);}
+html[data-tc-skin] #dm-send #dm-voice[aria-pressed=true] {background:var(--tc-theme-action);color:var(--tc-theme-ink);}
+html[data-tc-skin] #dm-send #dm-voice:not([aria-pressed=true]) {background:var(--tc-theme-card);color:var(--tc-theme-brand);}
+html[data-tc-skin] :is([data-bowen-page=ai-avatar] #chatInterface>div:first-child,[data-bowen-page=site-help] header) {background:var(--tc-theme-wash);}
+html[data-tc-skin] #bowen-help-widget {--bowen-ink:var(--tc-theme-ink);--bowen-paper:var(--tc-theme-card);--bowen-header:var(--tc-theme-lilac);--bowen-subtle:var(--tc-theme-action);--bowen-stroke:var(--tc-theme-line);--bowen-accent:var(--tc-theme-brand);--bowen-active:var(--tc-theme-action);--bowen-active-ink:var(--tc-theme-ink);}
+html[data-tc-skin] #bowen-help-launch {background:var(--tc-theme-wash);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin] #bowen-help-panel .bowen-help-title {background:var(--tc-theme-wash);color:var(--tc-theme-ink);}
+/* Native-like utility interiors: retain semantic warning/success/credit colors. */
+html[data-tc-skin=calendar]:not([data-theme=dark]) {--back:var(--tc-theme-lilac);--surface:var(--tc-theme-card);--surface-subtle:var(--tc-theme-pink);--border:var(--tc-theme-line);--accent:var(--tc-theme-brand);--accent-strong:var(--tc-theme-brand);--soft:var(--tc-theme-action);--hero:var(--tc-theme-lilac);--faint:#766381;}
+html[data-tc-skin=calendar] .hero {background:var(--tc-theme-wash);}
+html[data-tc-skin=travel]:not([data-theme=dark]) {--soft:var(--tc-theme-muted);--wash:var(--tc-theme-lilac);--accent:var(--tc-theme-brand);}
+html[data-tc-skin=travel] .hero {background:var(--tc-theme-wash);}
+html[data-tc-skin=travel] .btn.primary {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);}
+html[data-tc-skin=travel] .btn.primary:hover {background:var(--tc-theme-blue);}
+html[data-tc-skin=travel] :is(.panel,.trip-card),html[data-tc-skin=calendar] :is(.hero,.cloud,.panel) {box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin=meeting-minutes] :is(button.secondary,.ai-mark) {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);}
+html[data-tc-skin=software-downloads]:not([data-theme=dark]) {--download-ink:var(--tc-theme-ink);--download-bg:var(--tc-theme-lilac);--download-accent:var(--tc-theme-brand);--download-edge:var(--tc-theme-line);--download-gold:#FFE4F5;--download-hero:#5C3899;--download-hero-hi:#7550B8;}
+html[data-tc-skin=software-downloads][data-theme=dark] {--download-gold:#FFE4F5;}
+/* Game hub styling only. Preserve p0/p1/p2 board colors, playing cards, ranking and victory/failure. */
+html[data-tc-skin=online-games]:not([data-theme=dark]) {--arcade-edge:#BEABDD;--arcade-dot:#DBCDEB;--arcade-badge:#7550B8;--arcade-kicker:#7550B8;}
+html[data-tc-skin=online-games] :is(.hero,.game-tile,#game-options) {border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin=online-games] .hero {background:var(--tc-theme-wash);}
+html[data-tc-skin=online-games]:not([data-theme=dark]) .game-tile {--tile:var(--tc-theme-lilac);--symbol:#FFF5FC;}
+html[data-tc-skin=online-games]:not([data-theme=dark]) .game-tile:is([data-game=tictactoe],[data-game=memory]) {--tile:var(--tc-theme-blue);}
+html[data-tc-skin=online-games]:not([data-theme=dark]) .game-tile:is([data-game=connect4],[data-game=reversi]) {--tile:var(--tc-theme-pink);}
+html[data-tc-skin=online-games] :is(.primary,.mode-tile.mode-featured,.seat-button[aria-pressed=true]) {background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);box-shadow:none;}
+html[data-tc-skin] :is([data-bowen-page=games]) :is(.arc-hero,.arc-card) {border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow);}
+html[data-tc-skin] [data-bowen-page=games] .arc-hero {background:var(--tc-theme-wash);}
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=games] :is(.arc-snake,.arc-merge) {background:var(--tc-theme-blue);}
+html[data-tc-skin]:not([data-theme=dark]) [data-bowen-page=games] :is(.arc-blocks,.arc-bricks) {background:var(--tc-theme-pink);}
+
+
+html[data-tc-skin=album] .hero,html[data-tc-skin=album] .sticker{background:var(--tc-theme-wash);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow)} html[data-tc-skin=album] :is(.back span,.filters button[aria-pressed=true],.pages button[aria-current=page],.viewer-top button,.viewer-description button){background:var(--tc-theme-action);color:var(--tc-theme-ink);border-color:var(--tc-theme-brand);box-shadow:none} html[data-tc-skin=album] .photo{border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow)} html[data-tc-skin=referral] .invite-card{background:var(--tc-theme-card);color:var(--tc-theme-ink);border-color:var(--tc-theme-line);box-shadow:var(--tc-theme-shadow)}
