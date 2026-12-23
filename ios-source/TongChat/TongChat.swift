@@ -5,7 +5,7 @@ import UIKit
 import PDFKit
 import UniformTypeIdentifiers
 import CryptoKit
-import Speech
+import TongASR
 import AVFoundation
 
 struct Account: Codable { let username: String; let nickname: String; let role: String?; let balance_cents: Int?; let member: Bool?; let permanent_member: Bool?; let history:[CoinEntry]? }
@@ -224,14 +224,21 @@ struct ThreadsView: View {
     var body:some View {
         NavigationStack {
             List {
+                Section {
+                    HStack(spacing:10) {
+                        Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
+                        TextField("搜索对话",text:$search).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        if !search.isEmpty {Button{search=""}label:{Image(systemName:"xmark.circle.fill").foregroundStyle(.secondary)}.buttonStyle(.plain).accessibilityLabel("清除搜索")}
+                    }.padding(.vertical,4)
+                }
                 if !store.error.isEmpty {Text(store.error).font(.caption).foregroundStyle(.red)}
-                Section("AI 聊天"){NavigationLink{AIConversation(store:store,isAvatar:true)}label:{AIEntryRow(model:store.aiState(true),title:"AI Bowen 分身",symbol:"person.crop.circle.fill",color:.orange)};NavigationLink{AIConversation(store:store,isAvatar:false)}label:{AIEntryRow(model:store.aiState(false),title:"AI 小助手",symbol:"sparkles",color:plum)}}
+                Section("AI 聊天"){NavigationLink{AIConversation(store:store,isAvatar:true).toolbar(.hidden,for:.tabBar)}label:{AIEntryRow(model:store.aiState(true),title:"AI Bowen 分身",symbol:"person.crop.circle.fill",color:.orange)};NavigationLink{AIConversation(store:store,isAvatar:false).toolbar(.hidden,for:.tabBar)}label:{AIEntryRow(model:store.aiState(false),title:"AI 小助手",symbol:"sparkles",color:plum)}}
                 Section("普通消息"){if filtered.isEmpty {ContentUnavailableView("暂无会话",systemImage:"bubble.left.and.bubble.right",description:Text("在通讯录找到好友，或者发起聊天请求。"))}
                 ForEach(filtered){t in Button {store.selectedID=t.id} label:{HStack(spacing:12){Avatar(name:t.name,username:t.username);VStack(alignment:.leading,spacing:5){Text(t.name).font(.headline).foregroundStyle(.primary);Text(t.subtitle).font(.subheadline).foregroundStyle(.secondary)};Spacer();if let unread=t.unread,unread>0{Text("\(unread)").font(.caption.bold()).padding(7).foregroundStyle(.white).background(plum,in:Capsule())}}.padding(.vertical,5)}.buttonStyle(.plain)}}
-            }.listStyle(.insetGrouped).navigationTitle("消息").searchable(text:$search,prompt:"搜索会话")
+            }.listStyle(.insetGrouped).navigationTitle("消息")
             .toolbar{ToolbarItem(placement:.topBarTrailing){Button{requestHandle="";note="";requestOpen=true}label:{Image(systemName:"plus.circle.fill").font(.title2)}}}
             .refreshable{await store.refresh()}
-            .navigationDestination(item:$store.selectedID){id in ChatView(store:store,id:id)}
+            .navigationDestination(item:$store.selectedID){id in ChatView(store:store,id:id).toolbar(.hidden,for:.tabBar)}
             .sheet(isPresented:$requestOpen){NavigationStack{Form{TextField("对方账号 ID",text:$requestHandle).textInputAutocapitalization(.never).autocorrectionDisabled();if !note.isEmpty{Text(note).foregroundStyle(.secondary)};Button("发起聊天请求"){Task{do {let r=try await store.api.dm(["action":"request","handle":requestHandle]);await store.refresh();requestOpen=false;if let id=r.id{store.selectedID=id}}catch{note=error.localizedDescription}}}.disabled(requestHandle.trimmingCharacters(in:.whitespaces).isEmpty)}.navigationTitle("新聊天").toolbar{ToolbarItem(placement:.cancellationAction){Button("取消"){requestOpen=false}}}}.presentationDetents([.medium])}
         }.task{while !Task.isCancelled{await store.refresh();try? await Task.sleep(for:.seconds(20))}}
     }
@@ -243,7 +250,7 @@ struct ContactsView: View {
 }
 struct RootView:View{
     @StateObject private var store=Store()
-    var body:some View{Group{if store.account==nil{LoginView(store:store)}else{TabView(selection:$store.tab){ThreadsView(store:store).tabItem{Label("消息",systemImage:"bubble.left.and.bubble.right")}.tag(0);ContactsView(store:store).tabItem{Label("通讯录",systemImage:"person.2")}.tag(1);DiscoveryView(store:store).tabItem{Label("发现",systemImage:"sparkle.magnifyingglass")}.tag(2);MeView(store:store).tabItem{Label("我",systemImage:"person.crop.circle")}.tag(3)}}}.tint(plum).environmentObject(store).task{await store.restore()}}
+    var body:some View{Group{if store.account==nil{LoginView(store:store)}else{TabView(selection:$store.tab){ThreadsView(store:store).tabItem{Label("消息",systemImage:"bubble.left.and.bubble.right")}.tag(0);ContactsView(store:store).tabItem{Label("通讯录",systemImage:"person.2")}.tag(1);DiscoveryView(store:store).tabItem{Label("发现",systemImage:"safari")}.tag(2);MeView(store:store).tabItem{Label("我",systemImage:"person.crop.circle")}.tag(3)}}}.tint(plum).environmentObject(store).task{await store.restore()}}
 }
 @main struct TongChatApp: App{var body:some Scene{WindowGroup{RootView()}}}
 
@@ -264,7 +271,6 @@ struct DiscoveryView:View {
     @ObservedObject var store:Store
     var body:some View {
         NavigationStack{ScrollView{VStack(alignment:.leading,spacing:18){
-            VStack(alignment:.leading,spacing:6){Text("发现更多精彩").font(.largeTitle.bold());Text("同一个潼Chat账号，连接你的日常。").foregroundStyle(.secondary).font(.subheadline)}.frame(maxWidth:.infinity,alignment:.leading).padding(20).background(LinearGradient(colors:[gold.opacity(0.65),paper],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:25))
             section("社交"){
                 NavigationLink{MomentsView(store:store)}label:{row("朋友圈","动态 · 点赞 · 回复", "person.crop.circle.badge.plus", .purple)}
             }
@@ -360,7 +366,7 @@ struct AIConversation:View{
     @ObservedObject var store:Store;let isAvatar:Bool;@ObservedObject private var model:AIChatState;@State private var clear=false
     init(store:Store,isAvatar:Bool){self.store=store;self.isAvatar=isAvatar;_model=ObservedObject(wrappedValue:store.aiState(isAvatar))}
     var title:String{isAvatar ? "AI Bowen 分身":"AI 小助手"}
-    var body:some View{VStack(spacing:0){ScrollViewReader{proxy in ScrollView{LazyVStack(alignment:.leading,spacing:14){if model.messages.isEmpty{ForEach(isAvatar ? ["你好，介绍一下自己吧","你喜欢什么游戏？"]:["我有多少潼币？","如何使用旅行行程？","怎么使用朋友圈？"],id:\.self){q in Button{model.draft=q}label:{Label(q,systemImage:"bubble.left").padding(10).frame(maxWidth:.infinity,alignment:.leading).background(.background,in:RoundedRectangle(cornerRadius:12))}.buttonStyle(.plain)}};ForEach(model.messages){m in HStack{if m.role=="user"{Spacer(minLength:40)}else if isAvatar{BowenPortrait(size:36)}else{Image(systemName:"sparkles").foregroundStyle(plum).frame(width:36,height:36)};Text(m.content).textSelection(.enabled).padding(12).foregroundStyle(m.role=="user" ? .white:.primary).background(m.role=="user" ? plum:Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:16));if m.role != "user"{Spacer(minLength:40)}}.id(m.id)};if model.busy{ProgressView("正在思考…").padding(8)};Color.clear.frame(height:1).id("bottom")}.padding(14)}.onChange(of:model.messages.count){_,_ in proxy.scrollTo("bottom",anchor:.bottom)}.onAppear{proxy.scrollTo("bottom",anchor:.bottom)}};if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(.red).padding(6)};HStack(spacing:10){SpeechInputButton{words in model.draft += (model.draft.isEmpty ? "":" ")+words};TextField("输入消息",text:$model.draft,axis:.vertical).lineLimit(1...4).padding(10).background(.background,in:RoundedRectangle(cornerRadius:13));Button{Task{await model.send(store:store)}}label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:38)).foregroundStyle(plum)}.disabled(model.busy || model.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)}.padding(12).background(.regularMaterial)}.background(Color(uiColor:.systemGroupedBackground)).navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar{ToolbarItem(placement:.topBarTrailing){Button("清空"){clear=true}.disabled(model.busy || model.messages.isEmpty)}}.confirmationDialog("清空本机的这段 AI 聊天记录？",isPresented:$clear){Button("清空",role:.destructive){model.clear()}}}
+    var body:some View{VStack(spacing:0){ScrollViewReader{proxy in ScrollView{LazyVStack(alignment:.leading,spacing:14){if model.messages.isEmpty{ForEach(isAvatar ? ["你好，介绍一下自己吧","你喜欢什么游戏？"]:["我有多少潼币？","如何使用旅行行程？","怎么使用朋友圈？"],id:\.self){q in Button{model.draft=q}label:{Label(q,systemImage:"bubble.left").padding(10).frame(maxWidth:.infinity,alignment:.leading).background(.background,in:RoundedRectangle(cornerRadius:12))}.buttonStyle(.plain)}};ForEach(model.messages){m in HStack{if m.role=="user"{Spacer(minLength:40)}else if isAvatar{BowenPortrait(size:36)}else{Image(systemName:"sparkles").foregroundStyle(plum).frame(width:36,height:36)};Text(m.content).textSelection(.enabled).padding(12).foregroundStyle(m.role=="user" ? .white:.primary).background(m.role=="user" ? plum:Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:16));if m.role != "user"{Spacer(minLength:40)}}.id(m.id)};if model.busy{ProgressView("正在思考…").padding(8)};Color.clear.frame(height:1).id("bottom")}.padding(14)}.onChange(of:model.messages.count){_,_ in proxy.scrollTo("bottom",anchor:.bottom)}.onAppear{proxy.scrollTo("bottom",anchor:.bottom)}};if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(.red).padding(6)};HStack(spacing:10){SpeechInputButton{words in model.draft += words};TextField("输入消息",text:$model.draft,axis:.vertical).lineLimit(1...4).padding(10).background(.background,in:RoundedRectangle(cornerRadius:13));Button{Task{await model.send(store:store)}}label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:38)).foregroundStyle(plum)}.disabled(model.busy || model.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)}.padding(12).background(.regularMaterial)}.background(Color(uiColor:.systemGroupedBackground)).navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar{ToolbarItem(placement:.topBarTrailing){Button("清空"){clear=true}.disabled(model.busy || model.messages.isEmpty)}}.confirmationDialog("清空本机的这段 AI 聊天记录？",isPresented:$clear){Button("清空",role:.destructive){model.clear()}}}
 }
 
 
@@ -416,7 +422,7 @@ struct MeView:View{
  var body:some View{NavigationStack{List{if let a=store.account{Section{NavigationLink{NativeProfile(store:store,handle:a.username)}label:{HStack(spacing:15){Avatar(name:a.nickname,username:a.username);VStack(alignment:.leading){Text(a.nickname).font(.title2.bold());Text("@"+a.username).foregroundStyle(.secondary)}}.padding(.vertical,8)};HStack{Label("会员",systemImage:"crown");Spacer();Text(a.permanent_member==true ? "永久会员":a.member==true ? "会员":"普通用户").foregroundStyle(.secondary)};HStack{Label("潼币",systemImage:"circle.hexagongrid");Spacer();if let cents=a.balance_cents{Text(coins(cents)).fontWeight(.semibold)}else{Text("暂未取得").foregroundStyle(.secondary)}};Button{Task{await checkin()}}label:{HStack{Label("每日签到",systemImage:"calendar.badge.checkmark");Spacer();if checking{ProgressView()}}}.disabled(checking);if !note.isEmpty{Text(note).font(.footnote).foregroundStyle(.secondary)}};Section("潼币流水"){if let entries=a.history,!entries.isEmpty{ForEach(Array(entries.enumerated()),id:\.offset){_,entry in HStack{VStack(alignment:.leading,spacing:4){Text(kind(entry.kind));Text(String(entry.created_at.prefix(10))).font(.caption).foregroundStyle(.secondary)};Spacer();Text((entry.delta>0 ? "+":"")+coins(entry.delta)).foregroundStyle(entry.delta>=0 ? .green:.primary).monospacedDigit()}}}else{Text("暂无记录").foregroundStyle(.secondary)}}};Section{Button("退出登录",role:.destructive){confirm=true}};Section{Text("潼Chat iOS · 开发预览 0.8.0").foregroundStyle(.secondary)}}.navigationTitle("我").refreshable{await refresh()}.confirmationDialog("确认退出当前账号？",isPresented:$confirm){Button("退出登录",role:.destructive){Task{await store.logout()}}}}}
  func refresh()async{do{store.rememberAccount(try await store.api.account())}catch{note=error.localizedDescription}}
  func checkin()async{guard !checking else{return};checking=true;defer{checking=false};do{let r=try await store.api.call(CheckinResult.self,"/api/cloud-session",method:"PUT",body:["action":"bowen_daily_checkin","args":[:]]);if r.status=="claimed",let n=r.award_cents,let count=r.streak{note="签到成功 +\(coins(n)) 潼币，连续 \(count) 天。"}else{note="签到状态："+(r.status=="already_claimed" || r.status=="already" ? "今日已签到":r.status)};await refresh()}catch{note=error.localizedDescription}}
- func kind(_ k:String)->String{["daily_checkin":"每日签到","welcome":"注册赠送","owner_set":"站长调整","cloud_asr":"云端语音识别","cloud_translation":"云端翻译","refund":"用量退回","calendar_sync":"日历备忘云同步","pdf_word":"PDF 转 Word","travel_generation":"一键生成行程","referral_verified_visit":"分享访问奖励","travel_share_save":"行程分享保存","referral_share_proof":"分享截图奖励","referral_registration_inviter":"邀请注册奖励","referral_registration_new":"受邀注册奖励"][k] ?? "潼币变动"}
+ func kind(_ k:String)->String{["transfer_in":"收到潼币转账","transfer_out":"潼币转账","daily_checkin":"每日签到","welcome":"注册赠送","owner_set":"站长调整","cloud_asr":"云端语音识别","cloud_translation":"云端翻译","refund":"用量退回","calendar_sync":"日历备忘云同步","pdf_word":"PDF 转 Word","travel_generation":"一键生成行程","referral_verified_visit":"分享访问奖励","travel_share_save":"行程分享保存","referral_share_proof":"分享截图奖励","referral_registration_inviter":"邀请注册奖励","referral_registration_new":"受邀注册奖励"][k] ?? "潼币变动"}
 }
 
 enum PDFTool:String,CaseIterable,Identifiable{case merge="合并 PDF",extract="提取 PDF 页码",photos="照片转 PDF",word="文字 PDF 转 Word";var id:String{rawValue}}
@@ -446,7 +452,7 @@ struct ProfileData:Codable{let username:String;let nickname:String;let selfProfi
 struct ProfileNetwork:Codable{let username:String;let following_count:Int?;let follower_count:Int?;let following:Bool?;let follows_you:Bool?;let friend:Bool?;let blocked:Bool?;let thread_id:String?}
 struct NativeProfile:View{
  @ObservedObject var store:Store;let handle:String;@State private var profile:ProfileData?;@State private var network:ProfileNetwork?;@State private var busy=false;@State private var mutating=false;@State private var note="";@State private var showRequest=false;@State private var chatID:String?;@State private var editAvatar=false;@State private var previewPosts:[Moment]=[]
- var body:some View{ScrollView{VStack(spacing:16){VStack(spacing:12){Avatar(name:profile?.nickname ?? handle,username:handle,size:104);Text(profile?.nickname ?? handle).font(.largeTitle.bold());Text("@"+handle).font(.subheadline).foregroundStyle(.secondary);if handle==store.scope{Button("更换头像"){editAvatar=true}.font(.caption).buttonStyle(.bordered)};if profile?.is_member==true{Label("会员",systemImage:"crown.fill").font(.caption.bold()).foregroundStyle(.orange)};HStack(spacing:22){metric("动态",profile?.posts);metric("获赞",profile?.likes);metric("关注",network?.following_count);metric("粉丝",network?.follower_count)}}.frame(maxWidth:.infinity).padding(24).background(LinearGradient(colors:[gold.opacity(0.5),paper],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:24));if handle != store.account?.username{HStack{Button{Task{await toggleLike()}}label:{Label(profile?.liked==true ? "已赞主页":"点赞主页",systemImage:profile?.liked==true ? "heart.fill":"heart")}.buttonStyle(.bordered).disabled(mutating || profile==nil);Button{Task{await toggleFollow()}}label:{Label(network?.following==true ? "已关注":"关注",systemImage:"person.badge.plus")}.buttonStyle(.borderedProminent).disabled(mutating || network==nil || network?.blocked==true)};if network?.blocked != true{Button{if let id=network?.thread_id,network?.friend==true{chatID=id}else{showRequest=true}}label:{Label("发消息",systemImage:"bubble.left").frame(maxWidth:.infinity)}.buttonStyle(.bordered).padding(.horizontal,16)}};NavigationLink{MomentsView(store:store,author:handle)}label:{HStack{Label("朋友圈",systemImage:"photo.on.rectangle");Spacer();Text("查看动态").font(.caption);Image(systemName:"chevron.right")}.padding(16).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:15))};if !previewPosts.isEmpty{VStack(alignment:.leading,spacing:12){Text("最近动态").font(.headline);ForEach(previewPosts){post in NavigationLink{MomentsView(store:store,parent:post)}label:{VStack(alignment:.leading,spacing:6){Text(post.body.isEmpty ? "图片动态":post.body).lineLimit(3).foregroundStyle(.primary);if let photos=post.photos,!photos.isEmpty{Label("\(photos.count) 张图片",systemImage:"photo").font(.caption).foregroundStyle(.secondary)};Text(String(post.created_at.prefix(10))).font(.caption).foregroundStyle(.secondary)}.frame(maxWidth:.infinity,alignment:.leading)}.buttonStyle(.plain);Divider()}}.padding(16).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:15))};if busy&&profile==nil{ProgressView("正在加载主页…")};if !note.isEmpty{Text(note).font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(16)}.background(Color(uiColor:.systemGroupedBackground)).navigationTitle("个人主页").navigationBarTitleDisplayMode(.inline).task{await load()}.refreshable{await load()}.sheet(isPresented:$editAvatar){NavigationStack{AvatarEditor(store:store)}}.navigationDestination(item:$chatID){id in ChatView(store:store,id:id)}.confirmationDialog("发起聊天请求？",isPresented:$showRequest){Button("发送请求"){Task{do{let r=try await store.api.dm(["action":"request","handle":handle]);if let id=r.id{chatID=id}}catch{note=error.localizedDescription}}}}}
+ var body:some View{ScrollView{VStack(spacing:16){VStack(spacing:12){Avatar(name:profile?.nickname ?? handle,username:handle,size:104);Text(profile?.nickname ?? handle).font(.largeTitle.bold());Text("@"+handle).font(.subheadline).foregroundStyle(.secondary);if handle==store.scope{Button("更换头像"){editAvatar=true}.font(.caption).buttonStyle(.bordered)};if profile?.is_member==true{Label("会员",systemImage:"crown.fill").font(.caption.bold()).foregroundStyle(.orange)};HStack(spacing:22){metric("动态",profile?.posts);metric("获赞",profile?.likes);metric("关注",network?.following_count);metric("粉丝",network?.follower_count)}}.frame(maxWidth:.infinity).padding(24).background(LinearGradient(colors:[gold.opacity(0.5),paper],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:24));if handle != store.account?.username{HStack{Button{Task{await toggleLike()}}label:{Label(profile?.liked==true ? "已赞主页":"点赞主页",systemImage:profile?.liked==true ? "heart.fill":"heart")}.buttonStyle(.bordered).disabled(mutating || profile==nil);Button{Task{await toggleFollow()}}label:{Label(network?.following==true ? "已关注":"关注",systemImage:"person.badge.plus")}.buttonStyle(.borderedProminent).disabled(mutating || network==nil || network?.blocked==true)};if network?.blocked != true{Button{if let id=network?.thread_id,network?.friend==true{chatID=id}else{showRequest=true}}label:{Label("发消息",systemImage:"bubble.left").frame(maxWidth:.infinity)}.buttonStyle(.bordered).padding(.horizontal,16)}};NavigationLink{MomentsView(store:store,author:handle)}label:{HStack{Label("朋友圈",systemImage:"photo.on.rectangle");Spacer();Text("查看动态").font(.caption);Image(systemName:"chevron.right")}.padding(16).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:15))};if !previewPosts.isEmpty{VStack(alignment:.leading,spacing:12){Text("最近动态").font(.headline);ForEach(previewPosts){post in NavigationLink{MomentsView(store:store,parent:post)}label:{VStack(alignment:.leading,spacing:6){Text(post.body.isEmpty ? "图片动态":post.body).lineLimit(3).foregroundStyle(.primary);if let photos=post.photos,!photos.isEmpty{Label("\(photos.count) 张图片",systemImage:"photo").font(.caption).foregroundStyle(.secondary)};Text(String(post.created_at.prefix(10))).font(.caption).foregroundStyle(.secondary)}.frame(maxWidth:.infinity,alignment:.leading)}.buttonStyle(.plain);Divider()}}.padding(16).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:15))};if busy&&profile==nil{ProgressView("正在加载主页…")};if !note.isEmpty{Text(note).font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(16)}.background(Color(uiColor:.systemGroupedBackground)).navigationTitle("个人主页").navigationBarTitleDisplayMode(.inline).task{await load()}.refreshable{await load()}.sheet(isPresented:$editAvatar){NavigationStack{AvatarEditor(store:store)}}.navigationDestination(item:$chatID){id in ChatView(store:store,id:id).toolbar(.hidden,for:.tabBar)}.confirmationDialog("发起聊天请求？",isPresented:$showRequest){Button("发送请求"){Task{do{let r=try await store.api.dm(["action":"request","handle":handle]);if let id=r.id{chatID=id}}catch{note=error.localizedDescription}}}}}
  func metric(_ name:String,_ value:Int?)->some View{VStack(spacing:5){Text(value.map(String.init) ?? "—").font(.title3.bold());Text(name).font(.caption).foregroundStyle(.secondary)}}
  func url(_ network:Bool)->String{var c=URLComponents();c.path="/api/social-profile";c.queryItems=[URLQueryItem(name:"user",value:handle)]+(network ? [URLQueryItem(name:"network",value:"1")]:[]);return c.string ?? "/api/social-profile"}
  func load()async{guard !busy else{return};busy=true;defer{busy=false};let scope=store.scope;let key="profile/"+handle,nkey="network/"+handle;previewPosts=Array((store.durable(MomentsPage.self,"moments/feed")?.items ?? []).filter{$0.username?.lowercased()==handle.lowercased()}.prefix(3));if profile==nil{profile=store.durable(ProfileData.self,key)};if network==nil{network=store.durable(ProfileNetwork.self,nkey)};do{let fresh=try await store.api.call(ProfileData.self,url(false),cacheKey:key);guard !Task.isCancelled,store.scope==scope else{return};profile=fresh;DiskCache.save(fresh,scope,key,persistent:true);note=""}catch let e as APIError where [401,403,404].contains(e.code){DiskCache.remove(store.scope,key);DiskCache.remove(store.scope,key,persistent:true);profile=nil;note=e.localizedDescription;return}catch{note="暂未同步 · 显示上次缓存"};do{let fresh=try await store.api.call(ProfileNetwork.self,url(true),cacheKey:nkey);guard !Task.isCancelled,store.scope==scope else{return};network=fresh;DiskCache.save(fresh,scope,nkey,persistent:true)}catch let e as APIError where [401,403,404].contains(e.code){DiskCache.remove(store.scope,nkey);DiskCache.remove(store.scope,nkey,persistent:true);network=nil}catch{}}
@@ -454,114 +460,139 @@ struct NativeProfile:View{
  func toggleFollow()async{guard let n=network,!mutating else{return};mutating=true;defer{mutating=false};do{let _:ProfileNetwork=try await store.api.call(ProfileNetwork.self,"/api/social-profile?network=1",method:"POST",body:["user":handle,"follow": !(n.following ?? false)]);await load()}catch{note=error.localizedDescription}}
 }
 
-@MainActor final class SpeechDraft: ObservableObject {
-    @Published var text = ""
-    @Published var note = ""
-    @Published var recording = false
-    @Published var preparing = false
-    @Published var finishing = false
-    @Published var allowNetwork = false
-    private var engine: AVAudioEngine?
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
-    private var timeout: Task<Void,Never>?
-    private var finishTimeout: Task<Void,Never>?
-    private var generation = UUID()
-    private var tapInstalled = false
-    func start() async {
-        guard !recording, !preparing, !finishing else { return }
-        preparing = true; note = ""; let epoch = UUID(); generation = epoch
-        defer { if generation == epoch { preparing = false } }
-        let speech = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus,Never>) in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning:$0) }
-        }
-        guard generation == epoch else { return }
-        guard speech == .authorized else { note="请在 iPhone 设置中允许语音识别。"; return }
-        let mic = await withCheckedContinuation { (c: CheckedContinuation<Bool,Never>) in
-            AVAudioApplication.requestRecordPermission { c.resume(returning:$0) }
-        }
-        guard generation == epoch else { return }
-        guard mic else { note="请在 iPhone 设置中允许麦克风权限。"; return }
-        guard let recognizer = SFSpeechRecognizer(locale:Locale(identifier:"zh-CN")), recognizer.isAvailable else { note="普通话语音识别暂不可用，请稍后再试。"; return }
-        guard recognizer.supportsOnDeviceRecognition || allowNetwork else { note="此设备当前不支持本机普通话识别，可勾选允许 Apple 在线识别后重试。";return }
-        do {
-            let audio=AVAudioSession.sharedInstance()
-            try audio.setCategory(.record,mode:.measurement,options:[])
-            try audio.setActive(true)
-            let e=AVAudioEngine(), r=SFSpeechAudioBufferRecognitionRequest()
-            r.shouldReportPartialResults=true
-            r.requiresOnDeviceRecognition=recognizer.supportsOnDeviceRecognition
-            engine=e;request=r
-            let node=e.inputNode, format=node.outputFormat(forBus:0)
-            guard format.sampleRate>0 && format.channelCount>0 else {throw APIError(code:0,detail:"麦克风暂无可用输入。")}
-            node.installTap(onBus:0,bufferSize:1024,format:format){buffer,_ in r.append(buffer)}
-            tapInstalled=true
-            text=""
-            task=recognizer.recognitionTask(with:r){[weak self] result,error in
-                let words=result?.bestTranscription.formattedString
-                let final=result?.isFinal==true
-                let message=error?.localizedDescription
-                Task { @MainActor in
-                    guard let self,self.generation==epoch else{return}
-                    if let words,!words.isEmpty{self.text=words}
-                    if final || message != nil {
-                        if self.text.isEmpty,let message{self.note="识别未完成："+message}
-                        self.cancel()
-                    }
-                }
-            }
-            e.prepare();try e.start();recording=true
-            timeout=Task{[weak self] in try? await Task.sleep(for:.seconds(20));if !Task.isCancelled,self?.generation==epoch{self?.stop()}}
-        }catch{note=error.localizedDescription;cancel()}
+actor LocalVoiceEngine {
+    static let shared=LocalVoiceEngine()
+    private var engine:TongASR?
+    private let modelHash="68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a"
+    private let tokenHash="6fed8c6c248516f38e7faa19404b57413e8ce259f1cbc1fa4aebc86eac32fdfd"
+    private func verified(_ file:URL,length:Int,hash:String)->Bool{
+        guard let bytes=try? Data(contentsOf:file,options:.mappedIfSafe),bytes.count==length else{return false}
+        return SHA256.hash(data:bytes).map{String(format:"%02x",$0)}.joined()==hash
     }
-    func releaseAudio(){
-        if let e=engine{e.stop();if tapInstalled{e.inputNode.removeTap(onBus:0)}}
-        tapInstalled=false;engine=nil
-        try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
+    func prepare()async throws{
+        if engine != nil{return}
+        guard let tokens=Bundle.main.url(forResource:"tokens",withExtension:"txt",subdirectory:"LocalSpeechModel"),verified(tokens,length:13366,hash:tokenHash) else{throw APIError(code:0,detail:"本地词表缺失或校验失败。")}
+        let bundled=Bundle.main.url(forResource:"model.int8",withExtension:"onnx",subdirectory:"LocalSpeechModel")
+        let file:URL
+        if let bundled,verified(bundled,length:26342340,hash:modelHash){file=bundled}
+        else{
+            let fm=FileManager.default
+            let root=try fm.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true).appendingPathComponent("LocalSpeechModel",isDirectory:true)
+            try fm.createDirectory(at:root,withIntermediateDirectories:true)
+            var destination=root.appendingPathComponent("zipformer-ctc-zh-int8-20250401.onnx")
+            if !verified(destination,length:26342340,hash:modelHash){
+                if fm.fileExists(atPath:destination.path){try fm.removeItem(at:destination)}
+                // The only network request is the published, pinned model. Never send recorded audio.
+                let cfg=URLSessionConfiguration.ephemeral
+                cfg.urlCache=nil;cfg.httpCookieStorage=nil;cfg.timeoutIntervalForRequest=45;cfg.timeoutIntervalForResource=180
+                let session=URLSession(configuration:cfg);defer{session.finishTasksAndInvalidate()}
+                guard let url=URL(string:"https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01/resolve/8ff62f1/model.int8.onnx")else{throw APIError(code:0,detail:"模型地址不正确。")}
+                let (temp,res)=try await session.download(from:url)
+                guard let http=res as? HTTPURLResponse,(200...299).contains(http.statusCode),verified(temp,length:26342340,hash:modelHash) else{throw APIError(code:0,detail:"本地模型下载不完整，请联网重试。")}
+                try Task.checkCancellation()
+                try fm.moveItem(at:temp,to:destination)
+                var values=URLResourceValues();values.isExcludedFromBackup=true;try? destination.setResourceValues(values)
+            }
+            file=destination
+        }
+        try Task.checkCancellation()
+        engine=try TongASR(model:file.path,tokens:tokens.path)
+    }
+    func recognize(_ url:URL)throws->String{
+        defer{try? FileManager.default.removeItem(at:url)}
+        guard let engine else{throw APIError(code:0,detail:"本地模型尚未加载。")}
+        let file=try AVAudioFile(forReading:url)
+        guard file.length>0,file.length<=AVAudioFramePosition(16000*60+16000),let buffer=AVAudioPCMBuffer(pcmFormat:file.processingFormat,frameCapacity:AVAudioFrameCount(file.length)) else{throw APIError(code:0,detail:"录音太短或太长。")}
+        try file.read(into:buffer)
+        guard let samples=buffer.floatChannelData?[0],Int(file.processingFormat.sampleRate)==16000,file.processingFormat.channelCount==1 else{throw APIError(code:0,detail:"录音格式不受支持。")}
+        return try engine.recognize(Array(UnsafeBufferPointer(start:samples,count:Int(buffer.frameLength))))
+    }
+}
+@MainActor final class SpeechDraft:ObservableObject{
+    @Published var text=""
+    @Published var note=""
+    @Published var recording=false
+    @Published var preparing=false
+    @Published var finishing=false
+    @Published var resultID=UUID()
+    private var recorder:AVAudioRecorder?
+    private var file:URL?
+    private var timeout:Task<Void,Never>?
+    private var work:Task<Void,Never>?
+    private var generation=UUID()
+    func toggle(){
+        if recording{stop();return}
+        guard !preparing,!finishing else{return}
+        let epoch=UUID();generation=epoch;preparing=true;text="";note="正在准备本地模型…"
+        work=Task{[weak self] in
+            guard let self else{return}
+            defer{if self.generation==epoch{self.preparing=false}}
+            do {
+                try await LocalVoiceEngine.shared.prepare()
+                guard !Task.isCancelled,self.generation==epoch else{return}
+                let mic=await withCheckedContinuation{(c:CheckedContinuation<Bool,Never>) in AVAudioApplication.requestRecordPermission{c.resume(returning:$0)}}
+                guard self.generation==epoch,!Task.isCancelled else{return}
+                guard mic else{self.note="请在 iPhone 设置中允许麦克风权限。";return}
+                let audio=AVAudioSession.sharedInstance()
+                try audio.setCategory(.record,mode:.measurement,options:[])
+                try audio.setActive(true)
+                let url=FileManager.default.temporaryDirectory.appendingPathComponent("tongchat-voice-"+UUID().uuidString+".wav")
+                self.file=url
+                let settings:[String:Any]=[AVFormatIDKey:kAudioFormatLinearPCM,AVSampleRateKey:16000,AVNumberOfChannelsKey:1,AVLinearPCMBitDepthKey:16,AVLinearPCMIsFloatKey:false,AVLinearPCMIsBigEndianKey:false]
+                let recorder=try AVAudioRecorder(url:url,settings:settings);self.recorder=recorder
+                guard recorder.prepareToRecord(),recorder.record(forDuration:60) else{throw APIError(code:0,detail:"麦克风无法开始录音。")}
+                self.recording=true;self.note="正在录音 · 再点结束"
+                self.timeout=Task{[weak self] in try? await Task.sleep(for:.seconds(60));if !Task.isCancelled,self?.generation==epoch{self?.stop()}}
+            }catch{
+                guard self.generation==epoch else{return}
+                self.note=error.localizedDescription;self.cancel(keepNote:true)
+                try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
+            }
+        }
     }
     func stop(){
-        guard recording else{return}
-        recording=false;finishing=true;releaseAudio();request?.endAudio();timeout?.cancel()
+        guard recording,let file else{return}
+        recording=false;finishing=true;note="本地识别中…";timeout?.cancel()
+        recorder?.stop();recorder=nil;self.file=nil
+        try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)
         let epoch=generation
-        finishTimeout=Task{[weak self] in try? await Task.sleep(for:.seconds(4));if !Task.isCancelled,self?.generation==epoch{self?.cancel()}}
+        work=Task{[weak self] in
+            do{let words=try await LocalVoiceEngine.shared.recognize(file);guard let self,self.generation==epoch,!Task.isCancelled else{return};self.text=words;self.note="";self.finishing=false;self.resultID=UUID()}
+            catch{guard let self,self.generation==epoch else{return};self.note=error.localizedDescription;self.finishing=false}
+        }
     }
-    func cancel(){
-        generation=UUID();let hadAudio=engine != nil || recording
-        timeout?.cancel();finishTimeout?.cancel();timeout=nil;finishTimeout=nil
-        if hadAudio{releaseAudio()}
-        request?.endAudio();task?.cancel();request=nil;task=nil
-        preparing=false;recording=false;finishing=false
+    func cancel(keepNote:Bool=false){
+        generation=UUID();timeout?.cancel();work?.cancel();timeout=nil;work=nil
+        if recorder != nil{recorder?.stop();try? AVAudioSession.sharedInstance().setActive(false,options:.notifyOthersOnDeactivation)}
+        recorder=nil;if let file{try? FileManager.default.removeItem(at:file)};file=nil
+        preparing=false;recording=false;finishing=false;if !keepNote{note=""}
     }
 }
-struct SpeechTextScreen: View {
-    var onUse: ((String)->Void)? = nil
+struct SpeechTextScreen:View{
     @StateObject private var model=SpeechDraft()
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    var body: some View{
-        Form {
-            Section("语音转文字"){
-                Text("点击开始，最多录制20秒。识别结果可以修改，不会自动发送。").font(.footnote).foregroundStyle(.secondary)
-                Toggle("允许 Apple 在线识别（本机不支持时）",isOn:$model.allowNetwork).disabled(model.recording || model.preparing || model.finishing)
-                Button{if model.recording{model.stop()}else{Task{await model.start()}}}label:{
-                    Label(model.recording ? "停止录音":model.finishing ? "正在识别…":model.preparing ? "准备麦克风…":"开始录音",systemImage:model.recording ? "stop.circle.fill":"mic.circle.fill").font(.title3.bold()).foregroundStyle(model.recording ? .red:plum)
-                }.disabled(model.preparing || model.finishing)
-                if !model.note.isEmpty{Text(model.note).font(.footnote).foregroundStyle(.secondary)}
-            }
-            Section("识别结果"){
-                TextEditor(text:$model.text).frame(minHeight:160).disabled(model.recording || model.finishing)
-                Button("复制文字"){UIPasteboard.general.string=model.text}.disabled(model.text.isEmpty)
-                if let onUse{Button("填入聊天输入框"){onUse(model.text);model.cancel();dismiss()}.disabled(model.text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty || model.recording || model.finishing)}
-            }
-        }.navigationTitle("语音转文字").navigationBarTitleDisplayMode(.inline)
-        .toolbar{if onUse != nil{ToolbarItem(placement:.cancellationAction){Button("取消"){model.cancel();dismiss()}}}}
-        .onDisappear{model.cancel()}.onChange(of:phase){_,new in if new != .active && (model.recording || model.finishing){model.cancel()}}
-    }
+    var body:some View{Form{
+        Section("本地普通话识别"){
+            Text("点一下开始录音，再点一下结束。识别完全在手机本地运行，不上传录音。").font(.footnote).foregroundStyle(.secondary)
+            Button{model.toggle()}label:{Label(model.recording ? "正在录音 · 点击结束":model.preparing ? "正在准备本地模型…":model.finishing ? "本地识别中…":"开始录音",systemImage:model.recording ? "stop.circle.fill":"mic.circle.fill").foregroundStyle(model.recording ? .red:plum)}.disabled(model.preparing || model.finishing)
+            if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(.secondary)}
+        }
+        Section("识别结果"){TextEditor(text:$model.text).frame(minHeight:180).disabled(model.recording || model.finishing);Button("复制文字"){UIPasteboard.general.string=model.text}.disabled(model.text.isEmpty)}
+    }.navigationTitle("语音转文字").onDisappear{model.cancel()}.onChange(of:phase){_,new in if new != .active && model.recording{model.cancel()}}}
 }
-struct SpeechInputButton:View {
+struct SpeechInputButton:View{
     var onResult:(String)->Void
-    @State private var open=false
-    var body:some View{Button{open=true}label:{Image(systemName:"mic.circle").font(.system(size:30)).foregroundStyle(plum)}.accessibilityLabel("语音转文字").sheet(isPresented:$open){NavigationStack{SpeechTextScreen(onUse:onResult)}}}
+    @StateObject private var model=SpeechDraft()
+    @Environment(\.scenePhase) private var phase
+    var body:some View{
+        Button{model.toggle()}label:{
+            Group{if model.preparing || model.finishing{ProgressView().frame(width:30,height:30)}else{Image(systemName:model.recording ? "stop.circle.fill":"mic.circle").font(.system(size:30)).foregroundStyle(model.recording ? .red:plum)}}
+        }.disabled(model.preparing || model.finishing)
+        .accessibilityLabel(model.recording ? "结束录音":model.note.isEmpty ? "开始本地语音转文字":model.note)
+        .overlay(alignment:.topLeading){if !model.note.isEmpty{Text(model.note).font(.caption2).padding(7).background(.regularMaterial,in:RoundedRectangle(cornerRadius:9)).fixedSize(horizontal:false,vertical:true).frame(width:156,alignment:.leading).offset(y:-48).allowsHitTesting(false)}}
+        .onChange(of:model.resultID){_,_ in if !model.text.isEmpty{onResult(model.text)}}
+        .onDisappear{model.cancel()}.onChange(of:phase){_,new in if new != .active && model.recording{model.cancel()}}
+    }
 }
 
 struct AvatarSaved:Decodable{let ok:Bool}

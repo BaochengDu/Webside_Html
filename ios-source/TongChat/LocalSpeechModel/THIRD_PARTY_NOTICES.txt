@@ -1,0 +1,9 @@
+Zipformer Small CTC Chinese INT8 (2025-04-01)
+Model: https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01
+License: Apache-2.0. Original model authors and icefall contributors retain their rights.
+Sherpa-ONNX v2.0.4: https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.4
+Apache-2.0. Copyright sherpa-onnx contributors.
+ONNX Runtime iOS static: https://github.com/csukuangfj/onnxruntime-libs/releases/tag/v1.28.1
+Upstream: https://github.com/microsoft/onnxruntime
+MIT license. Copyright Microsoft Corporation and contributors.
+These components run entirely on the device. App source is separate.

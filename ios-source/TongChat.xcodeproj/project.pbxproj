@@ -12,6 +12,8 @@
 		A10000000000000000000014 /* Games.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Games.swift */; };
 		A10000000000000000000016 /* Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Messages.swift */; };
 		A10000000000000000000018 /* CalendarNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* CalendarNative.swift */; };
+        A10000000000000000000020 /* TongASR in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* TongASR */; };
+        A10000000000000000000023 /* LocalSpeechModel in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* LocalSpeechModel */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +23,7 @@
 		A10000000000000000000015 /* Games.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Games.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* CalendarNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarNative.swift; sourceTree = "<group>"; };
+        A10000000000000000000024 /* LocalSpeechModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LocalSpeechModel; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -28,6 +31,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                A10000000000000000000020 /* TongASR in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -50,6 +54,7 @@
 				A10000000000000000000017 /* Messages.swift */,
 				A10000000000000000000019 /* CalendarNative.swift */,
 				A10000000000000000000013 /* Assets.xcassets */,
+                A10000000000000000000024 /* LocalSpeechModel */,
 			);
 			path = TongChat;
 			sourceTree = "<group>";
@@ -78,7 +83,8 @@
 			dependencies = (
 			);
 			name = TongChat;
-			productName = TongChat;
+			packageProductDependencies = (A10000000000000000000021 /* TongASR */,);
+            productName = TongChat;
 			productReference = A10000000000000000000003 /* TongChat.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -101,6 +107,7 @@
 				Base,
 			);
 			mainGroup = A10000000000000000000004;
+            packageReferences = (A10000000000000000000022 /* XCLocalSwiftPackageReference "OfflineASR" */,);
 			productRefGroup = A10000000000000000000006 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -116,6 +123,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000012 /* Assets.xcassets in Resources */,
+                A10000000000000000000023 /* LocalSpeechModel in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,6 +143,12 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin XCLocalSwiftPackageReference section */
+        A10000000000000000000022 /* XCLocalSwiftPackageReference "OfflineASR" */ = {isa = XCLocalSwiftPackageReference; relativePath = OfflineASR; };
+/* End XCLocalSwiftPackageReference section */
+/* Begin XCSwiftPackageProductDependency section */
+        A10000000000000000000021 /* TongASR */ = {isa = XCSwiftPackageProductDependency; productName = TongASR; package = A10000000000000000000022 /* XCLocalSwiftPackageReference "OfflineASR" */; };
+/* End XCSwiftPackageProductDependency section */
 /* Begin XCBuildConfiguration section */
 		A1000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -159,17 +173,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于您主动开启的语音转文字录音。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "将您主动录制的语音识别为可编辑文字。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -182,17 +195,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于您主动开启的语音转文字录音。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "将您主动录制的语音识别为可编辑文字。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.10.0;
+				MARKETING_VERSION = 0.13.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

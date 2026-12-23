@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>联机小游戏</title><link rel="stylesheet" href="/android-feature-trials/online-games.css"><script type="module" src="/android-feature-trials/online-games.mjs"></script></head>
+<body><main>
+<header class="hero"><span>潼CHAT · 棋牌房</span><h1>联机小游戏</h1><p>自己练一局，或叫好友来玩。每款游戏有独立段位。</p></header>
+<section class="panel" id="lounge" aria-label="游戏大厅">
+<h2 id="lounge-title" tabindex="-1">选个游戏</h2><div id="games" class="game-grid" aria-label="游戏列表"></div>
+<section id="game-options" aria-labelledby="game-title" hidden>
+<div class="mode-heading">
+  <span id="game-selected-icon" class="game-icon" aria-hidden="true"></span>
+  <div><p class="section-kicker">选择对局</p><h2 id="game-title" tabindex="-1"></h2></div>
+  <button id="change-game" class="quiet" type="button">换个游戏</button>
+</div>
+<p id="game-summary" class="muted"></p>
+<div id="seats-label" class="seat-choice" hidden>
+  <span id="seat-heading">对局人数</span>
+  <div id="seats" class="seat-buttons" role="group" aria-labelledby="seat-heading">
+    <button class="seat-button" type="button" data-seats="2" aria-pressed="true">2 人</button>
+    <button class="seat-button" type="button" data-seats="3" aria-pressed="false">3 人</button>
+  </div>
+</div>
+<div class="mode-list">
+  <button id="npc" class="mode-tile mode-featured" type="button" aria-label="跟 NPC 玩"><span class="mode-symbol" aria-hidden="true">◈</span><span><strong>跟 NPC 玩</strong><small>单人练习，不计段位</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
+  <button id="friends" class="mode-tile" type="button" aria-label="创建好友房"><span class="mode-symbol" aria-hidden="true">◇</span><span><strong>创建好友房</strong><small>分享邀请码，和好友约局</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
+  <button id="match" class="mode-tile" type="button" aria-label="在线匹配"><span class="mode-symbol" aria-hidden="true">✦</span><span><strong>在线匹配</strong><small>加入公开对局</small></span><span class="mode-arrow" aria-hidden="true">›</span></button>
+</div>
+<div class="rank-row"><p id="game-note" class="muted"></p><button id="rank-button" class="quiet" type="button" aria-controls="rank" aria-expanded="false">查看排行榜</button></div>
+<section id="rank" class="game-leaderboard" aria-labelledby="rank-title" hidden>
+<h3 id="rank-title">排行榜 · 前 10</h3>
+<p id="rank-self" aria-live="polite"></p>
+<p id="rank-status" role="status"></p>
+<table id="rank-table" aria-label="联机游戏前十排名" hidden><thead><tr><th scope="col">名次</th><th scope="col">昵称</th><th scope="col">积分</th></tr></thead><tbody id="rank-rows"></tbody></table>
+</section>
+</section>
+<div class="join"><label for="code">邀请码</label><input id="code" maxlength="12" autocomplete="off" placeholder="输入 12 位邀请码"><button id="join" type="button">加入</button></div>
+<p id="login-help" class="muted" hidden>真人对局需要登录潼Chat。<a href="/account.html">前往个人中心</a>，登录后再打开邀请链接。</p>
+</section>
+<section class="panel" id="table" hidden>
+<div class="headline"><h2 id="table-title"></h2><button id="back" type="button" aria-label="返回大厅">返回大厅</button><details id="land-rules" hidden><summary>牌局规则</summary><p>三人叫分，3 分直接拿地主。桌面显示当前要压的牌；两人都过牌后，上一手出牌者重新领出。</p></details></div>
+<p id="room-info" class="muted"></p>
+<div id="invites" hidden><code id="invitation-code"></code><div class="actions"><button id="copy" type="button">复制邀请</button><button id="load-friends" type="button">邀请好友</button></div>
+<div id="friend-picker" hidden><label>聊天对象<select id="peer"></select></label><button id="send-friend" type="button">发送游戏邀请</button><label>申请加好友<input id="friend-id" maxlength="32" placeholder="输入对方账号 ID"></label><button id="request-friend" type="button">发送好友申请</button></div></div>
+<p id="turn" class="turn" role="status"></p><p id="table-tip" class="table-tip" hidden></p><div id="arena" aria-label="棋盘或牌桌"></div><p id="result" role="status"></p>
+</section><p id="notice" class="notice" role="status" hidden></p>
+<dialog id="leave-confirm" class="game-confirm"><h2>退出当前对局？</h2><p>退出本局将直接判负。断线时可以重新连接，返回后仍能继续本局。</p><div class="actions"><button id="stay-game" class="primary" type="button">继续游戏</button><button id="forfeit-game" type="button">确认退出并判负</button></div></dialog></main></body></html>

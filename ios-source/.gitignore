@@ -4,8 +4,5 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 
-build/
-*.log
-*.ipa
-*.mobileprovision
-*.p12
+OfflineASR/Vendor/
+TongChat/LocalSpeechModel/*.onnx
