@@ -17,6 +17,10 @@
         A10000000000000000000020 /* TongASR in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* TongASR */; };
         A10000000000000000000023 /* LocalSpeechModel in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* LocalSpeechModel */; };
 		E74C8FE7776A4816AD777101 /* VideoSubtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */; };
+		A10000000000000000000061 /* ImageToolsNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000062 /* ImageToolsNative.swift */; };
+		A10000000000000000000063 /* NativeDocumentScan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000064 /* NativeDocumentScan.swift */; };
+		A10000000000000000000065 /* MeetingMinutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000066 /* MeetingMinutes.swift */; };
+		A10000000000000000000067 /* LightAppsNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000068 /* LightAppsNative.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +34,10 @@
 		A10000000000000000000019 /* CalendarNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarNative.swift; sourceTree = "<group>"; };
         A10000000000000000000024 /* LocalSpeechModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LocalSpeechModel; sourceTree = "<group>"; };
 		E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSubtitles.swift; sourceTree = "<group>"; };
+		A10000000000000000000062 /* ImageToolsNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageToolsNative.swift; sourceTree = "<group>"; };
+		A10000000000000000000064 /* NativeDocumentScan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeDocumentScan.swift; sourceTree = "<group>"; };
+		A10000000000000000000066 /* MeetingMinutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingMinutes.swift; sourceTree = "<group>"; };
+		A10000000000000000000068 /* LightAppsNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightAppsNative.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +69,10 @@
 				A10000000000000000000054 /* ArcadeCore.swift */,
 				A10000000000000000000017 /* Messages.swift */,
 				A10000000000000000000019 /* CalendarNative.swift */,
+				A10000000000000000000068 /* LightAppsNative.swift */,
+				A10000000000000000000066 /* MeetingMinutes.swift */,
+				A10000000000000000000064 /* NativeDocumentScan.swift */,
+				A10000000000000000000062 /* ImageToolsNative.swift */,
 				E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */,
 				A10000000000000000000013 /* Assets.xcassets */,
                 A10000000000000000000024 /* LocalSpeechModel */,
@@ -149,6 +161,10 @@
 				A10000000000000000000053 /* ArcadeCore.swift in Sources */,
 				A10000000000000000000016 /* Messages.swift in Sources */,
 				A10000000000000000000018 /* CalendarNative.swift in Sources */,
+				A10000000000000000000067 /* LightAppsNative.swift in Sources */,
+				A10000000000000000000065 /* MeetingMinutes.swift in Sources */,
+				A10000000000000000000063 /* NativeDocumentScan.swift in Sources */,
+				A10000000000000000000061 /* ImageToolsNative.swift in Sources */,
 				E74C8FE7776A4816AD777101 /* VideoSubtitles.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -185,17 +201,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于您主动开启的语音转文字录音。";
-				INFOPLIST_KEY_NSCameraUsageDescription = "用于您主动拍摄并发送聊天照片。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于您主动拍摄聊天照片或扫描证件与文档。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.13.4;
+				MARKETING_VERSION = 0.13.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -208,17 +224,17 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "用于您主动开启的语音转文字录音。";
-				INFOPLIST_KEY_NSCameraUsageDescription = "用于您主动拍摄并发送聊天照片。";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于您主动拍摄聊天照片或扫描证件与文档。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.13.4;
+				MARKETING_VERSION = 0.13.5;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

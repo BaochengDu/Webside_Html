@@ -8,7 +8,7 @@ import CryptoKit
 import TongASR
 import AVFoundation
 
-struct Account: Codable { let username: String; let nickname: String; let role: String?; let balance_cents: Int?; let member: Bool?; let permanent_member: Bool?; let history:[CoinEntry]? }
+struct Account: Codable { let username: String; let nickname: String; let role: String?; let balance_cents: Int?; let member: Bool?; let permanent_member: Bool?; let history:[CoinEntry]?; let balance_quanta:String?; let wallet_history:[PreciseCoinEntry]? }
 struct ChatThread: Codable, Identifiable, Hashable {
     let id: String; let username: String; let nickname: String?
     let status: String?; let direction: String?; let updated_at: String?; let unread: Int?; let can_send: Bool?; let blocked_by_me: Bool?; let online: Bool?
@@ -356,10 +356,16 @@ struct DiscoveryView:View {
                 NavigationLink{CalendarLocal(store:store)}label:{row("日历","备忘、节假日与农历", "calendar", themePink)}
             }
             section("处理文件") {
+                NavigationLink{ImageToolsNative()}label:{row("图片工具","压缩、尺寸、格式、证件照", "photo", themePink)}
+                Divider().padding(.leading,64)
                 NavigationLink{PDFToolsView(store:store)}label:{row("PDF 工具","合并、提取、照片转 PDF、PDF 转 Word 免费预览", "doc.text", plum)}
+                Divider().padding(.leading,64)
+                NavigationLink{NativeDocumentScan()}label:{row("证件扫描","自动找边、四角矫正、JPG/PDF 导出", "doc.viewfinder", themeBlue)}
             }
             section("音视频") {
                 NavigationLink{VideoSubtitlesView(store:store)}label:{row("视频转字幕","百度语音识别 · DeepSeek 翻译 · SRT", "film", themePink)}
+                Divider().padding(.leading,64)
+                NavigationLink{MeetingMinutesView(store:store)}label:{row("转写会议纪要","录音转写、核对逐字稿、AI整理", "list.clipboard", themeBlue)}
             }
             section("休闲") {
                 NavigationLink{ArcadeCatalog(store:store)}label:{row("单机小游戏","六款离线街机 · 本地游玩", "gamecontroller", themePink)}
@@ -367,7 +373,7 @@ struct DiscoveryView:View {
                 NavigationLink{GameCatalog(store:store,online:true)}label:{row("联机小游戏","人机练习、好友房、在线匹配", "person.2.wave.2", plum)}
             }
             section("其他") {
-                NavigationLink{AlbumNativeView(store:store)}label:{row("相册","按分类浏览和搜索相册", "photo.on.rectangle", themeBlue)}
+                NavigationLink{LightAppsNativeView(store:store)}label:{row("轻应用","查看当前版本可用的小工具", "square.grid.2x2", themeBlue)}
             }
         }.padding(16)}.tongThemeScreen().navigationTitle("发现")}
     }
@@ -442,13 +448,13 @@ struct MomentComposer:View{
 }
 struct BowenPortrait:View{var size:CGFloat=48;var body:some View{Image("BowenPortrait").resizable().scaledToFill().frame(width:size,height:size).clipShape(Circle()).accessibilityLabel("Bowen 分身头像")}}
 struct AIEntryRow:View{@ObservedObject var model:AIChatState;let title:String;let symbol:String;let color:Color
-    var body:some View{HStack(spacing:12){if model.avatar{BowenPortrait()}else{Image(systemName:symbol).font(.title2).foregroundStyle(color).frame(width:48,height:48).background(color.opacity(0.12),in:RoundedRectangle(cornerRadius:15))};VStack(alignment:.leading,spacing:5){Text(title).font(.headline);Text(model.messages.last?.content ?? "点击开始聊天").lineLimit(1).font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(.vertical,4)}
+    var body:some View{HStack(spacing:12){if model.avatar{BowenPortrait()}else{Image("BrandLogo").resizable().scaledToFit().frame(width:48,height:48).clipShape(RoundedRectangle(cornerRadius:15)).accessibilityLabel("潼Chat AI 小助手")};VStack(alignment:.leading,spacing:5){Text(title).font(.headline);Text(model.messages.last?.content ?? "点击开始聊天").lineLimit(1).font(.caption).foregroundStyle(.secondary)};Spacer()}.padding(.vertical,4)}
 }
 struct AIConversation:View{
     @ObservedObject var store:Store;let isAvatar:Bool;@ObservedObject private var model:AIChatState;@State private var clear=false
     init(store:Store,isAvatar:Bool){self.store=store;self.isAvatar=isAvatar;_model=ObservedObject(wrappedValue:store.aiState(isAvatar))}
     var title:String{isAvatar ? "AI Bowen 分身":"AI 小助手"}
-    var body:some View{VStack(spacing:0){ScrollViewReader{proxy in ScrollView{LazyVStack(alignment:.leading,spacing:14){if model.messages.isEmpty{ForEach(isAvatar ? ["你好，介绍一下自己吧","你喜欢什么游戏？"]:["我有多少潼币？","如何使用旅行行程？","怎么使用朋友圈？"],id:\.self){q in Button{model.draft=q}label:{Label(q,systemImage:"bubble.left").padding(10).frame(maxWidth:.infinity,alignment:.leading).background(themeSurface,in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).stroke(themeOutline,lineWidth:1))}.buttonStyle(.plain)}};ForEach(model.messages){m in HStack{if m.role=="user"{Spacer(minLength:40)}else if isAvatar{BowenPortrait(size:36)}else{Image(systemName:"sparkles").foregroundStyle(plum).frame(width:36,height:36)};Text(m.content).textSelection(.enabled).padding(12).foregroundStyle(themeInk).background(m.role=="user" ? themeBubbleMine:themeBubbleOther,in:RoundedRectangle(cornerRadius:16)).overlay(RoundedRectangle(cornerRadius:16).stroke(themeOutline,lineWidth:0.7));if m.role != "user"{Spacer(minLength:40)}}.id(m.id)};if model.busy{ProgressView("正在思考…").padding(8)};Color.clear.frame(height:1).id("bottom")}.padding(14)}.onChange(of:model.messages.count){_,_ in proxy.scrollTo("bottom",anchor:.bottom)}.onAppear{proxy.scrollTo("bottom",anchor:.bottom)}};if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(themeDanger).padding(6)};HStack(spacing:10){SpeechInputButton{words in model.draft += words};TextField("输入消息",text:$model.draft,axis:.vertical).lineLimit(1...4).padding(10).background(themeSurface,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).stroke(themeOutline,lineWidth:1));Button{Task{await model.send(store:store)}}label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:38)).foregroundStyle(plum)}.disabled(model.busy || model.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)}.padding(12).background(themeSurface).overlay(alignment:.top){Rectangle().fill(themeOutline).frame(height:1)}}.tongThemeScreen().navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar{ToolbarItem(placement:.topBarTrailing){Button("清空"){clear=true}.disabled(model.busy || model.messages.isEmpty)}}.confirmationDialog("清空本机的这段 AI 聊天记录？",isPresented:$clear){Button("清空",role:.destructive){model.clear()}}}
+    var body:some View{VStack(spacing:0){ScrollViewReader{proxy in ScrollView{LazyVStack(alignment:.leading,spacing:14){if model.messages.isEmpty{ForEach(isAvatar ? ["你好，介绍一下自己吧","你喜欢什么游戏？"]:["我有多少潼币？","如何使用旅行行程？","怎么使用朋友圈？"],id:\.self){q in Button{model.draft=q}label:{Label(q,systemImage:"bubble.left").padding(10).frame(maxWidth:.infinity,alignment:.leading).background(themeSurface,in:RoundedRectangle(cornerRadius:12)).overlay(RoundedRectangle(cornerRadius:12).stroke(themeOutline,lineWidth:1))}.buttonStyle(.plain)}};ForEach(model.messages){m in HStack{if m.role=="user"{Spacer(minLength:40)}else if isAvatar{BowenPortrait(size:36)}else{Image("BrandLogo").resizable().scaledToFit().frame(width:36,height:36).clipShape(RoundedRectangle(cornerRadius:10))};Text(m.content).textSelection(.enabled).padding(12).foregroundStyle(themeInk).background(m.role=="user" ? themeBubbleMine:themeBubbleOther,in:RoundedRectangle(cornerRadius:16)).overlay(RoundedRectangle(cornerRadius:16).stroke(themeOutline,lineWidth:0.7));if m.role != "user"{Spacer(minLength:40)}}.id(m.id)};if model.busy{ProgressView("正在思考…").padding(8)};Color.clear.frame(height:1).id("bottom")}.padding(14)}.onChange(of:model.messages.count){_,_ in proxy.scrollTo("bottom",anchor:.bottom)}.onAppear{proxy.scrollTo("bottom",anchor:.bottom)}};if !model.note.isEmpty{Text(model.note).font(.caption).foregroundStyle(themeDanger).padding(6)};HStack(spacing:10){SpeechInputButton{words in model.draft += words};TextField("输入消息",text:$model.draft,axis:.vertical).lineLimit(1...4).padding(10).background(themeSurface,in:RoundedRectangle(cornerRadius:13)).overlay(RoundedRectangle(cornerRadius:13).stroke(themeOutline,lineWidth:1));Button{Task{await model.send(store:store)}}label:{Image(systemName:"arrow.up.circle.fill").font(.system(size:38)).foregroundStyle(plum)}.disabled(model.busy || model.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)}.padding(12).background(themeSurface).overlay(alignment:.top){Rectangle().fill(themeOutline).frame(height:1)}}.tongThemeScreen().navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar{ToolbarItem(placement:.topBarTrailing){Button("清空"){clear=true}.disabled(model.busy || model.messages.isEmpty)}}.confirmationDialog("清空本机的这段 AI 聊天记录？",isPresented:$clear){Button("清空",role:.destructive){model.clear()}}}
 }
 
 
@@ -738,11 +744,36 @@ struct AlbumNativeView:View{
 }
 
 struct CoinEntry:Codable{let kind:String;let delta:Int;let created_at:String}
+struct PreciseCoinEntry:Codable{let kind:String;let delta_quanta:String;let created_at:String}
+private struct WalletDisplayRow{let kind:String;let created_at:String;let amount:String;let positive:Bool}
+private func coinQuanta(_ value:String, signed:Bool=false)->String?{
+    guard value.range(of:"^[-+]?\\d{1,24}$",options:.regularExpression) != nil,
+          let exact=Decimal(string:value,locale:Locale(identifier:"en_US_POSIX")) else{return nil}
+    let negative=exact < 0
+    guard signed || !negative else{return nil}
+    let absolute=negative ? -exact:exact
+    var scaled=absolute / Decimal(36_000_000_000_000 as Int64)
+    var rounded=Decimal(); NSDecimalRound(&rounded,&scaled,4,.down)
+    let formatter=NumberFormatter();formatter.locale=Locale(identifier:"zh_CN");formatter.numberStyle = .decimal
+    formatter.usesGroupingSeparator=true;formatter.minimumFractionDigits=0;formatter.maximumFractionDigits=4
+    let shown=formatter.string(from:NSDecimalNumber(decimal:rounded)) ?? NSDecimalNumber(decimal:rounded).stringValue
+    let sign=signed && exact != 0 ? (negative ? "-":"+"):""
+    return sign + (signed && absolute > 0 && rounded==0 ? "<0.0001":shown)
+}
+private func preciseBalance(_ a:Account)->String?{
+    if let q=a.balance_quanta,let value=coinQuanta(q){return value}
+    if let c=a.balance_cents{return coins(c)}
+    return nil
+}
+private func preciseHistory(_ a:Account)->[WalletDisplayRow]{
+    if let rows=a.wallet_history{return rows.compactMap{r in guard let value=coinQuanta(r.delta_quanta,signed:true)else{return nil};return WalletDisplayRow(kind:r.kind,created_at:r.created_at,amount:value,positive:!value.hasPrefix("-"))}}
+    return (a.history ?? []).map{r in WalletDisplayRow(kind:r.kind,created_at:r.created_at,amount:(r.delta>0 ? "+":"")+coins(r.delta),positive:r.delta>=0)}
+}
 struct CheckinResult:Decodable{let status:String;let award_cents:Int?;let streak:Int?;let bonus_cents:Int?;let day:String?}
 func coins(_ v:Int)->String{String(format:"%.2f",Double(v)/100)}
 struct MeView:View{
  @ObservedObject var store:Store;@State private var confirm=false;@State private var checking=false;@State private var note=""
- var body:some View{NavigationStack{List{if let a=store.account{Section{NavigationLink{NativeProfile(store:store,handle:a.username)}label:{HStack(spacing:15){Avatar(name:a.nickname,username:a.username);VStack(alignment:.leading){Text(a.nickname).font(.title2.bold());Text("@"+a.username).foregroundStyle(.secondary)}}.padding(.vertical,8)};HStack{Label("会员",systemImage:"crown");Spacer();Text(a.permanent_member==true ? "永久会员":a.member==true ? "会员":"普通用户").foregroundStyle(.secondary)};HStack{Label("潼币",systemImage:"circle.hexagongrid");Spacer();if let cents=a.balance_cents{Text(coins(cents)).fontWeight(.semibold)}else{Text("暂未取得").foregroundStyle(.secondary)}};Button{Task{await checkin()}}label:{HStack{Label("每日签到",systemImage:"calendar.badge.checkmark");Spacer();if checking{ProgressView()}}}.disabled(checking);if !note.isEmpty{Text(note).font(.footnote).foregroundStyle(.secondary)}};Section("潼币流水"){if let entries=a.history,!entries.isEmpty{ForEach(Array(entries.enumerated()),id:\.offset){_,entry in HStack{VStack(alignment:.leading,spacing:4){Text(kind(entry.kind));Text(String(entry.created_at.prefix(10))).font(.caption).foregroundStyle(.secondary)};Spacer();Text((entry.delta>0 ? "+":"")+coins(entry.delta)).foregroundStyle(entry.delta>=0 ? themeSuccess:themeInk).monospacedDigit()}}}else{Text("暂无记录").foregroundStyle(.secondary)}}};Section{Button("退出登录",role:.destructive){confirm=true}};Section{Text("潼Chat iOS · 开发预览 "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")+" · Build "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).foregroundStyle(.secondary)}}.tongThemeList().navigationTitle("我").refreshable{await refresh()}.confirmationDialog("确认退出当前账号？",isPresented:$confirm){Button("退出登录",role:.destructive){Task{await store.logout()}}}}}
+ var body:some View{NavigationStack{List{if let a=store.account{Section{NavigationLink{NativeProfile(store:store,handle:a.username)}label:{HStack(spacing:15){Avatar(name:a.nickname,username:a.username);VStack(alignment:.leading){Text(a.nickname).font(.title2.bold());Text("@"+a.username).foregroundStyle(.secondary)}}.padding(.vertical,8)};HStack{Label("会员",systemImage:"crown");Spacer();Text(a.permanent_member==true ? "永久会员":a.member==true ? "会员":"普通用户").foregroundStyle(.secondary)};HStack{Label("潼币",systemImage:"circle.hexagongrid");Spacer();if let balance=preciseBalance(a){Text(balance).fontWeight(.semibold)}else{Text("暂未取得").foregroundStyle(.secondary)}};Button{Task{await checkin()}}label:{HStack{Label("每日签到",systemImage:"calendar.badge.checkmark");Spacer();if checking{ProgressView()}}}.disabled(checking);if !note.isEmpty{Text(note).font(.footnote).foregroundStyle(.secondary)}};Section("潼币流水"){if !preciseHistory(a).isEmpty{ForEach(Array(preciseHistory(a).enumerated()),id:\.offset){_,entry in HStack{VStack(alignment:.leading,spacing:4){Text(kind(entry.kind));Text(String(entry.created_at.prefix(10))).font(.caption).foregroundStyle(.secondary)};Spacer();Text(entry.amount).foregroundStyle(entry.positive ? themeSuccess:themeInk).monospacedDigit()}}}else{Text("暂无记录").foregroundStyle(.secondary)}}};Section{Button("退出登录",role:.destructive){confirm=true}};Section{Text("潼Chat iOS · 开发预览 "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "—")+" · Build "+(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "—")).foregroundStyle(.secondary)}}.tongThemeList().navigationTitle("我").refreshable{await refresh()}.confirmationDialog("确认退出当前账号？",isPresented:$confirm){Button("退出登录",role:.destructive){Task{await store.logout()}}}}}
  func refresh()async{do{store.rememberAccount(try await store.api.account())}catch{note=error.localizedDescription}}
  func checkin()async{guard !checking else{return};checking=true;defer{checking=false};do{let r=try await store.api.call(CheckinResult.self,"/api/cloud-session",method:"PUT",body:["action":"bowen_daily_checkin","args":[:]]);if r.status=="claimed",let n=r.award_cents,let count=r.streak{note="签到成功 +\(coins(n)) 潼币，连续 \(count) 天。"}else{note="签到状态："+(r.status=="already_claimed" || r.status=="already" ? "今日已签到":r.status)};await refresh()}catch{note=error.localizedDescription}}
  func kind(_ k:String)->String{["transfer_in":"收到潼币转账","transfer_out":"潼币转账","daily_checkin":"每日签到","welcome":"注册赠送","owner_set":"站长调整","cloud_asr":"云端语音识别","cloud_translation":"云端翻译","refund":"用量退回","calendar_sync":"日历备忘云同步","pdf_word":"PDF 转 Word","travel_generation":"一键生成行程","referral_verified_visit":"分享访问奖励","travel_share_save":"行程分享保存","referral_share_proof":"分享截图奖励","referral_registration_inviter":"邀请注册奖励","referral_registration_new":"受邀注册奖励"][k] ?? "潼币变动"}
