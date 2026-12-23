@@ -115,3 +115,5 @@ html[data-theme=dark] .staff-danger button[type=submit]{color:#ffa6bc}
 .daily-checkin-award p{margin:.3em 0 1em}
 .daily-checkin-mark{display:grid;place-items:center;width:44px;height:44px;margin:auto;border-radius:50%;background:#ffe987;color:#382169;font-size:26px;font-weight:700}
 @media(prefers-reduced-motion:no-preference){.daily-checkin-mark{animation:daily-checkin-bloom .24s ease-out}@keyframes daily-checkin-bloom{from{transform:scale(.72);opacity:.35}}}
+
+.account-header .brand-logo{display:block;width:34px;height:34px;object-fit:cover;border:1px solid #a88acb;border-radius:9px;flex:none;background:#f2eafe}

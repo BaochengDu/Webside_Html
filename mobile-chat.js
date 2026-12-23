@@ -3,7 +3,7 @@ import {isChatId,isHandle,portrait} from '/chat-identity.js?v=2';
 const $=id=>document.getElementById(id);
 const make=(tag,text='',className='')=>{const node=document.createElement(tag);node.textContent=text;node.className=className;return node;};
 const specs={
-  help:{title:'AI 小助手',subtitle:'使用指南、功能入口和常见问题',image:'/image/brand/bowen.svg',url:'/site-help.html?widget=1&page=%2Fchat.html'},
+  help:{title:'AI 小助手',subtitle:'使用指南、功能入口和常见问题',image:'/image/brand/bowen-180.png?v=20261223-logo',url:'/site-help.html?widget=1&page=%2Fchat.html'},
   avatar:{title:'Bowen 分身（AI）',subtitle:'和 Bowen 的 AI 分身聊聊',image:'/image/touxiang.png',url:'/ai-avatar.html?widget=1'},
   new:{title:'发起聊天',url:'/direct-messages.html?widget=1&picker=1'}
 };

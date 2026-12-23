@@ -14,12 +14,8 @@ function init(){
   const button=document.createElement('button');button.type='button';button.id='bowen-help-launch';
   const hubName=supportOnly?'AI 小助手':'消息中心';
   button.title=hubName;button.setAttribute('aria-label','打开'+hubName);button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','bowen-help-panel');
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-  for(const path of ['M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z','M8 10h8M8 13h5']){
-    const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);
-  }
-  button.append(svg);
+  const brand=document.createElement('img');brand.src="/image/brand/bowen-180.png?v=20261223-logo";brand.alt='';brand.decoding='async';brand.width=44;brand.height=44;
+  button.append(brand);
   const panel=document.createElement('section');panel.id='bowen-help-panel';panel.hidden=true;panel.setAttribute('aria-label',hubName);
   const header=document.createElement('div');header.className='bowen-help-title';
   const menu=document.createElement('div');menu.className='bowen-help-options';menu.id='bowen-chat-options';menu.hidden=true;
@@ -32,7 +28,7 @@ function init(){
   standalone.textContent='↗';standalone.target='_blank';standalone.rel='noopener';
   standalone.title='在新页面打开';standalone.setAttribute('aria-label',standalone.title);
   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,standalone,close);
-  const defs=[['AI 小助手','/site-help.html','/image/brand/bowen.svg'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
+  const defs=[['AI 小助手','/site-help.html','/image/brand/bowen-180.png?v=20261223-logo'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
   let active=!supportOnly&&query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
   window.addEventListener('pageshow',event=>{if(event.persisted&&!supportOnly){peers=[];lastList=0;void refreshPeers();}});
   const peerList=document.createElement('div');peerList.className='bowen-help-real';

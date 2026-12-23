@@ -3,3 +3,5 @@
 
 .assistant-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.assistant-choices button{font:inherit;font-size:.81rem;font-weight:700;color:var(--ink);background:#f0e6ff;border:1px solid #a183c1;border-radius:9px;min-height:40px;padding:5px 10px;cursor:pointer}.assistant-choices button:hover:not(:disabled){background:#ffe488}.assistant-choices button:disabled{cursor:default;opacity:.58}
 .assistant-workbench{margin-top:8px;border:1px solid #ae98cd;border-radius:12px;overflow:hidden;background:var(--card,#fff)}.assistant-workbench summary{cursor:pointer;padding:9px 11px;font-size:.86rem;font-weight:750}.assistant-workbench iframe{display:block;border:0;width:100%;height:clamp(350px,60dvh,590px);background:#f7f3fb}.bubble.helper:has(.assistant-workbench){width:100%;max-width:100%;min-width:0}
+
+.hero .help-brand-logo{display:block;width:100%;height:auto;max-width:145px;justify-self:end;border-radius:20px;object-fit:cover}
