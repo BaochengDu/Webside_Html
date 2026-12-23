@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build a *unsigned* asset-only candidate from the exact official artifact.
-No native bytecode modification, no signing, and no developer secrets required.
+"""Build an *unsigned* precisely patched candidate from the exact official artifact.
+A pinned native chat-menu patch plus three game assets; no signing or developer secrets required.
 Use original signing custody and Android build-tools zipalign/apksigner separately.
 """
 from pathlib import Path
 import hashlib, struct, zipfile, sys, re
+from patch_chat_retry_tile import patch as patch_chat_retry_tile
 BASE_SHA = 'fd3bb5ac70b9c3e67c9c6df4c10dc3903ca94416722bffdf6f6570f4cd510a66'
 expected_assets={f'assets/preview-hub/online-games.{e}' for e in ('mjs','css','html')}
 base=Path('official-2.0.59.apk')
@@ -74,11 +75,13 @@ with zipfile.ZipFile(base) as z, zipfile.ZipFile(out,'w',allowZip64=False) as ds
         data=z.read(i)
         if i.filename=='AndroidManifest.xml':
             data=patch_manifest(data);changed.add(i.filename)
+        elif i.filename=='classes3.dex':
+            data=patch_chat_retry_tile(data);changed.add(i.filename)
         elif i.filename in expected_assets:
             data=(overlay/i.filename).read_bytes();changed.add(i.filename)
         dst.writestr(i,data)
     dst.comment=z.comment
-assert changed==expected_assets|{'AndroidManifest.xml'}
+assert changed==expected_assets|{'AndroidManifest.xml','classes3.dex'}
 with zipfile.ZipFile(base) as src,zipfile.ZipFile(out) as dst:
     assert dst.testzip() is None
     assert set(dst.namelist())=={x for x in src.namelist() if not signature(x)}
