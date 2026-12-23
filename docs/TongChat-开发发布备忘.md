@@ -55,7 +55,7 @@
 - Android 2.0.61：新包名 com.duyuetong.tongchat，versionCode 75；正式 APK `TongChatNext-2.0.61.apk` 72,102,107 bytes，SHA-256 `222ff6612c3d94ba69ca018b0d54881d0f93714ad13af3f1b570a11156e6bfed`；v2/v3 验签，RSA 3072。
 - Android 正式下载：https://duyuetong.com/android-release/TongChatNext-2.0.61.apk ，Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-android-next-v2.0.61 。原 2.0.59 旧签名/旧更新频道继续保留。
 - Windows Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.33 。EXE 174,893,762 bytes，SHA-256 `d5937a59432d7b9e761c0d29b61e4991b904aeeef74489f61d574c356169f7b3`；更新 ZIP 175,309,606 bytes，SHA-256 `52155c334d55f25704a112ef528489d7f36984de6fa50fbc80ecc8a8cd63f0e5`。Windows OTA RSA 验签工作流 #30，NSIS 安装 EXE 并非 Authenticode 商业签名。
-- iOS Xcode 原生 SwiftUI 0.13.4 Build 18，个人免费签名；真实安装确认，离线模型原 SHA-256 `68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a`。Xcode 项目 TongChat.xcodeproj，免费签名约 7 天需重新签名，不是 App Store 版。
+- iOS Xcode 原生 SwiftUI 0.13.5 Build 19，个人免费签名；真实安装确认，离线模型原 SHA-256 `68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a`。Xcode 项目 TongChat.xcodeproj，免费签名约 7 天需重新签名，不是 App Store 版。
 - Android 完整原 Gradle 工程仍未找回，当前是以固定官方原始 APK 为基础的精确可复现原生增量覆盖层；请不要宣称已找回完整源工程。可用 `android-source/2.0.60/` 复建基础版本；再用 `android-source/next-release/` 切换新身份、Logo；最后用 `android-source/2.0.61/` 加主题并更新版本号。签名仅在 Mac 执行。
 - 正式网站：https://duyuetong.com/ ，https://dubaocheng.com/；用户端下载页 https://duyuetong.com/software-downloads.html 。若旧头像仍显示，网页刷新或清除旧图标缓存。
 
@@ -70,7 +70,7 @@
 
 ## 发布验收清单
 1. 阅读最新备忘与现有平台实现，不能凭记忆重造界面或回滚功能。
-2. 先构建/测试。联机规则用隔离测试数据；不读取用户私聊、不真实扣潼币、不修改生产用户积分做测试。
+2. 先构建/测试。联机规则用隔离测试数据；不读取用户私聊、未经用户明确授权不真实扣潼币、不修改生产用户积分做测试。
 3. 保留源码（可重建）、版本号、官方包的 SHA-256 与签名验证，更新中文 changelog。
 4. GitHub 提交前确定当前 HEAD；只改目标文件，防止覆盖其它端。
 5. 生产发布后核对 Vercel、两个官网更新入口、正式下载资产的版本和 SHA；区别真机、模拟器、无界面测试、候选包与成功上线。
@@ -83,3 +83,9 @@
 - 增加原生视频字幕（百度确认价格后云识别，DeepSeek 五语翻译，编辑及 SRT 导出；未做 ASS/烧录视频/本机免费视频转写）、AI 行程报价和可编辑草稿、混合 PDF 转 Word 免费预览后确认付费。
 - 真实付费功能没有向生产账号扣款测试，声音/原模型校验通过；本机合成音视频、DOCX 文字与图片页/分页/ZIP 结构测试通过。地图和余额均使用已有同源正式接口。
 - Android 与 iOS 功能差异审计已独立交付：图片工具、证件扫描、会议纪要、轻应用及更多同步/消息差异仍需继续对齐。不能标为全部功能完成。
+
+## 8. iOS 0.13.5 功能补齐（2026-12-23 20:57）
+- Xcode 真机构建、签名验证及无线安装均成功；源码中文提交 529045ce847f329036dd83669c07afa2cf1480a5。离线语音模型 SHA 不变。
+- 新增原生图片工具、证件扫描、会议纪要、轻应用目录与原生相册；钱包改为精确余额与流水。组件及合成数据测试通过，未逐项真机操作验收。
+- 按用户明确授权，正式 Web/共享后台完成少量合成输入的生产验证，共扣 0.33 潼币（AI 行程 0.10、PDF 0.20、百度 0.01、DeepSeek 0.02）；非 iOS 界面真机测试。Web 修复精确余额显示及云翻译流水，未改账本。
+- 仍待补齐 Android 的更多消息、日历同步、旅行管理、视频烧录/ASS 等功能。

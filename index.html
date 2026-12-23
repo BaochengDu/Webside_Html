@@ -11,7 +11,7 @@
 <meta name="description" content="杜岳潼 Bowen 的个人主页：游戏、视频、网页小玩意，和一个 AI 分身。">
 <title>杜岳潼 Bowen · 个人主页</title>
 <style>
-:root{color-scheme:light;--ink:#211b35;--muted:#645875;--line:#dcd4ee;--paper:#f8f6ff;--white:#fff;--purple:#5733c6;--accent:#dcd0ff;--yellow:#ffed96;--radius:25px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+:root{color-scheme:light;--ink:#211b35;--muted:#645875;--line:#dcd4ee;--paper:#f8f6ff;--white:#fff;--purple:#7550b8;--accent:#e7dcfa;--brand-wash:#f2eafe;--radius:25px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:94px}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -39,12 +39,12 @@ ul{margin:0;padding:0;list-style:none}
 .site-header{position:sticky;top:0;z-index:3;background:#f8f6fff4;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
 .top{display:flex;min-height:72px;align-items:center;justify-content:space-between;gap:12px}
 .wordmark{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:850;letter-spacing:-.035em}
-.wordmark .mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--ink);border-radius:10px;background:var(--yellow);font-size:21px;line-height:1}
+.wordmark .mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--ink);border-radius:10px;background:var(--brand-wash);font-size:21px;line-height:1}
 .nav{display:flex;align-items:center;gap:10px}
 .nav a{display:flex;min-height:44px;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;font-size:.9rem;font-weight:740;white-space:nowrap}
 .nav a:hover,.nav a:focus-visible{background:var(--accent)}
 .site-header .nav .tools{border:1px solid var(--line);background:var(--white)}
-.hero-shell{border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 79% 57%,#e1d5ff 0,transparent 48%),radial-gradient(ellipse at 17% 10%,#fff2cb 0,transparent 31%),var(--paper)}
+.hero-shell{border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 16% 8%,#ffe3f6 0,transparent 42%),radial-gradient(ellipse at 83% 53%,#e2ecff 0,transparent 55%),linear-gradient(123deg,#fff5fc 0%,#f2eafe 56%,#e7edff 100%)}
 .hero{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.82fr);align-items:center;gap:clamp(26px,6vw,92px);padding-block:clamp(58px,9vw,111px) clamp(49px,7vw,83px)}
 .eyebrow,.index,.caption,.ticker,.hero-note{font:700 .71rem/1.35 var(--mono);letter-spacing:.13em}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--purple);margin-bottom:20px}
@@ -70,7 +70,7 @@ h1 .en{display:block;color:var(--purple)}
 .caption{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:49px;padding:10px 14px;color:var(--muted);letter-spacing:.07em}
 .caption strong{color:var(--ink);white-space:nowrap}
 .deco{position:absolute;display:grid;place-items:center;z-index:1;user-select:none;pointer-events:none}
-.deco.star{background:var(--yellow);width:65px;height:65px;top:-20px;right:-20px;border:1.5px solid var(--ink);border-radius:21px;box-shadow:3px 3px var(--ink);font-size:40px;line-height:1;transform:rotate(13deg)}
+.deco.brand-emblem{background:var(--brand-wash);width:65px;height:65px;top:-20px;right:-20px;border:1.5px solid #bda4df;border-radius:18px;box-shadow:0 6px 17px #68439d38;line-height:1;transform:rotate(13deg);overflow:hidden}.deco.brand-emblem img{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
 .deco.label{bottom:58px;left:-15px;padding:6px 11px;border:1.5px solid var(--ink);border-radius:7px;background:#ffd5e8;box-shadow:2px 2px var(--ink);font:800 .7rem var(--mono);letter-spacing:.1em;transform:rotate(-6deg)}
 .ticker-band{border-top:1px solid var(--line);background:#f3ebff}
 .ticker{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;min-height:52px;color:var(--purple)}
@@ -104,8 +104,8 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 .facts dd{margin-top:2px;font-weight:850;color:var(--purple)}
 .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .tags li{padding:5px 10px;border-radius:99px;background:#eee7fb;color:#4f3690;font-weight:750;font-size:.81rem}
-.quote{margin-top:24px;padding:13px 15px;border:1px solid #f1da86;border-radius:13px;background:#fff5cd}
-.quote small{display:block;color:#5d4c24;font-weight:700}
+.quote{margin-top:24px;padding:13px 15px;border:1px solid #dfc9ef;border-radius:13px;background:linear-gradient(115deg,#fff0fa,#f2eafe)}
+.quote small{display:block;color:#665475;font-weight:700}
 .quote p{margin-top:3px;font-size:1rem;font-weight:820}
 .contact-grid{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,.8fr));gap:16px}
 .contact-card{display:flex;flex-direction:column;justify-content:center;align-items:start;gap:10px;background:#e9dfff;border-color:#d1bfff}
@@ -138,7 +138,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
  .hero{grid-template-columns:minmax(0,1fr);padding-top:38px;gap:37px;padding-bottom:42px}
  h1{font-size:clamp(3.25rem,12.4vw,5.25rem)}.eyebrow{margin-bottom:14px}.lead{margin-top:15px}.ctas{margin-top:20px}
  .hero-note{margin-top:14px}.visual{width:min(89%,380px);margin:0 auto}
- .portrait{aspect-ratio:1.28}.deco.star{width:51px;height:51px;font-size:30px;right:-14px;top:-14px}
+ .portrait{aspect-ratio:1.28}.deco.brand-emblem{width:51px;height:51px;right:-14px;top:-14px;border-radius:14px}
  .section-title{align-items:start;flex-direction:column;gap:8px}
  .social-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
  .social-grid{gap:11px}.social-card{min-height:70px;padding:11px 14px;gap:13px}
@@ -165,7 +165,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
 <link rel="stylesheet" href="/site-theme.css?v=1">
 <link rel="stylesheet" href="/friend-notices.css?v=1"><script defer src="/friend-notices.js?v=3"></script>
 <link rel="stylesheet" href="/chat-skin.css?v=2">
-<link rel="stylesheet" href="/tongchat-pastel.css?v=20261223-pastel">
+<link rel="stylesheet" href="/tongchat-pastel.css?v=20261223-brand2">
 </head>
 <body data-bowen-page="index" id="home">
 <a class="skip" href="#main">跳到正文</a>
@@ -196,7 +196,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
       </div>
       <div class="visual">
         <figure><img class="portrait" src="image/touxiang.png" alt="杜岳潼虚拟形象" fetchpriority="high"><figcaption class="caption"><strong>PROFILE / 01</strong><span>我的虚拟形象</span></figcaption></figure>
-        <span class="deco star" aria-hidden="true">✷</span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
+        <span class="deco brand-emblem" aria-hidden="true"><img class="brand-art" src="/image/brand/bowen-180.png?v=20261223-logo" alt="" width="65" height="65" decoding="async"></span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
       </div>
     </section>
 <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
