@@ -26,7 +26,7 @@
 | --- | --- |
 | Windows | 0.4.33，官方 Release、原生 Qt 浅/深色回归、NSIS 安装器、RSA OTA 验签通过；未在 Windows 真机安装。 |
 | 网页 | 双域粉紫蓝主题、可见 Logo 与缓存更新已上线，HTML/CSS 响应核对通过。 |
-| iOS | 0.13.3 Build 17 真机无线覆盖安装成功；原签名及离线 ASR 模型验证通过。 |
+| iOS | 0.13.4 Build 18 真机无线覆盖安装成功；原签名及离线 ASR 模型验证通过。 |
 | Android | 新独立 2.0.61 已在 Mac 签名，v2/v3、包名/版本、静态校验与移动游戏页面测试通过；未做 Android 真机验收。旧版 2.0.59 保留。 |
 
 新版安卓可与旧版同时安装。账号、好友和潼币等服务端数据仍使用同一个潼Chat系统；旧版的本地缓存与未同步数据不会自动迁入新 App，确认迁移前请先保留旧版。
@@ -55,7 +55,7 @@
 - Android 2.0.61：新包名 com.duyuetong.tongchat，versionCode 75；正式 APK `TongChatNext-2.0.61.apk` 72,102,107 bytes，SHA-256 `222ff6612c3d94ba69ca018b0d54881d0f93714ad13af3f1b570a11156e6bfed`；v2/v3 验签，RSA 3072。
 - Android 正式下载：https://duyuetong.com/android-release/TongChatNext-2.0.61.apk ，Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-android-next-v2.0.61 。原 2.0.59 旧签名/旧更新频道继续保留。
 - Windows Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.33 。EXE 174,893,762 bytes，SHA-256 `d5937a59432d7b9e761c0d29b61e4991b904aeeef74489f61d574c356169f7b3`；更新 ZIP 175,309,606 bytes，SHA-256 `52155c334d55f25704a112ef528489d7f36984de6fa50fbc80ecc8a8cd63f0e5`。Windows OTA RSA 验签工作流 #30，NSIS 安装 EXE 并非 Authenticode 商业签名。
-- iOS Xcode 原生 SwiftUI 0.13.3 Build 17，个人免费签名；真实安装确认，离线模型原 SHA-256 `68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a`。Xcode 项目 TongChat.xcodeproj，免费签名约 7 天需重新签名，不是 App Store 版。
+- iOS Xcode 原生 SwiftUI 0.13.4 Build 18，个人免费签名；真实安装确认，离线模型原 SHA-256 `68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a`。Xcode 项目 TongChat.xcodeproj，免费签名约 7 天需重新签名，不是 App Store 版。
 - Android 完整原 Gradle 工程仍未找回，当前是以固定官方原始 APK 为基础的精确可复现原生增量覆盖层；请不要宣称已找回完整源工程。可用 `android-source/2.0.60/` 复建基础版本；再用 `android-source/next-release/` 切换新身份、Logo；最后用 `android-source/2.0.61/` 加主题并更新版本号。签名仅在 Mac 执行。
 - 正式网站：https://duyuetong.com/ ，https://dubaocheng.com/；用户端下载页 https://duyuetong.com/software-downloads.html 。若旧头像仍显示，网页刷新或清除旧图标缓存。
 
@@ -77,3 +77,9 @@
 6. 产生新签名、签名迁移、账号或部署结构变化时，立即补记保管方式和恢复流程，且不存储任何实际密码或私钥。
 
 
+
+## 7. iOS 0.13.4 功能修复（2026-12-23 20:31）
+- 已实际覆盖安装；联机六款与六款单机街机分类修正，街机离线规则测试通过。
+- 增加原生视频字幕（百度确认价格后云识别，DeepSeek 五语翻译，编辑及 SRT 导出；未做 ASS/烧录视频/本机免费视频转写）、AI 行程报价和可编辑草稿、混合 PDF 转 Word 免费预览后确认付费。
+- 真实付费功能没有向生产账号扣款测试，声音/原模型校验通过；本机合成音视频、DOCX 文字与图片页/分页/ZIP 结构测试通过。地图和余额均使用已有同源正式接口。
+- Android 与 iOS 功能差异审计已独立交付：图片工具、证件扫描、会议纪要、轻应用及更多同步/消息差异仍需继续对齐。不能标为全部功能完成。

@@ -10,10 +10,13 @@
 		A10000000000000000000001 /* TongChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* TongChat.swift */; };
 		A10000000000000000000012 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* Assets.xcassets */; };
 		A10000000000000000000014 /* Games.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Games.swift */; };
+		A10000000000000000000051 /* Arcade.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000052 /* Arcade.swift */; };
+		A10000000000000000000053 /* ArcadeCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000054 /* ArcadeCore.swift */; };
 		A10000000000000000000016 /* Messages.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Messages.swift */; };
 		A10000000000000000000018 /* CalendarNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* CalendarNative.swift */; };
         A10000000000000000000020 /* TongASR in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* TongASR */; };
         A10000000000000000000023 /* LocalSpeechModel in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* LocalSpeechModel */; };
+		E74C8FE7776A4816AD777101 /* VideoSubtitles.swift in Sources */ = {isa = PBXBuildFile; fileRef = E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,9 +24,12 @@
 		A10000000000000000000003 /* TongChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TongChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000013 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000015 /* Games.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Games.swift; sourceTree = "<group>"; };
+		A10000000000000000000052 /* Arcade.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Arcade.swift; sourceTree = "<group>"; };
+		A10000000000000000000054 /* ArcadeCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcadeCore.swift; sourceTree = "<group>"; };
 		A10000000000000000000017 /* Messages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Messages.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* CalendarNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarNative.swift; sourceTree = "<group>"; };
         A10000000000000000000024 /* LocalSpeechModel */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LocalSpeechModel; sourceTree = "<group>"; };
+		E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSubtitles.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -51,8 +57,11 @@
 			children = (
 				A10000000000000000000002 /* TongChat.swift */,
 				A10000000000000000000015 /* Games.swift */,
+				A10000000000000000000052 /* Arcade.swift */,
+				A10000000000000000000054 /* ArcadeCore.swift */,
 				A10000000000000000000017 /* Messages.swift */,
 				A10000000000000000000019 /* CalendarNative.swift */,
+				E74C8FE7776A4816AD777102 /* VideoSubtitles.swift */,
 				A10000000000000000000013 /* Assets.xcassets */,
                 A10000000000000000000024 /* LocalSpeechModel */,
 			);
@@ -136,8 +145,11 @@
 			files = (
 				A10000000000000000000001 /* TongChat.swift in Sources */,
 				A10000000000000000000014 /* Games.swift in Sources */,
+				A10000000000000000000051 /* Arcade.swift in Sources */,
+				A10000000000000000000053 /* ArcadeCore.swift in Sources */,
 				A10000000000000000000016 /* Messages.swift in Sources */,
 				A10000000000000000000018 /* CalendarNative.swift in Sources */,
+				E74C8FE7776A4816AD777101 /* VideoSubtitles.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -173,7 +185,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
@@ -183,7 +195,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.13.3;
+				MARKETING_VERSION = 0.13.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -196,7 +208,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 17;
+				CURRENT_PROJECT_VERSION = 18;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "潼Chat";
@@ -206,7 +218,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.13.3;
+				MARKETING_VERSION = 0.13.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.duyuetong.tongchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

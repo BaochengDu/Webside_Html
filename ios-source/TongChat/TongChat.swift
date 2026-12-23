@@ -86,6 +86,40 @@ enum DiskCache {
         }
         return data
     }
+    // Insert inside TongAPI, alongside raw(), to share its existing authenticated URLSession.
+    // This endpoint accepts audio bytes or JSON; never send a provider key or file name.
+    func subtitleRequest(path:String,id:String,quote:String?,json:[String:Any]?,binary:Data?,timeout:Double)async throws->Data {
+        guard let components=URLComponents(string:path),
+              ["/api/subtitle-baidu","/api/subtitle-translate"].contains(components.path),
+              components.scheme==nil,components.host==nil,
+              let endpoint=URL(string:Self.site+path),endpoint.scheme=="https",endpoint.host=="duyuetong.com",
+              UUID(uuidString:id) != nil,
+              (json == nil) != (binary == nil) else{throw APIError(code:0,detail:"无效字幕任务。")}
+        if Date().timeIntervalSince(renewedAt)>3000{try await renew()}
+        let scope=cacheScope
+        func request()async throws->Data {
+            guard scope==cacheScope,!scope.isEmpty else{throw APIError(code:401,detail:"请重新登录。")}
+            var req=URLRequest(url:endpoint)
+            req.httpMethod="POST";req.timeoutInterval=timeout;req.cachePolicy = .reloadIgnoringLocalCacheData
+            req.setValue(Self.site,forHTTPHeaderField:"Origin")
+            req.setValue(id,forHTTPHeaderField:"X-Bowen-Request")
+            if let quote{req.setValue(quote,forHTTPHeaderField:"X-Bowen-Quote")}
+            if let binary{req.httpBody=binary;req.setValue("application/octet-stream",forHTTPHeaderField:"Content-Type")}
+            else if let json{req.httpBody=try JSONSerialization.data(withJSONObject:json);req.setValue("application/json",forHTTPHeaderField:"Content-Type")}
+            let (data,response)=try await session.data(for:req,delegate:SubtitleNoRedirect())
+            guard scope==cacheScope else{throw APIError(code:401,detail:"账号已改变。")}
+            guard let http=response as? HTTPURLResponse,http.url?.host=="duyuetong.com",http.url?.scheme=="https" else{throw APIError(code:0,detail:"字幕服务地址不正确。")}
+            guard (200...299).contains(http.statusCode) else{
+                let detail=(try? JSONDecoder().decode(ServerError.self,from:data))?.error
+                throw APIError(code:http.statusCode,detail:detail ?? "字幕服务暂时不可用（\(http.statusCode)）。")
+            }
+            return data
+        }
+        do{return try await request()}
+        catch let e as APIError where e.code==401 && scope==cacheScope{
+            try await renew();return try await request()
+        }
+    }
     func decoded<T:Decodable>(_ type:T.Type,_ data:Data) throws -> T { try JSONDecoder().decode(type,from:data) }
     func authConfig() async throws -> Config {
         if let config { return config }
@@ -317,17 +351,23 @@ struct DiscoveryView:View {
                 NavigationLink{MomentsView(store:store)}label:{row("朋友圈","动态 · 点赞 · 回复", "person.crop.circle.badge.plus", plum)}
             }
             section("生活") {
+                NavigationLink{TripsView(store:store)}label:{row("旅行行程","手动创建、一键 AI 生成和编辑", "map", themeBlue)}
+                Divider().padding(.leading,64)
                 NavigationLink{CalendarLocal(store:store)}label:{row("日历","备忘、节假日与农历", "calendar", themePink)}
-                Divider().padding(.leading,64)
-                NavigationLink{TripsView(store:store)}label:{row("旅行行程","查看、新建和编辑我的旅行", "map", themeBlue)}
-                Divider().padding(.leading,64)
-                NavigationLink{AlbumNativeView(store:store)}label:{row("相册","按分类浏览和搜索相册", "photo.on.rectangle", themeBlue)}
             }
-            section("工具") {NavigationLink{SpeechTextScreen()}label:{row("语音转文字","普通话实时识别，编辑并复制文字","mic.fill", themePink)};Divider().padding(.leading,64);NavigationLink{PDFToolsView()}label:{row("PDF 工具","合并、提取、照片转 PDF、文字转 Word（离线）", "doc.text", plum)}}
+            section("处理文件") {
+                NavigationLink{PDFToolsView(store:store)}label:{row("PDF 工具","合并、提取、照片转 PDF、PDF 转 Word 免费预览", "doc.text", plum)}
+            }
+            section("音视频") {
+                NavigationLink{VideoSubtitlesView(store:store)}label:{row("视频转字幕","百度语音识别 · DeepSeek 翻译 · SRT", "film", themePink)}
+            }
             section("休闲") {
-                NavigationLink{GameCatalog(store:store,online:false)}label:{row("单机小游戏","五项原生人机练习", "gamecontroller", themePink)}
+                NavigationLink{ArcadeCatalog(store:store)}label:{row("单机小游戏","六款离线街机 · 本地游玩", "gamecontroller", themePink)}
                 Divider().padding(.leading,64)
-                NavigationLink{GameCatalog(store:store,online:true)}label:{row("联机小游戏","好友房、在线匹配、排行榜", "person.2.wave.2", plum)}
+                NavigationLink{GameCatalog(store:store,online:true)}label:{row("联机小游戏","人机练习、好友房、在线匹配", "person.2.wave.2", plum)}
+            }
+            section("其他") {
+                NavigationLink{AlbumNativeView(store:store)}label:{row("相册","按分类浏览和搜索相册", "photo.on.rectangle", themeBlue)}
             }
         }.padding(16)}.tongThemeScreen().navigationTitle("发现")}
     }
@@ -422,11 +462,252 @@ func fromTripDate(_ value:String)->Date?{let f=DateFormatter();f.calendar=Calend
 func tripTime(_ d:Date)->String{let f=DateFormatter();f.locale=Locale(identifier:"en_US_POSIX");f.dateFormat="HH:mm";return f.string(from:d)}
 extension TongAPI{func tripCall<T:Decodable>(_ type:T.Type,op:String,p:[String:Any]=[:])async throws->T{let key:String?=op=="list" ? "trips":op=="get" ? "trip/"+(p["id"] as? String ?? ""):nil;return try await call(type,"/api/cloud-session",method:"PUT",body:["action":"travel","args":["op":op,"p":p]],cacheKey:key)}}
 struct TripsView:View{
- @ObservedObject var store:Store;@State private var rows:[TripSummary]=[];@State private var loading=false;@State private var note="";@State private var create=false;@State private var join=false;@State private var code="";@State private var joining=false
- var body:some View{List{Section{if loading&&rows.isEmpty{ProgressView("正在同步行程…")};if !note.isEmpty{Text(note).foregroundStyle(.secondary).font(.footnote)};if !loading&&rows.isEmpty{ContentUnavailableView("暂无行程",systemImage:"map",description:Text("点击右上角 +，创建新的旅行计划。"))};ForEach(rows){trip in NavigationLink{TripDetailView(store:store,summary:trip)}label:{VStack(alignment:.leading,spacing:7){HStack{Image(systemName:"map.fill").foregroundStyle(plum);Text(trip.title).font(.headline);Spacer();Text(trip.roleLabel).font(.caption).foregroundStyle(.secondary)};Text(trip.start+" 至 "+trip.end).font(.subheadline).foregroundStyle(.secondary)}.padding(.vertical,8)}}}}.tongThemeList().navigationTitle("旅行行程").toolbar{ToolbarItem(placement:.topBarTrailing){Menu{Button("创建行程",systemImage:"plus"){create=true};Button("使用邀请码加入",systemImage:"person.badge.plus"){join=true}}label:{Image(systemName:"plus.circle.fill").font(.title2)}}}.task{await load()}.refreshable{await load()}.sheet(isPresented:$create){TripCreateView(store:store){create=false;Task{await load()}}}.alert("输入行程邀请码",isPresented:$join){TextField("六位邀请码",text:$code).keyboardType(.numberPad);Button("取消",role:.cancel){code=""};Button("加入"){Task{await joinTrip()}}.disabled(code.count != 6 || joining)}message:{Text("加入前请确认邀请码来自你认识的好友。")}}
+ @ObservedObject var store:Store;@State private var rows:[TripSummary]=[];@State private var loading=false;@State private var note="";@State private var create=false;@State private var generate=false;@State private var join=false;@State private var code="";@State private var joining=false
+ var body:some View{List{Section{if loading&&rows.isEmpty{ProgressView("正在同步行程…")};if !note.isEmpty{Text(note).foregroundStyle(.secondary).font(.footnote)};if !loading&&rows.isEmpty{ContentUnavailableView("暂无行程",systemImage:"map",description:Text("点击右上角 +，创建新的旅行计划。"))};ForEach(rows){trip in NavigationLink{TripDetailView(store:store,summary:trip)}label:{VStack(alignment:.leading,spacing:7){HStack{Image(systemName:"map.fill").foregroundStyle(plum);Text(trip.title).font(.headline);Spacer();Text(trip.roleLabel).font(.caption).foregroundStyle(.secondary)};Text(trip.start+" 至 "+trip.end).font(.subheadline).foregroundStyle(.secondary)}.padding(.vertical,8)}}}}.tongThemeList().navigationTitle("旅行行程").toolbar{ToolbarItem(placement:.topBarTrailing){Menu{Button("一键生成行程",systemImage:"sparkles"){generate=true};Button("创建行程",systemImage:"plus"){create=true};Button("使用邀请码加入",systemImage:"person.badge.plus"){join=true}}label:{Image(systemName:"plus.circle.fill").font(.title2)}}}.task{await load()}.refreshable{await load()}.sheet(isPresented:$create){TripCreateView(store:store){create=false;Task{await load()}}}.sheet(isPresented:$generate){NativeTripGenerationView(store:store){generate=false;Task{await load()}}}.alert("输入行程邀请码",isPresented:$join){TextField("六位邀请码",text:$code).keyboardType(.numberPad);Button("取消",role:.cancel){code=""};Button("加入"){Task{await joinTrip()}}.disabled(code.count != 6 || joining)}message:{Text("加入前请确认邀请码来自你认识的好友。")}}
  func load()async{guard !loading else{return};loading=true;defer{loading=false};if rows.isEmpty,let old=store.cached(TripsResult.self,"trips"){rows=old.items ?? []};do{let d=try await store.api.tripCall(TripsResult.self,op:"list");guard d.status=="ok" else{throw APIError(code:0,detail:"无法读取行程："+d.status)};rows=d.items ?? [];note=""}catch{note=error.localizedDescription}}
  func joinTrip()async{guard !joining,code.count==6,code.allSatisfy(\.isNumber)else{return};joining=true;defer{joining=false};do{let d=try await store.api.tripCall(TripOperation.self,op:"join",p:["code":code]);guard d.status=="ok" else{throw APIError(code:0,detail:"邀请码无效或无法加入。")};code="";await load()}catch{note=error.localizedDescription}}
 }
+
+// Native AI trip generation. Integrate into TongChat.swift (existing imports).
+// The quote token and draft job are account-scoped, durable idempotency credentials.
+private struct AITineraryQuote: Codable, Equatable {
+    let status: String
+    let price_cents: Int?
+    let token: String?
+    let expires_at: String?
+    var valid: Bool {
+        status == "quoted" && (token?.isEmpty == false) && (token?.count ?? 0) <= 6000 &&
+        (10...130).contains(price_cents ?? 0) && (price_cents ?? 0) % 10 == 0
+    }
+    var priceText: String { String(format: "%.1f 潼币", Double(price_cents ?? 0) / 100) }
+}
+private struct AITineraryDraft: Codable, Equatable {
+    struct Event: Codable, Equatable {
+        var day: String
+        var at: String
+        var place: String
+        var note: String
+        var map: String
+        var query: String?
+        var keep: Bool? = true
+        var originalPlace: String?
+        var safeMap: String {
+            guard originalPlace == nil || originalPlace == place.trimmingCharacters(in: .whitespacesAndNewlines),
+                  map.count <= 2048, let u = URLComponents(string: map), u.scheme == "https",
+                  u.user == nil, u.password == nil, u.port == nil,
+                  ["ditu.amap.com","map.baidu.com","apis.map.qq.com","maps.apple.com"].contains(u.host ?? "") else { return "" }
+            return map
+        }
+        var valid: Bool {
+            guard let d = fromTripDate(day), tripDate(d) == day else { return false }
+            return at.range(of: "^([01][0-9]|2[0-3]):[0-5][0-9]$", options: .regularExpression) != nil &&
+                !place.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && place.count <= 100 && note.count <= 500
+        }
+        var payload: [String:Any] { ["day":day,"at":at,"place":place.trimmingCharacters(in:.whitespacesAndNewlines),"note":note.trimmingCharacters(in:.whitespacesAndNewlines),"map":safeMap] }
+    }
+    var title: String
+    let start: String
+    let end: String
+    var events: [Event]
+    var active: [Event] { events.filter { $0.keep != false } }
+    var valid: Bool {
+        guard let a = fromTripDate(start), let b = fromTripDate(end), tripDate(a) == start, tripDate(b) == end,
+              a <= b, Calendar.current.dateComponents([.day], from:a,to:b).day.map({ $0 < 14 }) == true else { return false }
+        let selected = active
+        return !title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty && title.count <= 60 &&
+            (1...56).contains(events.count) && !selected.isEmpty &&
+            selected.allSatisfy { $0.valid && $0.day >= start && $0.day <= end } &&
+            Set(selected.map { $0.day + " " + $0.at }).count == selected.count
+    }
+    func payload(job:String) -> [String:Any] {
+        ["job":job,"title":title.trimmingCharacters(in:.whitespacesAndNewlines),"start":start,"end":end,"events":active.map { $0.payload }]
+    }
+}
+private struct AITineraryResult: Decodable {
+    let status: String
+    let price_cents: Int?
+    let draft: AITineraryDraft?
+}
+private struct AITineraryPending: Codable, Equatable {
+    let quote: AITineraryQuote
+    let job: String
+    var draft: AITineraryDraft?
+    var saving: Bool = false
+}
+struct NativeTripGenerationView: View {
+    @ObservedObject var store: Store
+    let done: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var accountScope = ""
+    @State private var destinations = ""
+    @State private var start = Date()
+    @State private var end = Date()
+    @State private var preferences = ""
+    @State private var mapProvider = "amap"
+    @State private var quote: AITineraryQuote?
+    @State private var pending: AITineraryPending?
+    @State private var draft: AITineraryDraft?
+    @State private var busy = false
+    @State private var message = ""
+    @State private var loaded = false
+    @State private var discardAlert = false
+    private let cacheKey = "travel/ai-pending-v1"
+    private var ownerValid: Bool { !accountScope.isEmpty && store.scope == accountScope }
+    private var places: [String] { destinations.components(separatedBy:CharacterSet(charactersIn:"、，,；;\n")).map{$0.trimmingCharacters(in:.whitespacesAndNewlines)}.filter{!$0.isEmpty} }
+    private var inputValid: Bool {
+        let days = Calendar.current.dateComponents([.day], from:Calendar.current.startOfDay(for:start),to:Calendar.current.startOfDay(for:end)).day ?? -1
+        return (0...13).contains(days) && (1...4).contains(places.count) && places.allSatisfy{$0.count <= 32} &&
+            Set(places.map{$0.precomposedStringWithCompatibilityMapping.lowercased()}).count == places.count && preferences.count <= 300
+    }
+    private func persist(_ value: AITineraryPending) -> Bool {
+        guard ownerValid else { return false }
+        DiskCache.save(value, accountScope, cacheKey, persistent:true)
+        // Never submit a payment or save until the exact credentials survive a read-back.
+        guard DiskCache.read(AITineraryPending.self,accountScope,cacheKey,persistent:true) == value else {return false}
+        pending = value
+        return true
+    }
+    private func clearPending() { DiskCache.remove(accountScope,cacheKey,persistent:true); pending=nil;quote=nil;draft=nil }
+    var body: some View {
+        NavigationStack {
+            Form {
+                if !loaded { ProgressView("正在恢复行程…") }
+                else if draft != nil { draftForm }
+                else if let q = pending?.quote ?? quote { quoteForm(q) }
+                else { inputForm }
+                if busy { ProgressView("正在处理，请稍候…") }
+                if !message.isEmpty { Text(message).foregroundStyle(themeDanger).font(.footnote) }
+            }
+            .tongThemeList()
+            .navigationTitle(draft != nil ? "核对行程草稿" : "一键生成行程")
+            .toolbar { ToolbarItem(placement:.cancellationAction) { Button(pending == nil ? "关闭" : "稍后继续") { dismiss() }.disabled(busy) } }
+            .task { restore() }
+            .onChange(of:start) { _,d in if d > end {end=d} }
+            .onChange(of:store.scope) { _,_ in if !ownerValid {dismiss()} }
+            .onChange(of:draft) { _,value in
+                guard let value, var p=pending, !p.saving, p.draft != value else{return}
+                p.draft=value
+                if !persist(p) {message="暂时无法保存本地编辑，请在保存前重试。"}
+            }
+            .confirmationDialog("放弃已经生成的草稿？已发生的扣费不会退还。",isPresented:$discardAlert,titleVisibility:.visible) {
+                Button("放弃草稿",role:.destructive){clearPending()}
+                Button("取消",role:.cancel){}
+            }
+        }
+        .interactiveDismissDisabled(busy)
+    }
+    private var inputForm: some View {
+        Group {
+            Section { Text("先查看最终价格，再确认生成可编辑草稿。请勿输入证件号、密码或私人联系方式。").font(.footnote) }
+            Section("行程需求") {
+                TextField("例如：深圳、香港",text:$destinations)
+                Text("最多 4 个不同目的地，以顿号分隔。").font(.caption).foregroundStyle(.secondary)
+                DatePicker("出发日期",selection:$start,displayedComponents:.date)
+                DatePicker("结束日期",selection:$end,in:Calendar.current.startOfDay(for:start)...,displayedComponents:.date)
+                TextField("特殊说明（可选，最多 300 字）",text:$preferences,axis:.vertical).lineLimit(3...5)
+                Picker("默认地图",selection:$mapProvider) {
+                    Text("高德地图").tag("amap"); Text("百度地图").tag("baidu");Text("腾讯地图").tag("tencent");Text("Apple 地图").tag("apple");Text("不添加").tag("")
+                }
+            }.disabled(busy)
+            Section { Button("查看价格"){Task{await fetchQuote()}}.disabled(busy || !inputValid || !ownerValid) }
+        }
+    }
+    private func quoteForm(_ q:AITineraryQuote)->some View {
+        Group {
+            Section("最终价格") {
+                Text(q.priceText).font(.title2.bold()).foregroundStyle(themeAction)
+                Text("成功生成后才扣费。草稿可以先核对、编辑，再决定是否保存。")
+                if pending != nil { Text("本次生成请求已确认。核对结果将使用原凭据，不会发起新的购买。").font(.footnote).foregroundStyle(.secondary) }
+            }
+            Section {
+                Button(pending == nil ? "确认并生成" : "核对生成结果"){Task{await generate()}}.disabled(busy || !ownerValid)
+                if pending == nil { Button("返回修改"){quote=nil;message=""}.disabled(busy) }
+            }
+        }
+    }
+    private var draftForm: some View {
+        Group {
+            Section {Text("地点和时间为建议；请自行核对营业时间、交通和费用。地图链接仅提供搜索。").font(.footnote)}
+            if let value=draft {
+                Section("行程名称") {
+                    TextField("名称",text:Binding(get:{draft?.title ?? ""},set:{draft?.title=$0})).disabled(busy || pending?.saving == true)
+                }
+                ForEach(value.events.indices,id:\.self) { i in
+                    Section("安排 \(i+1)") {
+                        Toggle("保留此项",isOn:Binding(get:{draft?.events[i].keep != false},set:{draft?.events[i].keep=$0}))
+                        TextField("日期 YYYY-MM-DD",text:eventBinding(i,\.day))
+                        TextField("时间 HH:mm",text:eventBinding(i,\.at))
+                        TextField("地点",text:eventBinding(i,\.place))
+                        TextField("备注",text:eventBinding(i,\.note),axis:.vertical)
+                        if let url=URL(string:value.events[i].safeMap), !value.events[i].safeMap.isEmpty { Link("在地图搜索 ↗",destination:url) }
+                    }.disabled(busy || pending?.saving == true)
+                }
+                Section {
+                    Button(pending?.saving == true ? "核对保存结果" : "保存到我的旅行"){Task{await saveDraft()}}.disabled(busy || !value.valid || !ownerValid)
+                    if !value.valid {Text("请保留至少一项完整安排，日期必须在行程范围内，每个时间不能重复。").font(.footnote).foregroundStyle(.secondary)}
+                    if pending?.saving != true {Button("放弃草稿",role:.destructive){discardAlert=true}.disabled(busy)}
+                }
+            }
+        }
+    }
+    private func eventBinding(_ i:Int,_ key:WritableKeyPath<AITineraryDraft.Event,String>)->Binding<String> {
+        Binding(get:{guard let d=draft,d.events.indices.contains(i)else{return ""};return d.events[i][keyPath:key]},set:{v in guard draft?.events.indices.contains(i)==true else{return};draft?.events[i][keyPath:key]=v})
+    }
+    private func restore() {
+        guard !loaded else{return}
+        accountScope=store.scope
+        guard ownerValid else{loaded=true;message="请先登录账号。";return}
+        if let p=DiskCache.read(AITineraryPending.self,accountScope,cacheKey,persistent:true) {
+            pending=p;quote=p.quote;draft=p.draft
+        }
+        if let m=DiskCache.read(String.self,accountScope,"travel/ai-map-v1",persistent:true),["amap","baidu","tencent","apple",""].contains(m){mapProvider=m}
+        loaded=true
+    }
+    private func fetchQuote() async {
+        guard !busy, ownerValid, inputValid,pending == nil else{return}
+        busy=true;defer{busy=false};message=""
+        do {
+            let q=try await store.api.call(AITineraryQuote.self,"/api/cloud-session",method:"PUT",body:["action":"travel_generate_quote","args":["destinations":places,"start":tripDate(start),"end":tripDate(end),"preferences":preferences.trimmingCharacters(in:.whitespacesAndNewlines),"map_provider":mapProvider]])
+            guard ownerValid else{return}
+            guard q.valid else {message="暂时无法核对最终价格，请修改需求或稍后再试。";return}
+            DiskCache.save(mapProvider,accountScope,"travel/ai-map-v1",persistent:true)
+            quote=q
+        } catch {message="无法取得报价，请检查行程信息及网络后重试。"}
+    }
+    private func generate() async {
+        guard !busy,ownerValid,let q=pending?.quote ?? quote,q.valid,let token=q.token else{return}
+        busy=true;defer{busy=false};message=""
+        let credential=pending ?? AITineraryPending(quote:q,job:UUID().uuidString.lowercased(),draft:nil)
+        guard persist(credential) else {message="无法保留请求凭据，未发送生成请求。";return}
+        do {
+            let response=try await store.api.call(AITineraryResult.self,"/api/cloud-session",method:"PUT",body:["action":"travel_generate","args":["token":token,"confirm":true]])
+            guard ownerValid else{return}
+            if response.status=="generated", response.price_cents==q.price_cents,var value=response.draft,value.valid {
+                for i in value.events.indices {value.events[i].originalPlace=value.events[i].place;value.events[i].keep=true}
+                var record=credential;record.draft=value
+                guard persist(record) else {message="生成结果尚未能保存到本机，请核对同一请求。";return}
+                draft=value;return
+            }
+            if ["failed","insufficient","expired","invalid"].contains(response.status) {
+                clearPending()
+                message = response.status=="insufficient" ? "潼币不足，目前没有充值渠道。如需潼币请联系站长，然后重新报价。" : "本次请求无法继续，请重新报价。"
+            } else { message="暂时无法核对生成结果，请稍后核对同一请求。" }
+        } catch {message="网络或服务暂时异常。请使用「核对生成结果」，不要重新购买。"}
+    }
+    private func saveDraft() async {
+        guard !busy,ownerValid,var p=pending,let d=draft,d.valid else{return}
+        busy=true;defer{busy=false};message=""
+        p.draft=d;p.saving=true
+        guard persist(p) else {message="本地凭据写入失败，未发起保存。";return}
+        do {
+            let response=try await store.api.tripCall(TripOperation.self,op:"save_draft",p:d.payload(job:p.job))
+            guard ownerValid else{return}
+            guard response.status=="ok",let id=response.id,UUID(uuidString:id) != nil else {message="暂时无法核对保存结果，请重试同一请求。";return}
+            clearPending();done()
+        } catch {message="保存结果暂时无法核对。请重试，不会重复创建行程。"}
+    }
+}
+
 struct TripCreateView:View{
  @ObservedObject var store:Store;let done:()->Void;@Environment(\.dismiss) private var dismiss;@State private var title="";@State private var start=Date();@State private var end=Date();@State private var busy=false;@State private var note=""
  var body:some View{NavigationStack{Form{Section("行程信息"){TextField("旅行名称",text:$title);DatePicker("开始日期",selection:$start,displayedComponents:.date);DatePicker("结束日期",selection:$end,in:Calendar.current.startOfDay(for:start)...,displayedComponents:.date)};if !note.isEmpty{Text(note).foregroundStyle(themeDanger)};if busy{ProgressView()}}.tongThemeList().navigationTitle("新建行程").onChange(of:start){_,d in if d>end{end=d}}.toolbar{ToolbarItem(placement:.cancellationAction){Button("取消"){dismiss()}.disabled(busy)};ToolbarItem(placement:.confirmationAction){Button("创建"){Task{await save()}}.disabled(busy||title.trimmingCharacters(in:.whitespaces).isEmpty)}}}.interactiveDismissDisabled(busy)}
@@ -467,28 +748,644 @@ struct MeView:View{
  func kind(_ k:String)->String{["transfer_in":"收到潼币转账","transfer_out":"潼币转账","daily_checkin":"每日签到","welcome":"注册赠送","owner_set":"站长调整","cloud_asr":"云端语音识别","cloud_translation":"云端翻译","refund":"用量退回","calendar_sync":"日历备忘云同步","pdf_word":"PDF 转 Word","travel_generation":"一键生成行程","referral_verified_visit":"分享访问奖励","travel_share_save":"行程分享保存","referral_share_proof":"分享截图奖励","referral_registration_inviter":"邀请注册奖励","referral_registration_new":"受邀注册奖励"][k] ?? "潼币变动"}
 }
 
-enum PDFTool:String,CaseIterable,Identifiable{case merge="合并 PDF",extract="提取 PDF 页码",photos="照片转 PDF",word="文字 PDF 转 Word";var id:String{rawValue}}
-struct PDFToolsView:View{
- @State private var mode:PDFTool = .merge;@State private var importer=false;@State private var inputs:[URL]=[];@State private var photos:[PhotosPickerItem]=[];@State private var pages="";@State private var busy=false;@State private var note="";@State private var output:URL?
- var body:some View{Form{Section("选择功能"){Picker("功能",selection:$mode){ForEach(PDFTool.allCases){m in Text(m.rawValue).tag(m)}}.onChange(of:mode){_,_ in inputs=[];photos=[];pages="";note="";output=nil}};Section("文件"){if mode == .photos{PhotosPicker(selection:$photos,maxSelectionCount:30,matching:.images){Label("选择照片（\(photos.count)）",systemImage:"photo.on.rectangle")}}else{Button{importer=true}label:{Label(mode == .merge ? "选择多个 PDF 文件":"选择 PDF 文件",systemImage:"doc.badge.plus")};ForEach(inputs,id:\.self){Text($0.lastPathComponent).font(.subheadline)};if mode == .extract{TextField("页码，例如 1,3-5",text:$pages).textInputAutocapitalization(.never)}}};Section{Button{Task{await process()}}label:{HStack{Text("开始处理");Spacer();if busy{ProgressView()}}}.disabled(busy || (mode == .photos ? photos.isEmpty:inputs.isEmpty));if let output{ShareLink(item:output){Label("保存或分享成品",systemImage:"square.and.arrow.up")};Text(output.lastPathComponent).font(.caption).foregroundStyle(.secondary)};if !note.isEmpty{Text(note).font(.footnote).foregroundStyle(.secondary)}};Section{Text(mode == .word ? "只支持每页包含可提取文字的 PDF，保留文字和分页，不保留原稿的复杂排版或图像。在本机处理，不扣潼币。":"全部在设备上离线处理，不上传文件、不扣潼币。")}}.tongThemeList().navigationTitle("PDF 工具").fileImporter(isPresented:$importer,allowedContentTypes:[.pdf],allowsMultipleSelection:mode == .merge){result in do{inputs=try result.get();output=nil;note=""}catch{note=error.localizedDescription}}}
- func process()async{guard !busy else{return};busy=true;defer{busy=false};output=nil;note="";do{if mode == .photos{var imageData:[Data]=[];for p in photos{guard let data=try await p.loadTransferable(type:Data.self) else{throw APIError(code:0,detail:"图片无法读取。")};imageData.append(data)};let url=try await Task.detached{try PDFLocal.photos(imageData)}.value;output=url}else{let paths=inputs,selection=pages,selected=mode;let url=try await Task.detached{try PDFLocal.process(paths,mode:selected,selection:selection)}.value;output=url};note="已生成，可保存到文件或分享。"}catch{note=error.localizedDescription}}
+enum PDFTool: String, CaseIterable, Identifiable, Sendable {
+    case merge = "合并 PDF", extract = "提取 PDF 页码", photos = "照片转 PDF", word = "PDF 转 Word"
+    var id: String { rawValue }
 }
-enum PDFLocal{
- static func error(_ text:String)->APIError{APIError(code:0,detail:text)}
- static func temp(_ ext:String)->URL{FileManager.default.temporaryDirectory.appendingPathComponent("潼Chat-"+UUID().uuidString.prefix(8)+"."+ext)}
- static func open(_ url:URL)throws->PDFDocument{let scoped=url.startAccessingSecurityScopedResource();defer{if scoped{url.stopAccessingSecurityScopedResource()}};guard let doc=PDFDocument(data:try Data(contentsOf:url)),!doc.isLocked,doc.pageCount>0 else{throw error("无法读取文件，可能受密码保护。")};return doc}
- static func indexes(_ s:String,count:Int)throws->[Int]{var out:[Int]=[];let parts=s.replacingOccurrences(of:"，",with:",").split(separator:",");guard !parts.isEmpty else{throw error("请输入页码，例如 1,3-5。")};for part in parts{let list=part.trimmingCharacters(in:.whitespacesAndNewlines).split(separator:"-");guard (1...2).contains(list.count),let low=Int(list[0]),let high=Int(list.last ?? ""),low>=1,high>=low,high<=count else{throw error("页码范围超出文件或格式错误。")};for n in low...high where !out.contains(n-1){out.append(n-1)}};return out}
- static func process(_ urls:[URL],mode:PDFTool,selection:String)throws->URL{guard !urls.isEmpty else{throw error("请选择文件。")};if mode == .word{let doc=try open(urls[0]);var pages:[String]=[];for i in 0..<doc.pageCount{guard let s=doc.page(at:i)?.string,!s.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else{throw error("第 \(i+1) 页不包含可提取文字，暂不支持扫描版或纯图片 PDF。")};pages.append(s)};let url=temp("docx");try WordFile.write(pages:pages,to:url);return url};let out=PDFDocument();for url in urls{let src=try open(url);let selected=mode == .extract ? try indexes(selection,count:src.pageCount):Array(0..<src.pageCount);for i in selected{if let page=src.page(at:i)?.copy() as? PDFPage{out.insert(page,at:out.pageCount)}}};guard out.pageCount>0 else{throw error("输出没有页面。")};let url=temp("pdf");guard out.write(to:url)else{throw error("无法写出 PDF 文件。")};return url}
- static func photos(_ photos:[Data])throws->URL{let images=photos.compactMap{UIImage(data:$0)};guard images.count==photos.count,!images.isEmpty else{throw error("部分照片无法读取。")};let bounds=CGRect(x:0,y:0,width:595.28,height:841.89);let url=temp("pdf");try UIGraphicsPDFRenderer(bounds:bounds).writePDF(to:url){context in for image in images{context.beginPage();let area=bounds.insetBy(dx:20,dy:20);let ratio=min(area.width/image.size.width,area.height/image.size.height);let rect=CGRect(x:(bounds.width-image.size.width*ratio)/2,y:(bounds.height-image.size.height*ratio)/2,width:image.size.width*ratio,height:image.size.height*ratio);image.draw(in:rect)}};return url}
+
+struct PDFWordPagePreview: Sendable {
+    let text: String?
+    let image: Data?
+    let width: Int
+    let height: Int
+    var isImage: Bool { image != nil }
 }
-// Minimal standard ZIP (store, CRC32) for an offline editable DOCX, no external dependency.
-enum WordFile{
- static func esc(_ s:String)->String{s.replacingOccurrences(of:"&",with:"&amp;").replacingOccurrences(of:"<",with:"&lt;").replacingOccurrences(of:">",with:"&gt;")}
- static func write(pages:[String],to url:URL)throws{let types="<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";let rels="<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";let content=pages.map{page in page.components(separatedBy:.newlines).map{line in let clean=String(line.unicodeScalars.filter{$0.value>=32||$0.value==9});return "<w:p><w:r><w:t xml:space=\"preserve\">"+esc(clean)+"</w:t></w:r></w:p>"}.joined()}.joined(separator:"<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");let doc="<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"+content+"<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\"/></w:sectPr></w:body></w:document>";try zip([("[Content_Types].xml",Data(types.utf8)),("_rels/.rels",Data(rels.utf8)),("word/document.xml",Data(doc.utf8))]).write(to:url,options:.atomic)}
- static func crc(_ data:Data)->UInt32{var c:UInt32=0xffffffff;for b in data{c ^= UInt32(b);for _ in 0..<8{c=(c&1 != 0) ? (c>>1)^0xedb88320:c>>1}};return c^0xffffffff}
- static func zip(_ items:[(String,Data)])->Data{var result=Data(),directory=Data();for (name,data) in items{let filename=Data(name.utf8),checksum=crc(data),offset=UInt32(result.count),len=UInt32(data.count);result.le32(0x04034b50);result.le16(20);result.le16(0);result.le16(0);result.le16(0);result.le16(0);result.le32(checksum);result.le32(len);result.le32(len);result.le16(UInt16(filename.count));result.le16(0);result.append(filename);result.append(data);directory.le32(0x02014b50);directory.le16(20);directory.le16(20);directory.le16(0);directory.le16(0);directory.le16(0);directory.le16(0);directory.le32(checksum);directory.le32(len);directory.le32(len);directory.le16(UInt16(filename.count));directory.le16(0);directory.le16(0);directory.le16(0);directory.le16(0);directory.le32(0);directory.le32(offset);directory.append(filename)};let start=UInt32(result.count);result.append(directory);result.le32(0x06054b50);result.le16(0);result.le16(0);result.le16(UInt16(items.count));result.le16(UInt16(items.count));result.le32(UInt32(directory.count));result.le32(start);result.le16(0);return result}
+
+struct PDFWordDraft: Sendable {
+    let url: URL
+    let digest: String
+    let sourceDigest: String
+    let previews: [PDFWordPagePreview]
+    let sourceName: String
+    var pages: Int { previews.count }
+    var imagePages: Int { previews.filter(\.isImage).count }
+    var manyImages: Bool { imagePages >= 5 }
+    // This native DOCX preserves editable paragraphs and picture-only pages,
+    // not reconstructed tables or multi-column structures; do not charge that surcharge.
+    var structured: Bool { false }
+    func arguments(job: String, price: Int) -> [String: Any] {
+        ["job": job, "pages": pages, "many_images": manyImages,
+         "structured": structured, "expected_cents": price]
+    }
 }
-extension Data{mutating func le16(_ v:UInt16){var n=v.littleEndian;Swift.withUnsafeBytes(of:&n){append(contentsOf:$0)}};mutating func le32(_ v:UInt32){var n=v.littleEndian;Swift.withUnsafeBytes(of:&n){append(contentsOf:$0)}}}
+
+struct PDFWordQuote: Decodable {
+    let status: String
+    let actor: String?
+    let cost_cents: Int?
+    let replayed: Bool?
+    static func valid(_ cents: Int) -> Bool { (20...240).contains(cents) && cents % 20 == 0 }
+}
+
+struct PDFWordTicket: Codable, Equatable, Sendable {
+    enum State: String, Codable, Sendable { case pending, paid, unpaid, priceChanged }
+    let owner: String
+    let actor: String
+    let job: String
+    let expectedCents: Int
+    let pages: Int
+    let manyImages: Bool
+    let structured: Bool
+    let digest: String
+    let sourceName: String
+    var state: State
+    var arguments: [String: Any] {
+        ["job": job, "pages": pages, "many_images": manyImages, "structured": structured,
+         "expected_cents": expectedCents, "actor": actor]
+    }
+}
+
+enum PDFWordJournal {
+    // Pending transactions and their already-built result are private to the account.
+    // Do not use the evictable cache for transactions; do not expose output to Files.
+    static func root(_ owner: String) throws -> URL {
+        guard !owner.isEmpty else { throw PDFLocal.error("请先登录。") }
+        let base = try FileManager.default.url(for: .applicationSupportDirectory,
+                       in: .userDomainMask, appropriateFor: nil, create: true)
+        var folder = base.appendingPathComponent("TongChat", isDirectory: true)
+            .appendingPathComponent("PDFWord", isDirectory: true)
+            .appendingPathComponent(DiskCache.hash(owner.lowercased()), isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                  attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        var values = URLResourceValues(); values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        return folder
+    }
+    static func recordURL(_ owner: String) throws -> URL {
+        try root(owner).appendingPathComponent("pending.json")
+    }
+    static func outputURL(_ ticket: PDFWordTicket) throws -> URL {
+        guard UUID(uuidString: ticket.job)?.uuidString.lowercased() == ticket.job
+        else { throw PDFLocal.error("支付凭据无效。") }
+        return try root(ticket.owner).appendingPathComponent("潼Chat-" + ticket.job.prefix(8) + ".docx")
+    }
+    static func hash(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+    static func validateFile(_ ticket: PDFWordTicket) throws -> URL {
+        let file = try outputURL(ticket)
+        let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
+        guard bytes.starts(with: [UInt8(0x50), 0x4b, 0x03, 0x04]), hash(bytes) == ticket.digest else {
+            throw PDFLocal.error("本地成品校验失败。请联系站长核对交易，勿重复付款。")
+        }
+        return file
+    }
+    static func read(_ owner: String) throws -> PDFWordTicket? {
+        guard !owner.isEmpty else { return nil }
+        let file = try recordURL(owner)
+        guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+        let ticket = try JSONDecoder().decode(PDFWordTicket.self, from: Data(contentsOf: file))
+        guard ticket.owner == owner, UUID(uuidString: ticket.actor) != nil,
+              PDFWordQuote.valid(ticket.expectedCents), (1...100).contains(ticket.pages)
+        else { throw PDFLocal.error("本地交易记录不完整，暂不能发起新付款。") }
+        return ticket
+    }
+    static func store(_ ticket: PDFWordTicket) throws {
+        let data = try JSONEncoder().encode(ticket)
+        let file = try recordURL(ticket.owner)
+        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard try read(ticket.owner) == ticket else { throw PDFLocal.error("无法安全保存交易凭据。") }
+    }
+    static func stableJob(actor: String, draft: PDFWordDraft) -> String {
+        let key = "tongchat.ios.pdf-word.v1." + actor.lowercased() + "." + draft.sourceDigest
+            + "." + String(draft.pages) + "." + String(draft.manyImages) + "." + String(draft.structured)
+        let h = Array(DiskCache.hash(key))
+        return String(h[0..<8]) + "-" + String(h[8..<12]) + "-4" + String(h[13..<16])
+            + "-8" + String(h[17..<20]) + "-" + String(h[20..<32])
+    }
+    static func stage(_ draft: PDFWordDraft, owner: String, actor: String, cents: Int) throws -> PDFWordTicket {
+        guard try read(owner) == nil else { throw PDFLocal.error("请先处理已有的 Word 下载交易。") }
+        let ticket = PDFWordTicket(owner: owner, actor: actor, job: stableJob(actor: actor, draft: draft),
+                    expectedCents: cents, pages: draft.pages, manyImages: draft.manyImages,
+                    structured: draft.structured, digest: draft.digest, sourceName: draft.sourceName, state: .pending)
+        let data = try Data(contentsOf: draft.url, options: .mappedIfSafe)
+        guard hash(data) == draft.digest else { throw PDFLocal.error("本地预览成品已失效，请重新生成。") }
+        let file = try outputURL(ticket)
+        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        do {
+            _ = try validateFile(ticket)
+            try store(ticket)
+        } catch {
+            // No network payment has been started yet.
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+        return ticket
+    }
+    static func clear(_ ticket: PDFWordTicket) throws {
+        // An uncertain payment must remain recoverable. It cannot silently be discarded.
+        guard ticket.state != .pending, try read(ticket.owner) == ticket else {
+            throw PDFLocal.error("交易还需核对，暂不能删除。")
+        }
+        try FileManager.default.removeItem(at: recordURL(ticket.owner))
+        try? FileManager.default.removeItem(at: outputURL(ticket))
+    }
+}
+
+struct PDFToolsView: View {
+    @ObservedObject var store: Store
+    @State private var mode: PDFTool = .merge
+    @State private var importer = false
+    @State private var inputs: [URL] = []
+    @State private var photos: [PhotosPickerItem] = []
+    @State private var pages = ""
+    @State private var busy = false
+    @State private var note = ""
+    @State private var output: URL?
+    @State private var draft: PDFWordDraft?
+    @State private var quoted: PDFWordQuote?
+    @State private var ticket: PDFWordTicket?
+    @State private var previewIndex = 0
+    @State private var confirm = false
+    @State private var clearConfirm = false
+    @State private var journalBlocked = false
+
+    var body: some View {
+        Form {
+            Section("选择功能") {
+                Picker("功能", selection: $mode) {
+                    ForEach(PDFTool.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .disabled(busy)
+                .onChange(of: mode) { _, _ in resetInputs(); if mode == .word { restoreTicket() } }
+            }
+            if mode == .word {
+                wordSection
+            } else {
+                fileSection
+                Section {
+                    Button { Task { await processFree() } } label: {
+                        HStack { Text("开始处理"); Spacer(); if busy { ProgressView() } }
+                    }
+                    .disabled(busy || (mode == .photos ? photos.isEmpty : inputs.isEmpty))
+                    if let output { ShareLink(item: output) { Label("保存或分享成品", systemImage: "square.and.arrow.up") } }
+                    Text("全部在设备上离线处理，不上传文件、不扣潼币。").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if !note.isEmpty {
+                Section { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .tongThemeList()
+        .navigationTitle("PDF 工具")
+        .fileImporter(isPresented: $importer, allowedContentTypes: [.pdf], allowsMultipleSelection: mode == .merge) { result in
+            do {
+                guard !busy, mode != .word || (ticket == nil && !journalBlocked) else { return }
+                inputs = try result.get(); clearDraft(); output = nil; note = ""
+            } catch { note = error.localizedDescription }
+        }
+        .task { restoreTicket() }
+        .onChange(of: store.scope) { _, _ in
+            clearDraft(); inputs = []; output = nil; note = ""; restoreTicket()
+        }
+        .confirmationDialog("确认支付后导出 Word？", isPresented: $confirm, titleVisibility: .visible) {
+            if let cents = ticket?.expectedCents ?? quoted?.cost_cents {
+                Button("确认支付 \(coins(cents)) 潼币") { Task { await beginPurchase() } }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { Text("本次按最终价格扣费，同一笔交易只核对一次；已经扣费的任务可重复下载。") }
+        .confirmationDialog("清除本机下载记录？", isPresented: $clearConfirm, titleVisibility: .visible) {
+            Button("清除", role: .destructive) {
+                do {
+                    if let ticket { try PDFWordJournal.clear(ticket) }
+                    ticket = nil; output = nil; clearDraft(); inputs = []; note = ""
+                } catch { note = error.localizedDescription }
+            }
+            Button("取消", role: .cancel) {}
+        } message: { Text("仅删除本机暂存的 Word 文件与已核对记录，不会改变账户余额。请先保存需要的文件。") }
+    }
+
+    var fileSection: some View {
+        Section("文件") {
+            if mode == .photos {
+                PhotosPicker(selection: $photos, maxSelectionCount: 30, matching: .images) {
+                    Label("选择照片（\(photos.count)）", systemImage: "photo.on.rectangle")
+                }.disabled(busy)
+            } else {
+                Button { importer = true } label: {
+                    Label(mode == .merge ? "选择多个 PDF 文件" : "选择 PDF 文件", systemImage: "doc.badge.plus")
+                }.disabled(busy)
+                ForEach(inputs, id: \.self) { Text($0.lastPathComponent).font(.subheadline) }
+                if mode == .extract {
+                    TextField("页码，例如 1,3-5", text: $pages).textInputAutocapitalization(.never).disabled(busy)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder var wordSection: some View {
+        if let ticket {
+            Section("Word 下载记录") {
+                Text(ticket.sourceName).font(.headline)
+                Text("最终价格：\(coins(ticket.expectedCents)) 潼币")
+                if ticket.state == .paid {
+                    Label("支付已确认，可重复保存，不会重复扣费。", systemImage: "checkmark.circle")
+                        .foregroundStyle(themeSuccess)
+                    if let file = try? PDFWordJournal.validateFile(ticket) {
+                        ShareLink(item: file) { Label("保存或分享 Word", systemImage: "square.and.arrow.up") }
+                    } else {
+                        Text("本地 Word 文件已失效，请联系站长核对交易。").foregroundStyle(.secondary)
+                    }
+                    Button("清除已完成记录") { clearConfirm = true }.disabled(busy)
+                } else if ticket.state == .priceChanged {
+                    Text("价格已变化，本次未扣费，请清除这条记录后重新预览报价。").foregroundStyle(.secondary)
+                    Button("清除未支付记录") { clearConfirm = true }.disabled(busy)
+                } else if ticket.state == .unpaid {
+                    Label("本次未扣费。", systemImage: "info.circle")
+                    Button("再次确认支付 \(coins(ticket.expectedCents)) 潼币") { confirm = true }.disabled(busy)
+                    Button("清除未支付记录") { clearConfirm = true }.disabled(busy)
+                } else {
+                    Text("支付结果待核对。使用同一笔交易重试，不会重复扣费。").foregroundStyle(.secondary)
+                    Button { Task { await recoverPurchase() } } label: {
+                        HStack { Label("重新核对本次支付", systemImage: "arrow.clockwise"); Spacer(); if busy { ProgressView() } }
+                    }.disabled(busy)
+                }
+            }
+        } else if journalBlocked {
+            Section { Text("本机有无法读取的交易记录。为防重复扣费，暂时禁止新付款；其他离线 PDF 工具仍可用。") }
+        } else {
+            fileSection
+            Section("免费预览") {
+                Button { Task { await prepareWord() } } label: {
+                    HStack { Text("生成免费 Word 预览"); Spacer(); if busy { ProgressView() } }
+                }.disabled(busy || inputs.isEmpty)
+                if let draft {
+                    Text("共 \(draft.pages) 页 · \(draft.pages - draft.imagePages) 页可编辑文字 · \(draft.imagePages) 页保留原图")
+                        .font(.subheadline)
+                    Picker("预览页", selection: $previewIndex) {
+                        ForEach(0..<draft.pages, id: \.self) { index in Text("第 \(index + 1) 页").tag(index) }
+                    }
+                    if draft.previews.indices.contains(previewIndex) {
+                        let page = draft.previews[previewIndex]
+                        if let data = page.image, let img = UIImage(data: data) {
+                            Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 420)
+                            Text("本页按原图保留，不做 OCR。").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text(String((page.text ?? "").prefix(4000))).font(.body).frame(maxWidth: .infinity, alignment: .leading)
+                            if (page.text?.count ?? 0) > 4000 { Text("此页预览已截断，导出的 Word 保留完整文字。").font(.caption).foregroundStyle(.secondary) }
+                            Text("预览文字可编辑，Word 分页与字体可能重新排版。").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let cents = quoted?.cost_cents, quoted?.status == "quoted" {
+                        Text("最终价格：\(coins(cents)) 潼币").font(.headline)
+                        Button("确认支付并导出 Word") { confirm = true }.disabled(busy)
+                    } else {
+                        Button("查看最终价格（不扣费）") { Task { await requestQuote() } }.disabled(busy || store.scope.isEmpty)
+                        if store.scope.isEmpty { Text("预览免费；登录后才可查询最终价格和确认下载。").font(.footnote) }
+                    }
+                }
+                Text("支持 1–100 页、30 MB 内 PDF。混合 PDF 的文字页可编辑、图片页保留原样；纯图片 PDF 不支持 OCR，不扣费。文件全部在本机处理；确认付款后才提供 Word 下载。复杂表格、多栏及文字页中的嵌入图片暂不保证完整保留。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    func clearDraft() {
+        if let draft { try? FileManager.default.removeItem(at: draft.url) }
+        draft = nil; quoted = nil; previewIndex = 0
+    }
+
+    func resetInputs() {
+        inputs = []; photos = []; pages = ""; output = nil; note = ""; clearDraft()
+    }
+
+    func restoreTicket() {
+        ticket = nil; journalBlocked = false
+        do { ticket = try PDFWordJournal.read(store.scope) }
+        catch { journalBlocked = true; note = error.localizedDescription }
+    }
+
+    func processFree() async {
+        guard !busy, mode != .word else { return }
+        busy = true; defer { busy = false }; output = nil; note = ""
+        do {
+            let selected = mode
+            if selected == .photos {
+                var imageData: [Data] = []
+                for p in photos {
+                    guard let bytes = try await p.loadTransferable(type: Data.self) else { throw PDFLocal.error("图片无法读取。") }
+                    imageData.append(bytes)
+                }
+                let bytes = imageData
+                output = try await Task.detached { try PDFLocal.photos(bytes) }.value
+            } else {
+                let paths = inputs, selection = pages
+                output = try await Task.detached { try PDFLocal.process(paths, mode: selected, selection: selection) }.value
+            }
+            note = "已生成，可保存到文件或分享。"
+        } catch { note = error.localizedDescription }
+    }
+
+    func prepareWord() async {
+        guard !busy, mode == .word, ticket == nil, !journalBlocked, let url = inputs.first else { return }
+        busy = true; defer { busy = false }; clearDraft(); note = "正在本机读取文字并保留图片页…"
+        let scope = store.scope
+        do {
+            let made = try await Task.detached { try PDFLocal.prepareWord(url) }.value
+            guard store.scope == scope, mode == .word else { try? FileManager.default.removeItem(at: made.url); return }
+            draft = made; previewIndex = 0; note = "预览已完成，尚未扣费。"
+        } catch { note = error.localizedDescription + " 尚未扣费。" }
+    }
+
+    func requestQuote() async {
+        guard !busy, let draft, !store.scope.isEmpty, ticket == nil, !journalBlocked else { return }
+        busy = true; defer { busy = false }; quoted = nil
+        let scope = store.scope
+        do {
+            let readiness = try await store.api.call(PDFWordQuote.self, "/api/cloud-session", method: "PUT",
+                                body: ["action": "pdf_word_status", "args": [:]])
+            guard readiness.status == "ready", store.scope == scope else {
+                note = "付费下载暂未开放，预览不会扣费。"; return
+            }
+            let result = try await store.api.call(PDFWordQuote.self, "/api/cloud-session", method: "PUT",
+                        body: ["action": "pdf_word_quote",
+                               "args": draft.arguments(job: UUID().uuidString.lowercased(), price: 20)])
+            guard store.scope == scope, self.draft?.digest == draft.digest else { return }
+            guard result.status == "quoted", let actor = result.actor, UUID(uuidString: actor) != nil,
+                  let cents = result.cost_cents, PDFWordQuote.valid(cents) else {
+                note = "暂时无法查看最终价格，不会扣费。"; return
+            }
+            quoted = result; note = "已取得最终价格，请确认后支付。"
+        } catch { note = "暂时无法查看最终价格，不会扣费。" }
+    }
+
+    func beginPurchase() async {
+        guard !busy, !journalBlocked else { return }
+        if var record = ticket, record.state == .unpaid {
+            do { record.state = .pending; try PDFWordJournal.store(record); ticket = record; await charge(record) }
+            catch { note = "无法保存凭据，未发起付款。" }
+            return
+        }
+        guard ticket == nil, let draft, let quote = quoted, quote.status == "quoted",
+              let actor = quote.actor, let price = quote.cost_cents, PDFWordQuote.valid(price),
+              !store.scope.isEmpty, store.api.cacheScope == store.scope else { return }
+        do {
+            let staged = try PDFWordJournal.stage(draft, owner: store.scope, actor: actor, cents: price)
+            ticket = staged; clearDraft(); await charge(staged)
+        } catch { note = "无法保存本机 Word 或交易凭据，未扣费。" }
+    }
+
+    func recoverPurchase() async {
+        guard !busy, let record = ticket, record.state == .pending else { return }
+        await charge(record)
+    }
+
+    func charge(_ record: PDFWordTicket) async {
+        guard !busy, record.owner == store.scope, store.api.cacheScope == record.owner, record.state == .pending else {
+            note = "请登录原账号核对本次支付。"; return
+        }
+        busy = true; defer { busy = false }; note = "正在核对本次支付…"
+        do {
+            _ = try PDFWordJournal.validateFile(record)
+            // The backend web_charge variant additionally enforces the actor UUID from the quote.
+            // It uses the same idempotent native PDF Word ledger RPC; no document bytes are sent.
+            let result = try await store.api.call(PDFWordQuote.self, "/api/cloud-session", method: "PUT",
+                       body: ["action": "pdf_word_web_charge", "args": record.arguments])
+            var next = record
+            if result.status == "paid", result.cost_cents == record.expectedCents {
+                next.state = .paid
+                try PDFWordJournal.store(next)
+                if store.scope == record.owner {
+                    ticket = next; note = "支付已核对成功，可以保存或分享 Word。"
+                    if let a = try? await store.api.account(), store.scope == record.owner, a.username == record.owner {
+                        store.rememberAccount(a)
+                    }
+                }
+                return
+            }
+            // A terminal insufficient/quote_changed reply for the exact idempotency key
+            // indicates no payment for that request. Never treat timeouts or 401 as failure.
+            if ["insufficient", "quote_changed"].contains(result.status) {
+                next.state = result.status == "quote_changed" ? .priceChanged : .unpaid; try PDFWordJournal.store(next)
+                if store.scope == record.owner {
+                    ticket = next
+                    note = result.status == "insufficient" ? "潼币余额不足，未扣费。" : "价格已变化，本次未扣费；请清除这条记录后重新查看报价。"
+                }
+                return
+            }
+            if store.scope == record.owner {
+                note = result.status == "account_changed" || result.status == "login"
+                     ? "请登录原账号核对本次支付。"
+                     : "支付结果待核对。保留同一笔交易，不会重复扣费。"
+            }
+        } catch {
+            if store.scope == record.owner {
+                note = "支付结果待核对，或本地文件无法读取。保留交易凭据，请核对同一笔交易；不会重复扣费。"
+            }
+        }
+    }
+}
+
+enum PDFLocal {
+    static func error(_ text: String) -> APIError { APIError(code: 0, detail: text) }
+    static func temp(_ ext: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("潼Chat-" + UUID().uuidString.prefix(8) + "." + ext)
+    }
+    static func open(_ url: URL) throws -> PDFDocument {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let doc = PDFDocument(data: try Data(contentsOf: url)), !doc.isLocked, doc.pageCount > 0
+        else { throw error("无法读取文件，可能受密码保护。") }
+        return doc
+    }
+    static func indexes(_ s: String, count: Int) throws -> [Int] {
+        var out: [Int] = []
+        let parts = s.replacingOccurrences(of: "，", with: ",").split(separator: ",")
+        guard !parts.isEmpty else { throw error("请输入页码，例如 1,3-5。") }
+        for part in parts {
+            let list = part.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "-")
+            guard (1...2).contains(list.count), let low = Int(list[0]), let high = Int(list.last ?? ""),
+                  low >= 1, high >= low, high <= count else { throw error("页码范围超出文件或格式错误。") }
+            for n in low...high where !out.contains(n - 1) { out.append(n - 1) }
+        }
+        return out
+    }
+    static func process(_ urls: [URL], mode: PDFTool, selection: String) throws -> URL {
+        guard !urls.isEmpty else { throw error("请选择文件。") }
+        // Word export is intentionally not exposed through the free PDF utility path.
+        guard mode == .merge || mode == .extract else { throw error("请选择对应处理方式。") }
+        let out = PDFDocument()
+        for url in urls {
+            let src = try open(url)
+            let selected = mode == .extract ? try indexes(selection, count: src.pageCount) : Array(0..<src.pageCount)
+            for i in selected { if let page = src.page(at: i)?.copy() as? PDFPage { out.insert(page, at: out.pageCount) } }
+        }
+        guard out.pageCount > 0 else { throw error("输出没有页面。") }
+        let url = temp("pdf")
+        guard out.write(to: url) else { throw error("无法写出 PDF 文件。") }
+        return url
+    }
+    static func photos(_ photos: [Data]) throws -> URL {
+        let images = photos.compactMap { UIImage(data: $0) }
+        guard images.count == photos.count, !images.isEmpty else { throw error("部分照片无法读取。") }
+        let bounds = CGRect(x: 0, y: 0, width: 595.28, height: 841.89), url = temp("pdf")
+        try UIGraphicsPDFRenderer(bounds: bounds).writePDF(to: url) { context in
+            for image in images {
+                context.beginPage()
+                let area = bounds.insetBy(dx: 20, dy: 20)
+                let ratio = min(area.width / image.size.width, area.height / image.size.height)
+                let rect = CGRect(x: (bounds.width - image.size.width * ratio) / 2,
+                                   y: (bounds.height - image.size.height * ratio) / 2,
+                                   width: image.size.width * ratio, height: image.size.height * ratio)
+                image.draw(in: rect)
+            }
+        }
+        return url
+    }
+    static func prepareWord(_ url: URL) throws -> PDFWordDraft {
+        let scope = url.startAccessingSecurityScopedResource()
+        defer { if scope { url.stopAccessingSecurityScopedResource() } }
+        let info = try url.resourceValues(forKeys: [.fileSizeKey])
+        if let size = info.fileSize, size > 30_000_000 { throw error("文件超过 30 MB。") }
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        guard data.count <= 30_000_000 else { throw error("文件超过 30 MB。") }
+        guard let doc = PDFDocument(data: data), !doc.isLocked else { throw error("不支持加密或损坏的 PDF。") }
+        guard (1...100).contains(doc.pageCount) else { throw error("目前仅支持 1 至 100 页的 PDF。") }
+
+        // First read all text. Fully picture-only documents must be rejected before producing a payable draft.
+        var textPages: [String?] = []
+        var totalText = 0
+        for i in 0..<doc.pageCount {
+            guard let page = doc.page(at: i) else { throw error("第 \(i + 1) 页无法读取。") }
+            let raw = page.string ?? ""
+            totalText += raw.utf16.count
+            guard totalText <= 2_000_000 else { throw error("文字内容过长。") }
+            let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let visible = clean.unicodeScalars.contains {
+                !CharacterSet.controlCharacters.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0)
+                    && ![0x200B, 0x200C, 0x200D, 0xFEFF].contains(Int($0.value))
+            }
+            textPages.append(visible ? raw : nil)
+        }
+        guard textPages.contains(where: { $0 != nil }) else {
+            throw error("这是图片 PDF，没有可编辑文字层。当前不支持 OCR。")
+        }
+
+        var pages: [PDFWordPagePreview] = []
+        var pictureBytes = 0
+        for i in textPages.indices {
+            if let text = textPages[i] {
+                pages.append(.init(text: text, image: nil, width: 0, height: 0))
+            } else {
+                guard let page = doc.page(at: i) else { throw error("图片页无法读取。") }
+                let bounds = page.bounds(for: .cropBox)
+                guard bounds.width.isFinite, bounds.height.isFinite, bounds.width > 0, bounds.height > 0
+                else { throw error("图片页的页面尺寸无效。") }
+                let scale = min(2, 1280 / bounds.width, 1680 / bounds.height)
+                let size = CGSize(width: max(1, bounds.width * scale), height: max(1, bounds.height * scale))
+                let jpg: Data = try autoreleasepool {
+                    let thumb = page.thumbnail(of: size, for: .cropBox)
+                    let renderer = UIGraphicsImageRenderer(size: thumb.size, format: {
+                        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true; return format
+                    }())
+                    let white = renderer.image { context in
+                        UIColor.white.setFill(); context.fill(CGRect(origin: .zero, size: thumb.size))
+                        thumb.draw(in: CGRect(origin: .zero, size: thumb.size))
+                    }
+                    guard let bytes = white.jpegData(compressionQuality: 0.92) else { throw error("图片页无法生成。") }
+                    return bytes
+                }
+                pictureBytes += jpg.count
+                guard pictureBytes <= 64_000_000 else { throw error("图片页过大，请拆分 PDF 后再试。") }
+                guard let image = UIImage(data: jpg) else { throw error("图片页无法读取。") }
+                pages.append(.init(text: nil, image: jpg, width: Int(image.size.width), height: Int(image.size.height)))
+            }
+        }
+        let output = temp("docx")
+        try WordFile.write(pages: pages, to: output)
+        let bytes = try Data(contentsOf: output, options: .mappedIfSafe)
+        guard bytes.starts(with: [UInt8(0x50), 0x4b, 0x03, 0x04]) else { throw error("本地 Word 成品校验失败。") }
+        return PDFWordDraft(url: output, digest: PDFWordJournal.hash(bytes), sourceDigest: PDFWordJournal.hash(data),
+                            previews: pages, sourceName: url.lastPathComponent)
+    }
+}
+
+// Standard uncompressed ZIP containing editable paragraphs and real Word image relationships.
+enum WordFile {
+    static func esc(_ s: String) -> String {
+        let clean = String(s.unicodeScalars.filter { u in
+            u.value == 9 || u.value == 10 || u.value == 13 ||
+            (u.value >= 32 && u.value <= 0xD7FF) || (u.value >= 0xE000 && u.value <= 0xFFFD) ||
+            (u.value >= 0x10000 && u.value <= 0x10FFFF)
+        })
+        return clean.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
+    }
+    static let header = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+    static func paragraph(_ s: String) -> String {
+        // Explicit tabs rather than invisible raw XML tabs in Word.
+        let pieces = s.components(separatedBy: "\t").map { "<w:t xml:space=\"preserve\">" + esc($0) + "</w:t>" }
+        return "<w:p><w:r>" + pieces.joined(separator: "<w:tab/>") + "</w:r></w:p>"
+    }
+    static func write(pages: [PDFWordPagePreview], to url: URL) throws {
+        let types = header + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>"
+        let root = header + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>"
+        var body = "", relationships = "", media: [(String, Data)] = []
+        for (index, page) in pages.enumerated() {
+            if index > 0 { body += "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" }
+            if let text = page.text {
+                body += text.components(separatedBy: .newlines).map(paragraph).joined()
+            } else if let image = page.image {
+                guard page.width > 0, page.height > 0 else { throw PDFLocal.error("图片页的尺寸无效。") }
+                let id = index + 1, item = "image\(id).jpeg", relation = "rId\(id)"
+                media.append(("word/media/" + item, image))
+                relationships += "<Relationship Id=\"\(relation)\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/\(item)\"/>"
+                let ratio = min(5_740_000.0 / Double(page.width), 9_000_000.0 / Double(page.height))
+                let cx = Int(Double(page.width) * ratio), cy = Int(Double(page.height) * ratio)
+                body += """
+                <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="\(cx)" cy="\(cy)"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="\(id)" name="PDF page \(id)"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="\(id)" name="PDF page \(id)"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="\(relation)"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="\(cx)" cy="\(cy)"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>
+                """
+            } else { throw PDFLocal.error("存在无法转换的 PDF 页。") }
+        }
+        let doc = header + """
+        <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>
+        """ + body + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1080\" w:right=\"1080\" w:bottom=\"1080\" w:left=\"1080\" w:header=\"720\" w:footer=\"720\"/></w:sectPr></w:body></w:document>"
+        let rels = header + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + relationships + "</Relationships>"
+        let items: [(String, Data)] = [("[Content_Types].xml", Data(types.utf8)), ("_rels/.rels", Data(root.utf8)),
+            ("word/document.xml", Data(doc.utf8)), ("word/_rels/document.xml.rels", Data(rels.utf8))]
+        try zip(items + media).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+    static let crcTable: [UInt32] = (0..<256).map { i in
+        var c = UInt32(i)
+        for _ in 0..<8 { c = (c & 1 != 0) ? (c >> 1) ^ 0xedb88320 : c >> 1 }
+        return c
+    }
+    static func crc(_ data: Data) -> UInt32 {
+        var c: UInt32 = 0xffffffff
+        for b in data { c = crcTable[Int((c ^ UInt32(b)) & 255)] ^ (c >> 8) }
+        return c ^ 0xffffffff
+    }
+    static func zip(_ items: [(String, Data)]) -> Data {
+        var result = Data(), directory = Data()
+        for (name, data) in items {
+            let filename = Data(name.utf8), checksum = crc(data), offset = UInt32(result.count), len = UInt32(data.count)
+            result.le32(0x04034b50); result.le16(20); result.le16(0); result.le16(0); result.le16(0); result.le16(0)
+            result.le32(checksum); result.le32(len); result.le32(len); result.le16(UInt16(filename.count)); result.le16(0)
+            result.append(filename); result.append(data)
+            directory.le32(0x02014b50); directory.le16(20); directory.le16(20); directory.le16(0); directory.le16(0)
+            directory.le16(0); directory.le16(0); directory.le32(checksum); directory.le32(len); directory.le32(len)
+            directory.le16(UInt16(filename.count)); directory.le16(0); directory.le16(0); directory.le16(0)
+            directory.le16(0); directory.le32(0); directory.le32(offset); directory.append(filename)
+        }
+        let start = UInt32(result.count); result.append(directory)
+        result.le32(0x06054b50); result.le16(0); result.le16(0); result.le16(UInt16(items.count)); result.le16(UInt16(items.count))
+        result.le32(UInt32(directory.count)); result.le32(start); result.le16(0); return result
+    }
+}
+extension Data {
+    mutating func le16(_ v: UInt16) { var n = v.littleEndian; Swift.withUnsafeBytes(of: &n) { append(contentsOf: $0) } }
+    mutating func le32(_ v: UInt32) { var n = v.littleEndian; Swift.withUnsafeBytes(of: &n) { append(contentsOf: $0) } }
+}
+
 
 struct ProfileData:Codable{let username:String;let nickname:String;let selfProfile:Bool?;let is_site_owner:Bool?;let is_member:Bool?;let posts:Int?;let likes:Int?;let liked:Bool?;enum CodingKeys:String,CodingKey{case username,nickname,is_site_owner,is_member,posts,likes,liked;case selfProfile="self"}}
 struct ProfileNetwork:Codable{let username:String;let following_count:Int?;let follower_count:Int?;let following:Bool?;let follows_you:Bool?;let friend:Bool?;let blocked:Bool?;let thread_id:String?}
