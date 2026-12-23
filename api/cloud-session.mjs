@@ -1,6 +1,6 @@
 import {createGamesHandler} from './_private/online-games.mjs';
 import {handleReferral,referralAction,referralPublic,referralScreenshotBody,referralWireLimit} from './_private/referral-rewards.mjs';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import {travelGeneration} from './_private/travel-generation.mjs';
 import {pdfWordWallet} from './_private/pdf-word-wallet.mjs';
 import {calendarMayWrite,calendarRpc} from './_private/calendar-bridge.mjs';
@@ -300,17 +300,65 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
         if(!server)return res.status(503).end();
         // Never use the unverified contact address for login, account recovery, or sending mail.
         const address='owner-'+randomUUID().replaceAll('-','')+'@accounts.invalid';
+        const proof=randomBytes(32).toString('hex');
+        const issued=await net(cfg.host+rpc+'bowen_owner_create_ticket',{method:'POST',
+          headers:{...headers(prior),'Content-Type':'application/json'},body:JSON.stringify({
+            p_username:a.username,p_email:address,p_digest:createHash('sha256').update(proof).digest('hex')}),
+          cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+        if(!issued.ok)return res.status(503).json({code:'ticket_unavailable'});
+        const ticketState=await issued.json();
+        if(ticketState==='denied')return res.status(403).json({code:'owner_required'});
+        if(ticketState==='taken')return res.status(409).json({code:'username_taken'});
+        if(ticketState!=='ready')return res.status(503).json({code:'ticket_unavailable'});
         const adminHeaders={apikey:server.serviceKey,...(server.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+server.serviceKey}:{}),'Content-Type':'application/json'};
         const created=await net(server.host+'/auth/v1/admin/users',{method:'POST',headers:adminHeaders,
           redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),body:JSON.stringify({
-            email:address,password:a.password,email_confirm:true,
+            email:address,password:a.password,email_confirm:true,user_metadata:{bowen_signup_ticket:proof},
             app_metadata:{bowen_owner_create_v1:{actor,username:a.username,nickname:a.nickname.trim(),contact_email:a.contact_email||null}}
           })});
         if(created.status===429)return res.status(429).json({code:'limited'});
-        if(!created.ok)return res.status(409).json({code:'unable_to_create'});
+        if(!created.ok){
+          const detail=await created.json().catch(()=>null);
+          const code=detail?.code||detail?.error_code||'';
+          if(code==='weak_password')return res.status(400).json({code:'weak_password'});
+          if(created.status===403)return res.status(503).json({code:'creation_authorization_failed'});
+          return res.status(503).json({code:'unable_to_create'});
+        }
         const identity=await created.json();
         if(!uuid.test(identity?.id||''))return res.status(503).end();
         return res.status(201).json({status:'created',username:a.username});
+      }
+      if(body.action==='owner_change_registration_email'){
+        const a=body.args,server=settings(env);
+        if(!keyset(body,['action','args'])||!plain(a)||!keyset(a,['p_user','p_expected','p_email','p_confirm'])||
+           !uuid.test(a.p_user||'')||!(a.p_expected===null||typeof a.p_expected==='string'&&a.p_expected.length<=254)||
+           typeof a.p_email!=='string'||a.p_email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.p_email)||
+           typeof a.p_confirm!=='string'||a.p_confirm.length>36)return res.status(400).json({status:'invalid'});
+        const email=a.p_email.trim().toLowerCase();
+        if(email.endsWith('@accounts.invalid'))return res.status(400).json({status:'invalid'});
+        const actor=await identify(cfg,prior,net);
+        if(!actor)return res.status(401).end();
+        const ownerRpc=async(name,args)=>net(cfg.host+rpc+name,{method:'POST',headers:{...headers(prior),'Content-Type':'application/json'},
+          body:JSON.stringify(args),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+        const check=await ownerRpc('bowen_owner_email_change_ready',{...a,p_email:email});
+        if(check.status===401||check.status===403)return res.status(check.status).end();
+        if(!check.ok||!server)return res.status(503).end();
+        const state=await check.json();
+        if(state?.status!=='ready')return res.status(200).json({status:state?.status||'invalid'});
+        const adminHeaders={apikey:server.serviceKey,...(server.serviceKey.startsWith('eyJ')?{Authorization:'Bearer '+server.serviceKey}:{}),'Content-Type':'application/json'};
+        // Explicitly confirmed by the authenticated owner. No password or user ID changes.
+        const changed=await net(server.host+'/auth/v1/admin/users/'+a.p_user,{method:'PUT',headers:adminHeaders,
+          redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),body:JSON.stringify({email,email_confirm:true})});
+        if(!changed.ok){
+          const detail=await changed.json().catch(()=>null);
+          if(['email_exists','user_already_exists'].includes(detail?.code||detail?.error_code))return res.status(200).json({status:'email_taken'});
+          return res.status(changed.status===429?429:503).end();
+        }
+        const updated=await changed.json();
+        if(updated?.id!==a.p_user||String(updated.email||'').toLowerCase()!==email)return res.status(503).end();
+        const audit=await ownerRpc('bowen_owner_email_change_audit',{p_user:a.p_user,p_email:email});
+        if(!audit.ok||await audit.json()!==true)return res.status(503).end();
+        return res.status(200).json({status:'saved'});
       }
       if(body.action==='owner_reset_password'){
         const a=body.args, server=settings(env);
@@ -430,5 +478,3 @@ export function createCloudSession({env=process.env,net=fetch,now=Date.now}={}){
   };
 }
 export default createCloudSession();
-
-

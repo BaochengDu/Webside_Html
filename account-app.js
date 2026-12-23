@@ -14,7 +14,7 @@ let resolution=null;
 let session=null,profile=null,refreshSerial=0,busy=false,pending=null,provisional=null,provisionalRefresh=null,currentPanel='login-card',loginMode='email';
 async function sessionCall(action,args={},timeout=15000){
   const response=await fetch('/api/cloud-session',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,args}),cache:'no-store',signal:AbortSignal.timeout(timeout)});
-  if(!response.ok){const e=new Error('account request failed');e.http=response.status;throw e;}
+  if(!response.ok){const e=new Error('account request failed');e.http=response.status;const detail=await response.json().catch(()=>null);if(typeof detail?.code==='string')e.code=detail.code;throw e;}
   const raw=await response.text();return raw?JSON.parse(raw):null;
 }
 const authPanels=['signup-card','recover-card','verify-card','profile-card','password-card'];
@@ -438,9 +438,9 @@ async function saveStaffSetting(u,action,args,message){
       staffStatus.textContent=({
         insufficient:'余额不足，未扣潼币。', limit:'超出余额上限，未调整。',
         linked_records:'此账号关联了资料或共享记录，未删除。', financial_records:'此账号有潼币或交易记录，未删除。',
-        confirmation_required:'输入的账号 ID 不匹配，未删除。', protected:'站长账号不可删除。',
-        unverified:'此账号尚无可调整的潼币账户。', email_protected:'登录邮箱由账号本人管理。',
-        not_found:'此账号已不在列表中，请刷新。', conflict:'这笔请求已使用，请刷新后再操作。',
+        confirmation_required:'输入的账号 ID 不匹配，未执行。', protected:'该账号不允许执行此项操作。',
+        unverified:'此账号尚无可调整的潼币账户。', email_protected:'此账号没有可编辑的备注邮箱。', email_taken:'该注册邮箱已被其他账号使用。', unchanged:'注册邮箱没有变化。',
+        not_found:'此账号已不在列表中，请刷新。', conflict:'数据已变化，请刷新后再操作。',
         invalid:'请检查输入后重试。'
       })[result?.status]||'未确认操作成功，请先刷新检查。';
       return;
@@ -530,6 +530,24 @@ function openStaffAccount(u){
         save.before(label);
       }
       save.disabled=false;
+      const emailBox=elem('section');emailBox.className='staff-edit-section';
+      emailBox.append(elem('h3','注册邮箱'),staffPermissionRow('当前邮箱',details.registration_email||'未设置真实注册邮箱'));
+      if(details.registration_email)emailBox.append(staffPermissionRow('邮箱验证',details.registration_email_confirmed?'已确认':'尚未确认'));
+      if(details.registration_email_change_allowed){
+        const changeForm=elem('form'),emailLabel=elem('label','新注册邮箱'),email=elem('input'),idLabel=elem('label','输入账号 ID 确认'),id=elem('input'),changeButton=elem('button','更改注册邮箱');
+        email.type='email';email.required=true;email.maxLength=254;email.autocomplete='off';emailLabel.append(email);
+        const target=u.username||u.id;id.required=true;id.autocomplete='off';idLabel.append(id);changeButton.type='submit';
+        changeForm.append(elem('p','此操作会立即更改登录及密码找回邮箱。请先确认新邮箱属于账号本人；不会更改账号 ID、密码、会员或聊天记录。'),emailLabel,idLabel,changeButton);
+        emailBox.append(changeForm);changeForm.onsubmit=e=>{
+          e.preventDefault();
+          if(staffSaving||!changeForm.reportValidity()||id.value.trim()!==target){staffStatus.textContent='请填写新邮箱并输入正确的账号 ID。';return;}
+          const next=email.value.trim().toLowerCase();
+          if(next===(details.registration_email||'').toLowerCase()){staffStatus.textContent='注册邮箱没有变化。';return;}
+          if(!confirm('确认已核实新邮箱归属，并将 '+accountName(u)+' 的注册邮箱更改为 '+next+'？更改后原邮箱将不能用于该账号登录或找回密码。'))return;
+          void saveStaffSetting(u,'owner_change_registration_email',{p_user:u.id,p_expected:details.registration_email??null,p_email:next,p_confirm:target},'注册邮箱已更改。');
+        };
+      }else emailBox.append(elem('p','此账号不支持站长直接更改注册邮箱。'));
+      profileBox.append(emailBox);
       if(details.password_reset_allowed){
         const box=elem('details'),summary=elem('summary','重设密码'),reset=elem('form');
         const label=elem('label','新密码（至少 12 字符）'),pw=elem('input'),button=elem('button','重设密码');
@@ -625,7 +643,11 @@ $('staff-create').onclick=()=>{
       if(active!==session)return;
       if(e.http===401){showLogin();note('登录已过期，请重新登录。');}
       else if(e.http===403)staffStatus.textContent='只有站长可以创建账号。';
-      else if(e.http===409)staffStatus.textContent='未能创建，请检查账号 ID 是否已被使用。';
+      else if(e.code==='username_taken')staffStatus.textContent='该账号 ID 已被使用，换一个试试。';
+      else if(e.code==='weak_password')staffStatus.textContent='密码不符合账号服务安全要求，请更换更强的密码。';
+      else if(e.code==='creation_authorization_failed'||e.code==='ticket_unavailable')staffStatus.textContent='站长创建授权暂时失败，请稍后重试。';
+      else if(e.code==='unable_to_create')staffStatus.textContent='账号服务未能创建，请稍后重试；不代表账号 ID 重复。';
+      else if(e.http===409)staffStatus.textContent='账号创建冲突，请先搜索该 ID。';
       else staffStatus.textContent='未确认创建成功，请先在列表中搜索该账号 ID。';
     }finally{staffSaving=false;$('staff-user-close').disabled=false;button.disabled=false;}
   };
@@ -694,4 +716,3 @@ window.addEventListener('pagehide',e=>{
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&session)void checkSession();});
 void checkSession();
-
