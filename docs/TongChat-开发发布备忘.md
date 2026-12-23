@@ -24,9 +24,9 @@
 ## 2. 四端当前正式版本
 | 平台 | 当前状态 |
 | --- | --- |
-| Windows | 0.4.33，官方 Release、原生 Qt 浅/深色回归、NSIS 安装器、RSA OTA 验签通过；未在 Windows 真机安装。 |
+| Windows | 0.4.34，官方 Release、原生 Qt 浅/深色回归、NSIS 安装器、RSA OTA 验签通过；未在 Windows 真机安装。 |
 | 网页 | 双域粉紫蓝主题、可见 Logo 与缓存更新已上线，HTML/CSS 响应核对通过。 |
-| iOS | 0.13.4 Build 18 真机无线覆盖安装成功；原签名及离线 ASR 模型验证通过。 |
+| iOS | 0.13.5 Build 19 真机无线覆盖安装成功；原签名及离线 ASR 模型验证通过。 |
 | Android | 新独立 2.0.61 已在 Mac 签名，v2/v3、包名/版本、静态校验与移动游戏页面测试通过；未做 Android 真机验收。旧版 2.0.59 保留。 |
 
 新版安卓可与旧版同时安装。账号、好友和潼币等服务端数据仍使用同一个潼Chat系统；旧版的本地缓存与未同步数据不会自动迁入新 App，确认迁移前请先保留旧版。
@@ -54,7 +54,7 @@
 - 确认 Logo 原图 SHA-256：`052d57c042eeefd13dbbd087c0bf91587226676859ca6e1bd7e84c7de5a54b3d`。仓库 image/brand/tongchat-logo.png。
 - Android 2.0.61：新包名 com.duyuetong.tongchat，versionCode 75；正式 APK `TongChatNext-2.0.61.apk` 72,102,107 bytes，SHA-256 `222ff6612c3d94ba69ca018b0d54881d0f93714ad13af3f1b570a11156e6bfed`；v2/v3 验签，RSA 3072。
 - Android 正式下载：https://duyuetong.com/android-release/TongChatNext-2.0.61.apk ，Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-android-next-v2.0.61 。原 2.0.59 旧签名/旧更新频道继续保留。
-- Windows Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.33 。EXE 174,893,762 bytes，SHA-256 `d5937a59432d7b9e761c0d29b61e4991b904aeeef74489f61d574c356169f7b3`；更新 ZIP 175,309,606 bytes，SHA-256 `52155c334d55f25704a112ef528489d7f36984de6fa50fbc80ecc8a8cd63f0e5`。Windows OTA RSA 验签工作流 #30，NSIS 安装 EXE 并非 Authenticode 商业签名。
+- 历史 Windows 0.4.33 Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.33 。EXE 174,893,762 bytes，SHA-256 `d5937a59432d7b9e761c0d29b61e4991b904aeeef74489f61d574c356169f7b3`；更新 ZIP 175,309,606 bytes，SHA-256 `52155c334d55f25704a112ef528489d7f36984de6fa50fbc80ecc8a8cd63f0e5`。Windows OTA RSA 验签工作流 #30，NSIS 安装 EXE 并非 Authenticode 商业签名。
 - iOS Xcode 原生 SwiftUI 0.13.5 Build 19，个人免费签名；真实安装确认，离线模型原 SHA-256 `68c9c943840f7d9cf3e8a4970ba50f404feb5277f611fa82b7e72267786fa84a`。Xcode 项目 TongChat.xcodeproj，免费签名约 7 天需重新签名，不是 App Store 版。
 - Android 完整原 Gradle 工程仍未找回，当前是以固定官方原始 APK 为基础的精确可复现原生增量覆盖层；请不要宣称已找回完整源工程。可用 `android-source/2.0.60/` 复建基础版本；再用 `android-source/next-release/` 切换新身份、Logo；最后用 `android-source/2.0.61/` 加主题并更新版本号。签名仅在 Mac 执行。
 - 正式网站：https://duyuetong.com/ ，https://dubaocheng.com/；用户端下载页 https://duyuetong.com/software-downloads.html 。若旧头像仍显示，网页刷新或清除旧图标缓存。
@@ -89,3 +89,9 @@
 - 新增原生图片工具、证件扫描、会议纪要、轻应用目录与原生相册；钱包改为精确余额与流水。组件及合成数据测试通过，未逐项真机操作验收。
 - 按用户明确授权，正式 Web/共享后台完成少量合成输入的生产验证，共扣 0.33 潼币（AI 行程 0.10、PDF 0.20、百度 0.01、DeepSeek 0.02）；非 iOS 界面真机测试。Web 修复精确余额显示及云翻译流水，未改账本。
 - 仍待补齐 Android 的更多消息、日历同步、旅行管理、视频烧录/ASS 等功能。
+
+## 9. Windows 0.4.34 与网页主题修整（2026-12-23 21:12）
+- Windows 0.4.34：原生 PySide6 三栏背景衔接、细分隔线、卡片圆角、焦点样式，Windows 11 DWM 圆角请求；浅色/深色三种宽度及原生游戏回归通过，Windows 实机圆角仍待用户体验。
+- 正式 Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.34 。EXE 174896907 bytes SHA-256 `b49a26fee7c96a4ea884c0dd2a219e8b62de8cb7aadcfaf8533d67be98de579b`；更新 ZIP 175314152 bytes SHA-256 `ce48f2303b7ebd9f456d306fbaf903e7c0b00a72dbbd6d755bd2c7b0ba64c2c3`；完整源码 ZIP 37083572 bytes SHA-256 `b7a249ed04692bffad956c933be03aacdc0b5b0105f38cee917d00ef08b1f08a`。
+- 官方 OTA 签名工作流 #31 https://github.com/BaochengDu/Webside_Html/actions/runs/51340413066 通过；原客户端内置 RSA 公钥验证有效；旧更新频道 v1/v2 保持不变。
+- Web 首页角色图卡片旧黄色品牌星标及其他遗留品牌标记换成新版 Logo，首屏粉蓝紫渐变。桌面、390px 手机、深色样张均核对，两个正式域名实际 HTTP 200 且新标记、渐变生效。中文提交 `71a6e8828519b5481b495796d3c471a963531279`。
