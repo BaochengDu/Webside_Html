@@ -23,10 +23,10 @@ async function updateLinks(){
    const url=safeRelease(data);
    if(url) document.getElementById('account-windows-download').href=url;
   }),
-  release('/android-release/toolkit.json').then(data=>{
+  release('/android-release/tongnew.json').then(data=>{
    const version=data?.versionName;
-   if(typeof version==='string'&&/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)&&/^[\da-f]{64}$/i.test(data?.sha256||'')){
-    document.getElementById('account-android-download').href='/android-release/BowenToolkit-'+version+'.apk';
+   if(data?.packageName==='com.duyuetong.tongchat'&&typeof version==='string'&&/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)&&/^[\da-f]{64}$/i.test(data?.sha256||'')){
+    document.getElementById('account-android-download').href='/android-release/TongChatNext-'+version+'.apk';
    }
   })
  ]);

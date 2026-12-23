@@ -11,7 +11,8 @@ SDK="$BASE/sdk/android-16"
 CERT='75459136f1caa4d7045d3d3a2b8d47f6fc901262aee08ceed944a0447bc62145'
 test -x "$J" && test -f "$KS" && test -f "$SDK/lib/apksigner.jar"
 "$SDK/zipalign" -c -P 16 4 "$1"
-"$SDK/aapt2" dump badging "$1" | grep -q "^package: name='com.duyuetong.tongchat'"
+badging=$("$SDK/aapt2" dump badging "$1")
+grep -Fq "package: name='com.duyuetong.tongchat'" <<<"$badging"
 export TONGCHAT_SIGNING_PASSWORD=$(/usr/bin/security find-generic-password -s 'TongChat Android Release Signing v2' -a 'com.duyuetong.tongchat' -w)
 test -n "$TONGCHAT_SIGNING_PASSWORD"
 trap 'unset TONGCHAT_SIGNING_PASSWORD' EXIT
@@ -21,5 +22,6 @@ verification=$("$J" -jar "$SDK/lib/apksigner.jar" verify --verbose --print-certs
 printf '%s\n' "$verification"
 printf '%s\n' "$verification" | grep -Fqi "certificate SHA-256 digest: $CERT"
 "$SDK/zipalign" -c -P 16 4 "$2"
-"$SDK/aapt2" dump badging "$2" | grep -q "^package: name='com.duyuetong.tongchat'"
+badging=$("$SDK/aapt2" dump badging "$2")
+grep -Fq "package: name='com.duyuetong.tongchat'" <<<"$badging"
 shasum -a 256 "$2"

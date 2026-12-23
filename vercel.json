@@ -94,6 +94,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/stage-tongchat-brand.mjs && node scripts/stage-toolkit-apk.mjs && node scripts/stage-owner-voice.mjs && node scripts/stage-download-versions.mjs && node scripts/stage-site-announcement.mjs",
+  "buildCommand": "node scripts/stage-tongchat-brand.mjs && node scripts/stage-toolkit-apk.mjs && node scripts/stage-tongchat-next-apk.mjs && node scripts/stage-owner-voice.mjs && node scripts/stage-download-versions.mjs && node scripts/stage-site-announcement.mjs",
   "outputDirectory": "."
 }

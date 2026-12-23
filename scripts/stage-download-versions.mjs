@@ -39,12 +39,12 @@ export function renderDownloads(html, android, installer, windowsUpdate) {
   for(const [id,value] of Object.entries(fields)) {
     html = capture(html,new RegExp('(<(?:small|p) id="'+id+'">)([^<]*)(</(?:small|p)>)'),value);
   }
-  html = capture(html,/(id="account-android-download" href=")([^"]*)(")/,'/android-release/BowenToolkit-'+android.versionName+'.apk');
+  html = capture(html,/(id="account-android-download" href=")([^"]*)(")/,'/android-release/'+(android.packageName==='com.duyuetong.tongchat'?'TongChatNext-':'BowenToolkit-')+android.versionName+'.apk');
   return capture(html,/(id="account-windows-download" href=")([^"]*)(")/,exe);
 }
 
 if (process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const [html,...parsed] = await Promise.all([path,'android-release/toolkit.json','windows-release/installer.json','windows-release/latest-v3.json'].map(async (p,i)=>{
+  const [html,...parsed] = await Promise.all([path,'android-release/tongnew.json','windows-release/installer.json','windows-release/latest-v3.json'].map(async (p,i)=>{
     const content=await readFile(p,'utf8');
     return i===0 ? content : JSON.parse(content);
   }));

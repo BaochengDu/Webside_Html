@@ -1,0 +1,1070 @@
+{
+  "base_content_digest": "9f38d30912132ed4292432b2dfa60a294aded10906326d67f5c8daeb1290caf1",
+  "native_entries": {
+    "classes.dex": {
+      "sha256": "3b86ef6883ab920f221d888f2f94601c5f7cc5da81688208a06a609fe79b8b70",
+      "edits": [
+        {
+          "offset": 1694694,
+          "before": "fdeff5ff",
+          "after": "feeaf2ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.bg"
+        },
+        {
+          "offset": 1694838,
+          "before": "3b2129ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.button"
+        },
+        {
+          "offset": 1694946,
+          "before": "88e5",
+          "after": "efd8",
+          "method": "com.dubaocheng.toolkit.ChatUi.button"
+        },
+        {
+          "offset": 1698662,
+          "before": "efd0deff",
+          "after": "f0d5e2ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.line"
+        },
+        {
+          "offset": 1700082,
+          "before": "ffd6e6ff",
+          "after": "ffece2ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.mine"
+        },
+        {
+          "offset": 1700816,
+          "before": "88e5",
+          "after": "efd8",
+          "method": "com.dubaocheng.toolkit.ChatUi.portrait"
+        },
+        {
+          "offset": 1700972,
+          "before": "3b2129ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.portrait"
+        },
+        {
+          "offset": 1701286,
+          "before": "9c3152ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.purple"
+        },
+        {
+          "offset": 1715022,
+          "before": "fffc",
+          "after": "fcf5",
+          "method": "com.dubaocheng.toolkit.ChatUi.card"
+        },
+        {
+          "offset": 1715634,
+          "before": "3b2129ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.ink"
+        },
+        {
+          "offset": 1722606,
+          "before": "7d5b6aff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ChatUi.muted"
+        },
+        {
+          "offset": 1734174,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.about"
+        },
+        {
+          "offset": 1734240,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.about"
+        },
+        {
+          "offset": 1734752,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.complaint"
+        },
+        {
+          "offset": 1735280,
+          "before": "ffdceeff",
+          "after": "fde8f5ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735348,
+          "before": "daf4d7ff",
+          "after": "ffece2ff",
+          "method": "MainActivity.discover image tool badge; not status"
+        },
+        {
+          "offset": 1735434,
+          "before": "abe9",
+          "after": "f0db",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735484,
+          "before": "ffe7dcff",
+          "after": "ffece2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735578,
+          "before": "abe9",
+          "after": "f0db",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735616,
+          "before": "abe9ffff",
+          "after": "f0dbffff",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735666,
+          "before": "ffd7e3ff",
+          "after": "ffece2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.discover"
+        },
+        {
+          "offset": 1735882,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.field"
+        },
+        {
+          "offset": 1735894,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.field"
+        },
+        {
+          "offset": 1735952,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.field"
+        },
+        {
+          "offset": 1735958,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.MainActivity.field"
+        },
+        {
+          "offset": 1736100,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.MainActivity.gate"
+        },
+        {
+          "offset": 1736232,
+          "before": "ffe4f1ff",
+          "after": "feeaf2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736238,
+          "before": "ffd7e3ff",
+          "after": "ffece2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736244,
+          "before": "b7ef",
+          "after": "f5e9",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736292,
+          "before": "e5bacaff",
+          "after": "ebc9d5ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736320,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736344,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736366,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.hero"
+        },
+        {
+          "offset": 1736680,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.listItem"
+        },
+        {
+          "offset": 1736686,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.MainActivity.listItem"
+        },
+        {
+          "offset": 1736824,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.listItem"
+        },
+        {
+          "offset": 1736958,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.listItem"
+        },
+        {
+          "offset": 1737004,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.listItem"
+        },
+        {
+          "offset": 1737100,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.MainActivity.me"
+        },
+        {
+          "offset": 1737190,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.me"
+        },
+        {
+          "offset": 1737300,
+          "before": "ffddedff",
+          "after": "feeaf4ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.me"
+        },
+        {
+          "offset": 1737346,
+          "before": "ffdde5ff",
+          "after": "feeaf2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.me"
+        },
+        {
+          "offset": 1737968,
+          "before": "ffe2edff",
+          "after": "feedf6ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.render"
+        },
+        {
+          "offset": 1737976,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.MainActivity.render"
+        },
+        {
+          "offset": 1738014,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.render"
+        },
+        {
+          "offset": 1738020,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.render"
+        },
+        {
+          "offset": 1738774,
+          "before": "ffebdfff",
+          "after": "ffede4ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.settings"
+        },
+        {
+          "offset": 1739180,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.MainActivity.unreadDot"
+        },
+        {
+          "offset": 1739550,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.button"
+        },
+        {
+          "offset": 1739644,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.button"
+        },
+        {
+          "offset": 1742782,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.MainActivity.onCreate"
+        },
+        {
+          "offset": 1742892,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.MainActivity.onCreate"
+        },
+        {
+          "offset": 1742912,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.onCreate"
+        },
+        {
+          "offset": 1744420,
+          "before": "ffdde5ff",
+          "after": "feeaf2ff",
+          "method": "com.dubaocheng.toolkit.MainActivity.v205ProfileSettingsRow"
+        },
+        {
+          "offset": 1763446,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.Moments$NoticeScreen.<init>"
+        },
+        {
+          "offset": 1765008,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765014,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765086,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765278,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765358,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765442,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1765634,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.Moments.card"
+        },
+        {
+          "offset": 1766376,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Moments.compose"
+        },
+        {
+          "offset": 1766408,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.Moments.compose"
+        },
+        {
+          "offset": 1768460,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1768464,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1768524,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1768898,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1768958,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1769008,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.Moments.noticeCard"
+        },
+        {
+          "offset": 1769470,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.Moments.paintHead"
+        },
+        {
+          "offset": 1770778,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.Moments.show"
+        },
+        {
+          "offset": 1779204,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.<init>"
+        },
+        {
+          "offset": 1779226,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.<init>"
+        },
+        {
+          "offset": 1779308,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.addCard"
+        },
+        {
+          "offset": 1779834,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.open"
+        },
+        {
+          "offset": 1780142,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.receive"
+        },
+        {
+          "offset": 1780840,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.showPerson"
+        },
+        {
+          "offset": 1780904,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.showPerson"
+        },
+        {
+          "offset": 1781128,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.showResult"
+        },
+        {
+          "offset": 1781262,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.showResult"
+        },
+        {
+          "offset": 1781422,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi$Results.showResult"
+        },
+        {
+          "offset": 1781960,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.NextAccountUi.addComplaintResults"
+        },
+        {
+          "offset": 1781990,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi.addComplaintResults"
+        },
+        {
+          "offset": 1782014,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi.addComplaintResults"
+        },
+        {
+          "offset": 1783444,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.NextAccountUi.shape"
+        },
+        {
+          "offset": 1794708,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfilePicture.crop"
+        },
+        {
+          "offset": 1818180,
+          "before": "fffafcff",
+          "after": "fcf5ffff",
+          "method": "WindowPolish$Palette.<init> panel"
+        },
+        {
+          "offset": 1818202,
+          "before": "361b23ff",
+          "after": "3e2130ff",
+          "method": "WindowPolish$Palette.<init> ink"
+        },
+        {
+          "offset": 1818224,
+          "before": "715663ff",
+          "after": "845f70ff",
+          "method": "WindowPolish$Palette.<init> muted"
+        },
+        {
+          "offset": 1818246,
+          "before": "efd1dfff",
+          "after": "f5dde8ff",
+          "method": "WindowPolish$Palette.<init> border"
+        },
+        {
+          "offset": 1818268,
+          "before": "a33c63ff",
+          "after": "b85075ff",
+          "method": "WindowPolish$Palette.<init> accent"
+        },
+        {
+          "offset": 1818290,
+          "before": "fce8f0ff",
+          "after": "feeaf2ff",
+          "method": "WindowPolish$Palette.<init> wash"
+        },
+        {
+          "offset": 1818304,
+          "before": "8ce5",
+          "after": "efd7",
+          "method": "WindowPolish$Palette.<init> dark pill"
+        },
+        {
+          "offset": 1818310,
+          "before": "91e6",
+          "after": "efd8",
+          "method": "WindowPolish$Palette.<init> light pill"
+        },
+        {
+          "offset": 1818318,
+          "before": "462735ff",
+          "after": "3e2130ff",
+          "method": "WindowPolish$Palette.<init> pill ink"
+        }
+      ]
+    },
+    "classes16.dex": {
+      "sha256": "541a4aba483337a1c68479857f6a45f84accadb436c0e6101d2e31b4afb0d456",
+      "edits": [
+        {
+          "offset": 17178,
+          "before": "efd0deff",
+          "after": "f0d5e2ff",
+          "method": "com.dubaocheng.toolkit.AssistChoiceSurface.<init>"
+        }
+      ]
+    },
+    "classes18.dex": {
+      "sha256": "dad5353f26cbb0a57f389e1ca5d153cf629fec33e386646d28577fc0f073e65f",
+      "edits": [
+        {
+          "offset": 5468,
+          "before": "fffc",
+          "after": "fcf5",
+          "method": "com.dubaocheng.toolkit.ChatLocalUnread.showMenu"
+        },
+        {
+          "offset": 5484,
+          "before": "efd0deff",
+          "after": "f0d5e2ff",
+          "method": "com.dubaocheng.toolkit.ChatLocalUnread.showMenu"
+        },
+        {
+          "offset": 5502,
+          "before": "3b2129ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ChatLocalUnread.showMenu"
+        },
+        {
+          "offset": 5520,
+          "before": "9c3152ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ChatLocalUnread.showMenu"
+        }
+      ]
+    },
+    "classes2.dex": {
+      "sha256": "c67295499e915009ee216c5ab916861462b36d10445a3be5a34da357dc5b4591",
+      "edits": [
+        {
+          "offset": 32290,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 32374,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 32408,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 32480,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 32540,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 32588,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.AccountNext$WalletPage.open"
+        },
+        {
+          "offset": 34866,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.WalletTransfer.form"
+        },
+        {
+          "offset": 34976,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.WalletTransfer.form"
+        },
+        {
+          "offset": 40162,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.AccountNext.signup"
+        },
+        {
+          "offset": 40248,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.AccountNext.signup"
+        },
+        {
+          "offset": 40254,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.AccountNext.signup"
+        },
+        {
+          "offset": 40286,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.AccountNext.signup"
+        },
+        {
+          "offset": 40358,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.AccountNext.signup"
+        },
+        {
+          "offset": 47052,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.NativeWalletRewardRow.add"
+        }
+      ]
+    },
+    "classes26.dex": {
+      "sha256": "263dbd8a7e9450afcd0f30a8cd9fc293fa8a28c644e090551ce225792c017c8d",
+      "edits": [
+        {
+          "offset": 16892,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.PreviewHub$Flask.onDraw"
+        },
+        {
+          "offset": 17004,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.PreviewHub$Flask.onDraw"
+        },
+        {
+          "offset": 17386,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.PreviewHub.<init>"
+        },
+        {
+          "offset": 21740,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.PreviewHub.showError"
+        },
+        {
+          "offset": 21794,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.PreviewHub.showError"
+        },
+        {
+          "offset": 21868,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.PreviewHub.showLoading"
+        }
+      ]
+    },
+    "classes3.dex": {
+      "sha256": "82b239e648cedc8d45bafd57b8f32688d3a24055478f4443407485ab8ad264a2",
+      "edits": [
+        {
+          "offset": 60784,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Appearance.addSetting"
+        },
+        {
+          "offset": 60838,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.Appearance.applyChrome"
+        },
+        {
+          "offset": 60852,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Appearance.applyChrome"
+        },
+        {
+          "offset": 61152,
+          "before": "294351ff",
+          "after": "4e3656ff",
+          "method": "Appearance.color: dark old yellow background to plum"
+        },
+        {
+          "offset": 61232,
+          "before": "00021500351924ffb73053ffb83053ff775765ffe5bacaffdaf4d7ffffe7dcffffebdfffeed6e2ffffeae4ffffdde5ffffddedffffe2edffffdceeffffedf7fffcf2f7ffe7e6ffffb7e8ffffabe9ffffb7effffffffdffff2c000000280000002800000024000000200000001c000000180000001800000020000000180000001400000014000000140000001400000014000000100000000c00000008000000080000000800000004000000",
+          "after": "000215003e2130ffb73053ff845f70ffb85075ffebc9d5ffdaf4d7ffffece2ffffeae4ffffede4fff5dde8fffeeaf2fffeeaf4fffde8f5fffeedf6ffffedf7fff0dbffffe7e6ffffb7e8fffff5e9fffffcf5fffffefbffff2c000000280000002400000028000000200000001c000000180000001800000018000000200000001400000014000000140000001400000014000000080000000c00000008000000080000001000000004000000",
+          "method": "Appearance.color: exact 21-pair translated dark switch"
+        },
+        {
+          "offset": 61534,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.Appearance.fixButton"
+        },
+        {
+          "offset": 61542,
+          "before": "88e5",
+          "after": "efd8",
+          "method": "com.dubaocheng.toolkit.Appearance.fixButton"
+        },
+        {
+          "offset": 61550,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.Appearance.fixButton"
+        },
+        {
+          "offset": 61692,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.Appearance.header"
+        },
+        {
+          "offset": 61716,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.Appearance.header"
+        },
+        {
+          "offset": 61722,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.Appearance.header"
+        },
+        {
+          "offset": 61816,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.Appearance.header"
+        },
+        {
+          "offset": 62138,
+          "before": "2e3a4aff",
+          "after": "493050ff",
+          "method": "Appearance.hero dark plum gradient"
+        },
+        {
+          "offset": 68108,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.ChatActions.color"
+        },
+        {
+          "offset": 68638,
+          "before": "912e4dff",
+          "after": "b85075ff",
+          "method": "ChatActions.install light accent"
+        },
+        {
+          "offset": 68658,
+          "before": "ffe7f1ff",
+          "after": "feeaf2ff",
+          "method": "ChatActions.install light tile"
+        },
+        {
+          "offset": 68670,
+          "before": "7d5165ff",
+          "after": "845f70ff",
+          "method": "ChatActions.install light secondary"
+        },
+        {
+          "offset": 68678,
+          "before": "f2c9dfff",
+          "after": "f5dde8ff",
+          "method": "ChatActions.install light border"
+        }
+      ]
+    },
+    "classes4.dex": {
+      "sha256": "20441604fac60f8ba4b94763dcc847f6355d97bc855eff3d5ce73743fc9eeacd",
+      "edits": [
+        {
+          "offset": 20290,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.OwnMembership.bind"
+        },
+        {
+          "offset": 20412,
+          "before": "e5bacaff",
+          "after": "ebc9d5ff",
+          "method": "com.dubaocheng.toolkit.OwnMembership.bind"
+        },
+        {
+          "offset": 26074,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.open"
+        },
+        {
+          "offset": 26184,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.open"
+        },
+        {
+          "offset": 26270,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.open"
+        },
+        {
+          "offset": 27264,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.post"
+        },
+        {
+          "offset": 27414,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.post"
+        },
+        {
+          "offset": 27496,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments$Timeline.post"
+        },
+        {
+          "offset": 29252,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.fillMe"
+        },
+        {
+          "offset": 29532,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.fillMe"
+        },
+        {
+          "offset": 29608,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.fillMe"
+        },
+        {
+          "offset": 29752,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.fillMe"
+        },
+        {
+          "offset": 30234,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.image"
+        },
+        {
+          "offset": 31204,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.preview"
+        },
+        {
+          "offset": 31256,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.preview"
+        },
+        {
+          "offset": 31578,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.preview"
+        },
+        {
+          "offset": 32242,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.surface"
+        },
+        {
+          "offset": 32254,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.surface"
+        },
+        {
+          "offset": 32362,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tile"
+        },
+        {
+          "offset": 32410,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tile"
+        },
+        {
+          "offset": 32520,
+          "before": "fffd",
+          "after": "fefb",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        },
+        {
+          "offset": 32536,
+          "before": "eed6e2ff",
+          "after": "f5dde8ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        },
+        {
+          "offset": 32554,
+          "before": "351924ff",
+          "after": "3e2130ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        },
+        {
+          "offset": 32572,
+          "before": "775765ff",
+          "after": "845f70ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        },
+        {
+          "offset": 32590,
+          "before": "b83053ff",
+          "after": "b85075ff",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        },
+        {
+          "offset": 32608,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.ProfileMoments.tone"
+        }
+      ]
+    },
+    "classes6.dex": {
+      "sha256": "8b037c4dc21b1e287c9d66cadd9b9c2499346e7aaf43a37a0739863a770071c1",
+      "edits": [
+        {
+          "offset": 65604,
+          "before": "97ec",
+          "after": "efdc",
+          "method": "com.dubaocheng.toolkit.MeetingNative.add"
+        }
+      ]
+    },
+    "resources.arsc": {
+      "sha256": "98c3a81bccdf678d33643339a38fdd359dacc80dedd2744fddc292a387e86484",
+      "edits": [
+        {
+          "offset": 8732,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "Theme.Bowen attribute 01010054"
+        },
+        {
+          "offset": 8756,
+          "before": "bc3150ff",
+          "after": "b85075ff",
+          "method": "Theme.Bowen attribute 01010435"
+        },
+        {
+          "offset": 8768,
+          "before": "fcf2f7ff",
+          "after": "fcf5ffff",
+          "method": "Theme.Bowen attribute 01010451"
+        },
+        {
+          "offset": 8780,
+          "before": "fefdffff",
+          "after": "fefbffff",
+          "method": "Theme.Bowen attribute 01010452"
+        }
+      ]
+    }
+  }
+}
