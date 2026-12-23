@@ -1,3 +1,4 @@
+import {walletAccountBalance,walletHistoryRows} from '/wallet-balance.mjs?v=2';
 import {initReferralWallet,referralToken} from '/referral-wallet.js?v=2';
 import {enterSubmits,submitForm} from '/form-enter.js?v=1';
 import {clearProfileAvatar,showProfileAvatar} from './profile-avatar.js?v=2';
@@ -399,12 +400,12 @@ async function loadAccount(current){
     badge.className='account-site-owner';badge.textContent='站长';
     identity.append(' ',badge);
   }
-  $('coin-balance').textContent=coins(a.balance_cents);
-  $('coin-history-balance').textContent=coins(a.balance_cents);
+  $('coin-balance').textContent=walletAccountBalance(a)??'暂无法读取';
+  $('coin-history-balance').textContent=walletAccountBalance(a)??'暂无法读取';
   const rewardLabels={referral_verified_visit:'分享访问奖励',travel_share_save:'行程分享保存',referral_share_proof:'分享截图奖励',referral_registration_inviter:'邀请注册奖励',referral_registration_new:'受邀注册奖励'};
   $('membership-state').textContent=a.permanent_member?'永久会员':a.member?'会员':'普通用户';
   const history=$('coin-history');history.replaceChildren();
-  for(const h of a.history||[])history.append(elem('li',(rewardLabels[h.kind]||labels[h.kind]||'潼币变动')+' · '+(h.delta>0?'+':'')+coins(h.delta)+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
+  for(const h of walletHistoryRows(a))history.append(elem('li',(rewardLabels[h.kind]||labels[h.kind]||'潼币变动')+' · '+h.amount+' 潼币 · '+new Date(h.created_at).toLocaleDateString('zh-CN')));
   if(!history.children.length)history.append(elem('li','暂无记录。'));
 }
 const staffDialog=$('staff-user-dialog');
