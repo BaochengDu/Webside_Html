@@ -70,7 +70,7 @@ h1 .en{display:block;color:var(--purple)}
 .caption{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:49px;padding:10px 14px;color:var(--muted);letter-spacing:.07em}
 .caption strong{color:var(--ink);white-space:nowrap}
 .deco{position:absolute;display:grid;place-items:center;z-index:1;user-select:none;pointer-events:none}
-.deco.brand-emblem{background:var(--brand-wash);width:65px;height:65px;top:-20px;right:-20px;border:1.5px solid #bda4df;border-radius:18px;box-shadow:0 6px 17px #68439d38;line-height:1;transform:rotate(13deg);overflow:hidden}.deco.brand-emblem img{width:100%;height:100%;object-fit:contain;border-radius:inherit;display:block}
+.deco.portrait-sparkle{width:48px;height:48px;top:-15px;right:-15px;background:linear-gradient(145deg,#f6e7ff,#e3d7ff);color:#8551cc;border:1px solid #c8a9e9;border-radius:15px;box-shadow:0 5px 12px #68439d25;transform:rotate(12deg)}.deco.portrait-sparkle svg{display:block;width:29px;height:29px;fill:currentColor}html[data-theme=dark] .deco.portrait-sparkle{background:#362751;color:#d8b5ff;border-color:#7855a2;box-shadow:0 5px 12px #100b203b}
 .deco.label{bottom:58px;left:-15px;padding:6px 11px;border:1.5px solid var(--ink);border-radius:7px;background:#ffd5e8;box-shadow:2px 2px var(--ink);font:800 .7rem var(--mono);letter-spacing:.1em;transform:rotate(-6deg)}
 .ticker-band{border-top:1px solid var(--line);background:#f3ebff}
 .ticker{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;min-height:52px;color:var(--purple)}
@@ -138,7 +138,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
  .hero{grid-template-columns:minmax(0,1fr);padding-top:38px;gap:37px;padding-bottom:42px}
  h1{font-size:clamp(3.25rem,12.4vw,5.25rem)}.eyebrow{margin-bottom:14px}.lead{margin-top:15px}.ctas{margin-top:20px}
  .hero-note{margin-top:14px}.visual{width:min(89%,380px);margin:0 auto}
- .portrait{aspect-ratio:1.28}.deco.brand-emblem{width:51px;height:51px;right:-14px;top:-14px;border-radius:14px}
+ .portrait{aspect-ratio:1.28}.deco.portrait-sparkle{width:40px;height:40px;right:-10px;top:-10px;border-radius:12px}.deco.portrait-sparkle svg{width:24px;height:24px}
  .section-title{align-items:start;flex-direction:column;gap:8px}
  .social-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
  .social-grid{gap:11px}.social-card{min-height:70px;padding:11px 14px;gap:13px}
@@ -196,7 +196,7 @@ h2{font-size:clamp(2.05rem,5.5vw,3.65rem);line-height:1.06;letter-spacing:-.065e
       </div>
       <div class="visual">
         <figure><img class="portrait" src="image/touxiang.png" alt="杜岳潼虚拟形象" fetchpriority="high"><figcaption class="caption"><strong>PROFILE / 01</strong><span>我的虚拟形象</span></figcaption></figure>
-        <span class="deco brand-emblem" aria-hidden="true"><img class="brand-art" src="/image/brand/bowen-180.png?v=20261223-logo" alt="" width="65" height="65" decoding="async"></span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
+        <span class="deco portrait-sparkle" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><path d="M16 2.5C17.7 11.1 20.9 14.3 29.5 16C20.9 17.7 17.7 20.9 16 29.5C14.3 20.9 11.1 17.7 2.5 16C11.1 14.3 14.3 11.1 16 2.5Z"/></svg></span><span class="deco label" aria-hidden="true">BOWEN.EXE</span>
       </div>
     </section>
 <div class="ticker-band"><div class="wrap ticker"><span>VIDEO / 视频</span><span>GAMES / 游戏</span><span>WEB / 网页</span><span>AI / 分身</span></div></div>
