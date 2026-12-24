@@ -40,7 +40,12 @@ export function renderDownloads(html, android, installer, windowsUpdate) {
     html = capture(html,new RegExp('(<(?:small|p) id="'+id+'">)([^<]*)(</(?:small|p)>)'),value);
   }
   html = capture(html,/(id="account-android-download" href=")([^"]*)(")/,'/android-release/'+(android.packageName==='com.duyuetong.tongchat'?'TongChatNext-':'BowenToolkit-')+android.versionName+'.apk');
-  return capture(html,/(id="account-windows-download" href=")([^"]*)(")/,exe);
+  html = capture(html,/(id="account-windows-download" href=")([^"]*)(")/,exe);
+  if (html.includes('id="account-windows-backup"')) {
+    const file='TongChat-Setup-x64-'+installer.version+(installer.installerRevision?'-r'+installer.installerRevision:'')+'.exe';
+    html=capture(html,/(id="account-windows-backup" href=")([^"]*)(")/,repo+'tongchat-windows-v'+installer.version+'/'+file);
+  }
+  return html;
 }
 
 if (process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {

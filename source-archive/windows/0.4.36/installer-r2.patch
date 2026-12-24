@@ -1,0 +1,143 @@
+--- a/installer/install-windows-parity.nsi	2026-12-24 12:52:37.139148673 +0800
++++ b/installer/install-windows-parity.nsi	2026-12-24 12:53:13.654698617 +0800
+@@ -15,6 +15,9 @@
+ !ifndef CHECKER
+ !error "Supply CHECKER, the install_check.py from verified prior EXE"
+ !endif
++!ifndef BRAND
++!error "Supply BRAND, absolute path to installer branding assets"
++!endif
+ !ifndef OUTPUT_NAME
+ !define OUTPUT_NAME "TongChat-Setup-x64-${BUILD_VERSION}.exe"
+ !endif
+@@ -26,8 +29,19 @@
+ RequestExecutionLevel user
+ SetCompressor zlib
+ BrandingText "潼Chat · Windows x64"
+-Icon "${PAYLOAD}/TongChat.ico"
+-UninstallIcon "${PAYLOAD}/TongChat.ico"
++!define MUI_ICON "${PAYLOAD}/TongChat.ico"
++!define MUI_UNICON "${PAYLOAD}/TongChat.ico"
++!define MUI_HEADERIMAGE
++!define MUI_HEADERIMAGE_RIGHT
++!define MUI_HEADERIMAGE_BITMAP "${BRAND}/brand-header.bmp"
++!define MUI_WELCOMEFINISHPAGE_BITMAP "${BRAND}/brand-wizard.bmp"
++!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${BRAND}/brand-wizard.bmp"
++!define MUI_BGCOLOR "FFF5FC"
++!define MUI_TEXTCOLOR "34254F"
++!define MUI_WELCOMEPAGE_TITLE "欢迎使用潼Chat"
++!define MUI_WELCOMEPAGE_TEXT "粉紫色的聊天空间，为你的日常增添一点可爱。$\r$\n$\r$\n请选择安装位置。已有版本将保留聊天记录和设置。"
++!define MUI_FINISHPAGE_TITLE "潼Chat 已准备就绪"
++SetFont "Microsoft YaHei UI" 9
+ VIProductVersion "${BUILD_VERSION}.0"
+ VIAddVersionKey /LANG=2052 "ProductName" "潼Chat"
+ VIAddVersionKey /LANG=2052 "FileDescription" "潼Chat Windows x64 安装程序"
+@@ -35,6 +49,8 @@
+ VIAddVersionKey /LANG=2052 "ProductVersion" "${BUILD_VERSION}"
+ VIAddVersionKey /LANG=2052 "LegalCopyright" "潼Chat"
+ 
++Var UpgradeMode
++Var OldVersion
+ Var ExistingInstall
+ Var ExistingData
+ Var DataPath
+@@ -46,8 +62,11 @@
+ !define MUI_FINISHPAGE_RUN
+ !define MUI_FINISHPAGE_RUN_FUNCTION StartTongChat
+ !define MUI_FINISHPAGE_RUN_TEXT "完成后打开潼Chat"
++!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipUpgradePage
+ !insertmacro MUI_PAGE_WELCOME
++!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipUpgradePage
+ !insertmacro MUI_PAGE_DIRECTORY
++Page custom UpgradeConfirm UpgradeConfirmLeave
+ Page custom SetupPreferences SetupPreferencesLeave
+ !insertmacro MUI_PAGE_INSTFILES
+ !insertmacro MUI_PAGE_FINISH
+@@ -62,6 +81,34 @@
+   ${EndIf}
+   SetShellVarContext current
+   ReadRegStr $ExistingInstall HKCU "${APP_UNINSTALL_KEY}" "InstallLocation"
++  StrCpy $UpgradeMode "0"
++  ${If} $ExistingInstall == ""
++    IfFileExists "$LOCALAPPDATA\Programs\TongChat\${APP_MARKER}" 0 +2
++      StrCpy $ExistingInstall "$LOCALAPPDATA\Programs\TongChat"
++  ${EndIf}
++  ${If} $ExistingInstall != ""
++    ClearErrors
++    FileOpen $0 "$ExistingInstall\${APP_MARKER}" r
++    IfErrors upgradeInvalid
++    FileRead $0 $1
++    FileClose $0
++    StrCmp $1 "TongChat-Native-Qt$\r$\n" 0 upgradeInvalid
++    IfFileExists "$ExistingInstall\Uninstall.exe" 0 upgradeInvalid
++    IfFileExists "$ExistingInstall\runtime\pythonw.exe" 0 upgradeInvalid
++    IfFileExists "$ExistingInstall\TongChat.cmd" 0 upgradeInvalid
++    ClearErrors
++    FileOpen $0 "$ExistingInstall\app\version.txt" r
++    IfErrors upgradeInvalid
++    FileRead $0 $OldVersion
++    FileClose $0
++    StrCpy $INSTDIR $ExistingInstall
++    StrCpy $UpgradeMode "1"
++    Goto upgradeDone
++    upgradeInvalid:
++      MessageBox MB_ICONSTOP "发现已有潼Chat，但安装目录未通过校验。为避免重复安装，请从旧客户端使用无感更新。"
++      Abort
++    upgradeDone:
++  ${EndIf}
+   StrCpy $StartupState ${BST_UNCHECKED}
+   StrCpy $DesktopState ${BST_UNCHECKED}
+   IfFileExists "$SMSTARTUP\潼Chat.lnk" 0 +2
+@@ -100,7 +147,38 @@
+   StrCpy $DataPath $ExistingData
+ FunctionEnd
+ 
++Function SkipUpgradePage
++  ${If} $UpgradeMode == "1"
++    Abort
++  ${EndIf}
++FunctionEnd
++Function UpgradeConfirm
++  ${If} $UpgradeMode != "1"
++    Abort
++  ${EndIf}
++  !insertmacro MUI_HEADER_TEXT "覆盖更新潼Chat" "检测到已有版本，原地更新，不重复安装。"
++  nsDialogs::Create 1018
++  Pop $0
++  ${If} $0 == error
++    Abort
++  ${EndIf}
++  ${NSD_CreateLabel} 0 0 100% 26u "将更新到 ${BUILD_VERSION}，保留聊天记录、账号和原有快捷方式。"
++  Pop $0
++  ${NSD_CreateLabel} 0 32u 100% 14u "现有程序目录："
++  Pop $0
++  ${NSD_CreateLabel} 0 50u 100% 28u "$INSTDIR"
++  Pop $0
++  ${NSD_CreateLabel} 0 84u 100% 25u "请先彻底退出潼Chat，再点击下一步开始覆盖。"
++  Pop $0
++  nsDialogs::Show
++FunctionEnd
++Function UpgradeConfirmLeave
++  Call VerifyLocations
++FunctionEnd
+ Function SetupPreferences
++  ${If} $UpgradeMode == "1"
++    Abort
++  ${EndIf}
+   !insertmacro MUI_HEADER_TEXT "聊天记录和快捷方式" "默认保留现有设置，也可在此修改。"
+   nsDialogs::Create 1018
+   Pop $0
+--- a/installer/install_check.py	2026-12-24 12:52:37.141504571 +0800
++++ b/installer/install_check.py	2026-12-24 12:53:02.389321871 +0800
+@@ -33,8 +33,10 @@
+         raise ValueError('不能把程序安装在现有聊天数据目录。')
+     if p.exists() and next(p.iterdir(),None) is not None:
+         prior=Path(old) if old else None
+-        if (prior is None or prior!=p or not all((p/x).is_file() for x in ('Uninstall.exe','app/version.txt','runtime/pythonw.exe','TongChat.cmd'))):
++        if (prior is None or prior!=p or not all((p/x).is_file() for x in ('Uninstall.exe','app/version.txt','runtime/pythonw.exe','TongChat.cmd','.tongchat-install-ownership.txt'))):
+             raise ValueError('程序目录非空，请选择新建的子文件夹，避免覆盖其他文件。')
++        if (p/'.tongchat-install-ownership.txt').read_bytes()!=b'TongChat-Native-Qt\r\n':
++            raise ValueError('现有程序目录的所有权标记无效。')
+     return True
+ 
+ if __name__=='__main__':

@@ -106,7 +106,12 @@
   "redirects": [
     {
       "source": "/windows-release/TongChat-Setup-x64-0.4.36.exe",
-      "destination": "https://1a864gdcyoh38tbu.public.blob.vercel-storage.com/TongChat-Setup-x64-0.4.36.exe",
+      "destination": "https://1a864gdcyoh38tbu.public.blob.vercel-storage.com/TongChat-Setup-x64-0.4.36-r2.exe",
+      "permanent": false
+    },
+    {
+      "source": "/windows-release/TongChat-Setup-x64-0.4.36-r2.exe",
+      "destination": "https://1a864gdcyoh38tbu.public.blob.vercel-storage.com/TongChat-Setup-x64-0.4.36-r2.exe",
       "permanent": false
     }
   ]
