@@ -95,3 +95,9 @@
 - 正式 Release：https://github.com/BaochengDu/Webside_Html/releases/tag/tongchat-windows-v0.4.34 。EXE 174896907 bytes SHA-256 `b49a26fee7c96a4ea884c0dd2a219e8b62de8cb7aadcfaf8533d67be98de579b`；更新 ZIP 175314152 bytes SHA-256 `ce48f2303b7ebd9f456d306fbaf903e7c0b00a72dbbd6d755bd2c7b0ba64c2c3`；完整源码 ZIP 37083572 bytes SHA-256 `b7a249ed04692bffad956c933be03aacdc0b5b0105f38cee917d00ef08b1f08a`。
 - 官方 OTA 签名工作流 #31 https://github.com/BaochengDu/Webside_Html/actions/runs/51340413066 通过；原客户端内置 RSA 公钥验证有效；旧更新频道 v1/v2 保持不变。
 - Web 首页角色图卡片旧黄色品牌星标及其他遗留品牌标记换成新版 Logo，首屏粉蓝紫渐变。桌面、390px 手机、深色样张均核对，两个正式域名实际 HTTP 200 且新标记、渐变生效。中文提交 `71a6e8828519b5481b495796d3c471a963531279`。
+
+## 10. 四端圆角视觉更新（2026-12-24）
+- Web 两个正式域名已核验新版透明圆角图标。保留原猫耳潼字，圆角半径为图标边长 26%。iOS Home Screen 与 Android 自适应启动器使用系统蒙版。
+- Windows 0.4.35：真实窗口区域裁切，最大化取消掩膜；三种窗口尺寸及深浅色 Qt 回归通过；Windows 真机外观仍待用户验收。官方安装器和更新包已上传、核验；签名工作流 #32 及内置公钥校验通过。
+- Android 2.0.62 / versionCode 76：原包与签名保持，基于官方 2.0.61，只改版本及传统品牌位图；实际 APK SHA256 94d93386ef1bfbd288a9189e7f2a1aa6dd065747bf710674d6775bc4d4458e32、72184027 bytes。已验签及 ZIP 完整性，未安卓实机验收。Mac 使用原已确认艺术稿通过 CoreGraphics 生成 26% 圆角图标；实际 APK 中可提取该资源。
+- iOS 0.13.6 Build 20：应用内透明圆角品牌图，保留系统 AppIcon 原图；干净目录签名验证通过，用户解锁后无线覆盖安装成功，设备反馈版本 0.13.6 / 20。
