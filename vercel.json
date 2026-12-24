@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["hnd1"],
+  "regions": [
+    "hnd1"
+  ],
   "functions": {
     "api/site-help.mjs": {
       "includeFiles": "{site-help-guide.md,tool-actions.json}"
@@ -14,6 +16,10 @@
     }
   },
   "rewrites": [
+    {
+      "source": "/windows-release/TongChat-Windows-x64-0.4.36.zip",
+      "destination": "https://1a864gdcyoh38tbu.public.blob.vercel-storage.com/TongChat-Windows-x64-0.4.36.zip"
+    },
     {
       "source": "/api/account-config",
       "destination": "/api/account-login?__bowen_account_config=1"
@@ -96,5 +102,12 @@
     }
   ],
   "buildCommand": "node scripts/stage-tongchat-brand.mjs && node scripts/stage-toolkit-apk.mjs && node scripts/stage-tongchat-next-apk.mjs && node scripts/stage-owner-voice.mjs && node scripts/stage-download-versions.mjs && node scripts/stage-site-announcement.mjs",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/windows-release/TongChat-Setup-x64-0.4.36.exe",
+      "destination": "https://1a864gdcyoh38tbu.public.blob.vercel-storage.com/TongChat-Setup-x64-0.4.36.exe",
+      "permanent": false
+    }
+  ]
 }

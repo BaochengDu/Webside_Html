@@ -1,0 +1,585 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -1,5 +1,6 @@
+ import sys, time, json, hashlib, random
+ from collections import defaultdict
++from concurrent.futures import ThreadPoolExecutor
+ from html import escape
+ from PySide6.QtCore import QRect, QPoint, QEvent
+ from PySide6.QtGui import QGuiApplication
+@@ -78,7 +79,7 @@
+         self.settings=QSettings('TongChat','TongChatNative');self.owner={};self.session=0;self.view_epoch=0
+         self.tab='chat';self.active=None;self.friends=[];self.threads=[];self.badges={};self.avatar_cache={};self.avatar_wait={}
+         self.messages=[];self.cards=[];self.ai_threads={};self.sent_pending={};self.photos={};self.photo_pending=set();self.inbox_busy=False;self.chat_busy=False;self.login_open=False
+-        self.pool=QThreadPool(self);self.pool.setMaxThreadCount(4);self.ai_pool=QThreadPool(self);self.ai_pool.setMaxThreadCount(2);self.jobs=set();self.chat_pool=QThreadPool(self);self.chat_pool.setMaxThreadCount(2);self.recorder=None;self.routes=[];self.replay_route=False;self.avatar_checked={};self.outboxes={}
++        self.pool=QThreadPool(self);self.pool.setMaxThreadCount(4);self.ai_pool=QThreadPool(self);self.ai_pool.setMaxThreadCount(2);self.jobs=set();self.chat_pool=QThreadPool(self);self.chat_pool.setMaxThreadCount(2);self.social_pool=QThreadPool(self);self.social_pool.setMaxThreadCount(4);self.media_pool=QThreadPool(self);self.media_pool.setMaxThreadCount(3);self.cache_pool=QThreadPool(self);self.cache_pool.setMaxThreadCount(1);self.recorder=None;self.routes=[];self.replay_route=False;self.avatar_checked={};self.outboxes={}
+         self.root,self.outer=panel('Root');self.root.setAttribute(Qt.WidgetAttribute.WA_StyledBackground);self.outer.setContentsMargins(1,1,1,1);self.outer.setSpacing(0);self.setCentralWidget(self.root)
+         self._close_deciding=False;self._force_exit=False;self._backgrounded=False
+         self.ai_pacing=set();self.ai_voice=avatar_voice.Playback(self)
+@@ -334,26 +335,40 @@
+         d.finished.connect(lambda _:setattr(self,'login_open',False))
+         d.open()
+ 
++    def social_read(self,path,query=None,raw=False):
++        read=getattr(self.api,'social_read',None)
++        if callable(read):return read(path,query,raw=raw)
++        return self.api.call(path,query,raw=raw)
++
+     def avatar(self,h,cb):
+         if not handle(h) or not self.owner:return
+         now=time.monotonic()
+-        recent=h in self.avatar_checked and now-self.avatar_checked[h]<180
+-        if recent and h in self.avatar_cache:
+-            cb(self.avatar_cache[h]);return
+-        raw=self.private_get('avatar:'+h)
+-        if raw:cb(cropped(raw))
++        if h in self.avatar_cache:
++            cb(self.avatar_cache[h])
++            if now-self.avatar_checked.get(h,0)<180:return
+         if h in self.avatar_wait:self.avatar_wait[h].append(cb);return
+         self.avatar_wait[h]=[cb]
++        actor=self.owner['username']
++        def deliver(pix):
++            for f in self.avatar_wait.get(h,[]):
++                try:f(pix)
++                except RuntimeError:pass
+         def done(data,error):
+-            waiting=self.avatar_wait.pop(h,[])
+-            if error:return
++            if error:
++                self.avatar_wait.pop(h,[]);return
+             self.avatar_checked[h]=time.monotonic()
+             pix=cropped(data) if data else QIcon();self.avatar_cache[h]=pix
+-            if data:self.private_put('avatar:'+h,data)
+-            for f in waiting:
+-                try:f(pix)
+-                except RuntimeError:pass
+-        self.job(lambda:self.api.call('/api/user-avatar',{'user':h},raw=True),done)
++            deliver(pix);self.avatar_wait.pop(h,[])
++            if data:
++                self.job(lambda:self.api.save_private(actor,'avatar:'+h,data),lambda *_:None,'session',pool=self.cache_pool)
++        def fetch():
++            self.job(lambda:self.social_read('/api/user-avatar',{'user':h},raw=True),done,'session',pool=self.media_pool)
++        if h in self.avatar_cache:fetch();return
++        def cached(raw,error):
++            if raw:
++                self.avatar_cache[h]=cropped(raw);deliver(self.avatar_cache[h])
++            fetch()
++        self.job(lambda:getattr(self.api,'get_private',lambda *_:None)(actor,'avatar:'+h),cached,'session',pool=self.cache_pool)
+ 
+     def face(self,w,pix,n):
+         if not pix.isNull():w.setText('');w.setIcon(pix);w.setIconSize(QSize(n,n))
+@@ -419,9 +434,9 @@
+             data=win_chat.load_inbox(self)
+             friends=badges=None
+             if extras:
+-                try:friends=self.api.call(SOCIAL,{'network':1,'view':'friends'}).get('items',[])
++                try:friends=self.social_read(SOCIAL,{'network':1,'view':'friends'}).get('items',[])
+                 except ServiceError:pass
+-                try:badges=self.api.call(SOCIAL,{'network':1,'view':'inbox'}).get('counts',{})
++                try:badges=self.social_read(SOCIAL,{'network':1,'view':'inbox'}).get('counts',{})
+                 except ServiceError:pass
+             return data,friends,badges
+         def done(result,err):
+@@ -477,7 +492,7 @@
+         purge=getattr(self.api,'purge_previews',None)
+         if purge:self.job(purge,lambda *_:None,'global',priority=-10)
+ 
+-    def cached_job(self,key,fn,cb,scope='view',public=False):
++    def cached_job(self,key,fn,cb,scope='view',public=False,*,async_cache=False,pool=None,priority=0):
+         if key=='wallet':
+             # Financial aggregates are live-only, never reused as estimates.
+             if self.owner:
+@@ -487,6 +502,34 @@
+             return
+         label='read:'+key
+         is_bytes=key.startswith(('image:','photo:','thumb:'))
++        if async_cache:
++            owner=self.owner.get('username') or ('_public' if public else None)
++            get=getattr(self.api,'get_private',lambda *_:None)
++            save=getattr(self.api,'save_private',lambda *_:None)
++            forget=getattr(self.api,'forget_private',lambda *_:None)
++            def read_snapshot():
++                if not owner:return None
++                raw=get(owner,label)
++                try:return raw if is_bytes else json.loads(raw) if raw else None
++                except (TypeError,ValueError):return None
++            def cached(old,read_error):
++                if old is not None:cb(old,None)
++                def refreshed(value,error):
++                    if error:
++                        if error.status in (401,403,404) and owner:
++                            self.job(lambda:forget(owner,label),lambda *_:None,'session',pool=self.cache_pool)
++                        if old is None or error.status in (401,403,404):cb(value,error)
++                        return
++                    if owner:
++                        def persist():
++                            raw=value if is_bytes else json.dumps(value,ensure_ascii=False,separators=(',',':')).encode()
++                            save(owner,label,raw)
++                        self.job(persist,lambda *_:None,'session',pool=self.cache_pool)
++                    if value!=old and not (isinstance(value,tuple) and list(value)==old):cb(value,None)
++                self.job(fn,refreshed,scope,priority=priority,pool=pool)
++            self.job(read_snapshot,cached,scope,pool=self.cache_pool)
++            return
++
+         def read():
+             raw=self.private_get(label)
+             if raw is None and public and not self.owner:
+@@ -1333,16 +1376,19 @@
+             if label is not None:
+                 label.setText(member['text'] or '')
+                 label.setVisible(bool(member['text']))
+-        cached_count=self.read_json('own-follower-count') if own else None
+-        follower={'count':cached_count if type(cached_count) is int and cached_count>=0 else None,'button':None}
++        follower={'count':None,'button':None}
+         def set_count(n):
+             if type(n) is not int or n<0:return
+             follower['count']=n
+             if follower['button']:follower['button'].setText(f'粉丝  {n}  ›')
+         def work():
+-            n=self.api.call(SOCIAL,{'network':1,'user':h})
+-            s=self.api.call(SOCIAL,{'user':h,'member_detail':1})
+-            posts=self.api.call('/api/friend-media',{'mode':'person','user':h,'limit':1}).get('items',[])
++            # These three GETs share a fresh access token, not a refresh/write
++            # lock. Each request remains server-authorized.
++            with ThreadPoolExecutor(max_workers=3) as workers:
++                f1=workers.submit(self.social_read,SOCIAL,{'network':1,'user':h})
++                f2=workers.submit(self.social_read,SOCIAL,{'user':h,'member_detail':1})
++                f3=workers.submit(self.social_read,'/api/friend-media',{'mode':'person','user':h,'limit':1})
++                n,s,posts=f1.result(),f2.result(),f3.result().get('items',[])
+             return [n,s,posts]
+         def done(d,e):
+             if e:
+@@ -1353,6 +1399,11 @@
+                 w=l.takeAt(0).widget()
+                 if w:w.hide();w.deleteLater()
+             n,s,posts=d
++            follower['button']=None;member['label']=None
++            if own and type(n.get('follower_count')) is int:
++                set_count(n['follower_count'])
++                actor=self.owner['username'];count=n['follower_count']
++                self.job(lambda:self.api.save_private(actor,'own-follower-count',json.dumps(count).encode()),lambda *_:None,'session',pool=self.cache_pool)
+             bio,b=panel('Card',QHBoxLayout);bio.setAttribute(Qt.WidgetAttribute.WA_StyledBackground);b.setContentsMargins(16,15,16,15);b.setSpacing(14);b.addWidget(self.portrait(n,62,False))
+             names=QVBoxLayout()
+             title=QHBoxLayout();title.setSpacing(7)
+@@ -1404,17 +1455,16 @@
+                     card_l.addLayout(row)
+                 l.addWidget(card)
+             l.addStretch()
++        # Show an immediate skeleton, then replace it with a decrypted cache
++        # snapshot (if present) and the fresh parallel result. The own profile
++        # no longer asks for the same follower count twice.
++        known=self.owner if own else next((row for row in self.friends if row.get('username')==h),None)
++        if known:
++            preview,row=panel('Card',QHBoxLayout);row.addWidget(self.portrait(known,62,False));labels=QVBoxLayout();labels.addWidget(wrap(name(known),'Title'));labels.addWidget(wrap('@'+h,'Muted'));row.addLayout(labels,1);l.addWidget(preview)
++        l.addWidget(wrap('正在加载主页…','Muted'))
++        self.cached_job('profile:'+h,work,done,'view',async_cache=True,pool=self.social_pool,priority=5)
+         if own:
+-            if not self.read_json('read:profile:'+h):
+-                done([dict(self.owner,self=True,following_count='—'),{'posts':'—','likes':'—'},[]],None)
+-            def refreshed(n,error):
+-                if error or not isinstance(n,dict):return
+-                value=n.get('follower_count')
+-                if type(value) is int and value>=0:
+-                    self.write_json('own-follower-count',value);set_count(value)
+-            self.job(lambda:membership.fetch(self.api,h),update_member,'view',priority=4)
+-            self.job(lambda:self.api.call(SOCIAL,{'network':1,'user':h}),refreshed,'view',priority=3)
+-        self.cached_job('profile:'+h,work,done)
++            self.job(lambda:membership.fetch(self.api,h),update_member,'view',priority=1)
+ 
+     def success_popup(self,title,message):
+         QMessageBox.information(self,title,message)
+@@ -1738,7 +1788,7 @@
+             def show_review(data,error):
+                 if not error and data.get('can_review') is True and isValid(review):
+                     review.show()
+-            self.job(lambda:self.api.call('/api/friend-media',{'mode':'review_access'}),show_review,'view')
++            self.job(lambda:self.social_read('/api/friend-media',{'mode':'review_access'}),show_review,'view',priority=-1,pool=self.social_pool)
+         if self.owner and (not person or post):
+             top('social_compose','发表回复' if post else '发表动态',lambda:self.compose_moment(post,lambda:load(False,reload=True)))
+         scroll=QScrollArea();scroll.setFrameShape(QFrame.Shape.NoFrame);scroll.setWidgetResizable(True)
+@@ -1755,7 +1805,7 @@
+                 original_box.addWidget(wrap(name(item)+'  ·  '+stamp(item.get('created_at')),'Muted'))
+                 original_box.addWidget(wrap(item.get('body','')[:300]))
+                 original.show()
+-            self.cached_job('moment:'+post,lambda:self.api.call('/api/friend-media',{'post':post}),post_header)
++            self.cached_job('moment:'+post,lambda:self.social_read('/api/friend-media',{'post':post}),post_header,async_cache=True,pool=self.social_pool,priority=3)
+         l.addWidget(scroll,1);hint=wrap('','Muted');hint.hide();l.addWidget(hint)
+         cached_prefix='moments:'+('replies:'+post if post else 'person:'+person if person else 'feed')
+         def load(append,reload=False):
+@@ -1786,7 +1836,7 @@
+                 rows.extend(r for r in d['items'] if r['id'] not in known)
+                 more=d.get('has_more',False);render()
+             k=cached_prefix+(':'+cursor['id'] if cursor else '')
+-            self.cached_job(k,lambda:self.api.call('/api/friend-media' if person and not post else MOMENTS,q),done)
++            self.cached_job(k,lambda:self.social_read('/api/friend-media' if person and not post else MOMENTS,q),done,async_cache=True,pool=self.social_pool,priority=3)
+         def card_for(r):
+             card,cl=panel('Card');cl.setContentsMargins(13,12,14,12);cl.setSpacing(6)
+             content,row=panel('Canvas',QHBoxLayout);row.setContentsMargins(0,0,0,0);row.setSpacing(10)
+@@ -1827,8 +1877,8 @@
+                     except RuntimeError:pass
+                 comment_id=r['id']
+                 self.cached_job('moments:replies:'+comment_id,
+-                                lambda i=comment_id:self.api.call(MOMENTS,{'parent':i}),
+-                                display_comments)
++                                lambda i=comment_id:self.social_read(MOMENTS,{'parent':i}),
++                                display_comments,async_cache=True,pool=self.social_pool,priority=-2)
+             cl.addWidget(content)
+             return card
+         def render():
+@@ -1840,7 +1890,7 @@
+             v.addStretch()
+             QTimer.singleShot(0,scroll,lambda:bar.setValue(y))
+         if not post:
+-            from moment_stream import MomentStream
++            from moment_stream import MomentStream, cached_page
+             scope='person:'+person if person else 'feed'
+             endpoint='/api/friend-media' if person else MOMENTS
+             cards={}
+@@ -1876,24 +1926,43 @@
+                 hint.setText(error);hint.setVisible(bool(error))
+                 v.activate()
+                 bar.setValue(y)
+-            def load_card(cursor,callback):
+-                q={'mode':'person','user':person,'limit':1} if person else {'limit':1}
++            actor=self.owner.get('username')
++            def request_page(cursor,callback,batch=False):
++                # Server feed supports limit=5; person endpoint offers 12, we
++                # render only the first five and keep per-row scroll pagination.
++                count=(12 if person else 5) if batch else 1
++                q={'mode':'person','user':person,'limit':count} if person else {'limit':count}
+                 if cursor:q.update(before=cursor['created_at'],prior=cursor['id'])
+-                self.job(lambda:self.api.call(endpoint,q),callback,'view',priority=2)
++                def work():
++                    data=self.social_read(endpoint,q)
++                    if actor and not person and isinstance(data,dict) and data.get('signed_in') is False:
++                        raise ServiceError('请重新登录后查看朋友圈。',401)
++                    return data
++                self.job(work,callback,'view',priority=4,pool=self.social_pool)
++            def load_card(cursor,callback):request_page(cursor,callback)
++            def load_batch(cursor,callback):request_page(cursor,callback,True)
++            get=getattr(self.api,'get_private',lambda *_:None)
++            save=getattr(self.api,'save_private',lambda *_:None)
++            forget=getattr(self.api,'forget_private',lambda *_:None)
++            def read_card(key):
++                if not actor:return None
++                try:
++                    raw=get(actor,key)
++                    return json.loads(raw) if raw else None
++                except (TypeError,ValueError):return None
++            def cache_request(cursor,limit,callback):
++                self.job(lambda:cached_page(read_card,scope,cursor,limit),callback,'view',pool=self.cache_pool)
+             def forget_card(key):
+-                forget=getattr(self.api,'forget_private',None)
+-                if forget and self.owner:forget(self.owner['username'],key)
+-            def read_card(key):
+-                return self.read_json(key[5:]) if self.owner else None
++                if actor:self.job(lambda:forget(actor,key),lambda *_:None,'session',pool=self.cache_pool)
+             def write_card(key,value):
+-                if self.owner:self.write_json(key[5:],value)
++                if actor:self.job(lambda:save(actor,key,json.dumps(value,ensure_ascii=False,separators=(',',':')).encode()),lambda *_:None,'session',pool=self.cache_pool)
+             def scroll_gap(position):
+                 widgets=(widget for _,widget in cards.values())
+                 card=next((widget for widget in sorted(widgets,key=lambda w:w.y())
+                            if widget.y()+widget.height()>position),None)
+                 return max(64,(card.height() if card else 72)+v.spacing())
+             stream=MomentStream(scroll,scope,request=load_card,read=read_card,write=write_card,
+-                                forget=forget_card,render=render_stream,gap=scroll_gap)
++                                forget=forget_card,render=render_stream,gap=scroll_gap,request_batch=load_batch,cache_request=cache_request)
+         load(False)
+ 
+     def compose_moment(self,post,refresh):
+--- a/app/service.py
++++ b/app/service.py
+@@ -1,5 +1,5 @@
+ """Only the project's HTTPS JSON and media endpoints, never web pages."""
+-import base64, copy, ctypes, hashlib, hmac, http.cookiejar, json, os, tempfile, threading, urllib.error, urllib.parse, urllib.request
++import base64, copy, ctypes, hashlib, hmac, http.cookiejar, json, os, re, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+ from ctypes import wintypes
+ from pathlib import Path
+ from chat_data import account_cache_file, state_dir
+@@ -134,6 +134,62 @@
+                 if before!=self._cookie_state():
+                     with self.lock:self.persist()
+ 
++    @staticmethod
++    def _access_claims(value):
++        # Used only to choose transport or compare the current session.
++        # The server, not this unverified decode, authorizes every API read.
++        try:
++            if not isinstance(value,str) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,3800}',value):return None
++            payload=value.split('.')[1]
++            data=json.loads(base64.urlsafe_b64decode(payload+'='*(-len(payload)%4)))
++            if not isinstance(data,dict) or type(data.get('exp')) is not int or not isinstance(data.get('sub'),str) or not isinstance(data.get('session_id'),str):return None
++            return data
++        except (ValueError,TypeError,IndexError,UnicodeError):return None
++
++    def _current_access(self):
++        for c in self.jar.snapshot():
++            if c.name=='__Host-bowen-cloud' and c.domain.lstrip('.')=='duyuetong.com' and c.path=='/' and c.secure:
++                return c.value,self._access_claims(c.value)
++        return None,None
++
++    @staticmethod
++    def _same_login(a,b):
++        return a is not None and b is not None and (a['sub'],a['session_id'])==(b['sub'],b['session_id'])
++
++    def social_read(self,path,query=None,raw=False,timeout=15):
++        """Parallel, exclusively read-only social requests, never rotate auth cookies here.
++
++        A nearly expired/missing credential or auth failure falls back to the
++        existing serialized refresh/write path. The isolated fast request only
++        sends the access cookie; it cannot refresh or overwrite the shared jar.
++        """
++        if path not in (SOCIAL,MOMENTS,'/api/friend-media','/api/user-avatar'):
++            raise ValueError('Invalid social read route')
++        token,claims=self._current_access()
++        generation=next((c.value for c in self.jar.snapshot() if c.name=='__Host-bowen-web-generation'),None)
++        def same_generation():
++            return generation==next((c.value for c in self.jar.snapshot() if c.name=='__Host-bowen-web-generation'),None)
++        def authenticated(data):
++            # The public feed can downgrade an expired credential to anonymous
++            # HTTP 200. Do not cache those anonymous results as a signed-in feed.
++            if path==MOMENTS and token and isinstance(data,dict) and data.get('signed_in') is False:
++                raise ServiceError('请重新登录后查看朋友圈。',401)
++            return data
++        if claims and claims['exp']>time.time()+120:
++            req=self._make_request(path,query,None,raw=raw,extra_headers={'Cookie':'__Host-bowen-cloud='+token})
++            try:
++                result=authenticated(self._exchange(urllib.request.build_opener(FixedOrigin()),req,raw,timeout))
++                if not same_generation() or not self._same_login(claims,self._current_access()[1]):
++                    raise ServiceError('账号已变更。',409)
++                return result
++            except ServiceError as error:
++                if error.status!=401:raise
++        with self.wire_lock:
++            latest_token,latest_claims=self._current_access()
++            if not same_generation() or (claims and latest_claims and not self._same_login(claims,latest_claims)):
++                raise ServiceError('账号已变更。',409)
++            return authenticated(self.call(path,query,raw=raw,timeout=timeout))
++
+     def ai_call(self, path, body, timeout=38):
+         """Model replies don't wait for unrelated requests or change login cookies."""
+         if path not in ('/api/site-help','/api/deepseek-avatar'):
+--- a/app/moment_stream.py
++++ b/app/moment_stream.py
+@@ -31,15 +31,48 @@
+     return row, bool(data.get('has_more') or len(items) > 1)
+ 
+ 
++def _batch(data,cursor=None,limit=5):
++    """Validate an ordered keyset page and retain only the requested count."""
++    if not isinstance(data,dict) or not isinstance(data.get('items'),list):
++        raise ValueError('朋友圈数据暂时不可用。')
++    all_rows=data['items']
++    rows=[]
++    for row in all_rows[:limit]:
++        parsed,_=_page({'items':[row]},cursor)
++        if parsed is None:raise ValueError('朋友圈翻页位置暂时不可用。')
++        rows.append(parsed);cursor=parsed
++    return rows,bool(data.get('has_more') or len(all_rows)>len(rows))
++
++
++def cached_page(read,scope,cursor,limit):
++    """Pure cache-chain read. Safe to run on the dedicated disk worker."""
++    rows=[];more=False;found=False
++    for _ in range(limit):
++        tail=':'+cursor['id'] if cursor else ''
++        current=read('read:moments:stream:'+scope+tail)
++        if current is None:
++            current=read('read:moments:'+scope+tail)
++        if current is None:break
++        try:
++            rowset,has_more=_batch(current,cursor,limit-len(rows))
++        except (ValueError,TypeError,AttributeError):break
++        found=True;rows.extend(rowset);more=has_more
++        if not rowset or not has_more or len(rows)>=limit:break
++        cursor=rows[-1]
++    return (rows,more) if found else None
++
++
+ class MomentStream(QObject):
+     INITIAL = 5
+ 
+-    def __init__(self, scroll, scope, *, request, read, write, forget, render, gap):
++    def __init__(self, scroll, scope, *, request, read, write, forget, render, gap, request_batch=None, cache_request=None):
+         super().__init__(scroll)
+         self.scroll = scroll
+         self.bar = scroll.verticalScrollBar()
+         self.scope = scope
+         self.request = request
++        self.request_batch = request_batch
++        self.cache_request = cache_request
+         self.read = read
+         self.write = write
+         self.forget = forget
+@@ -120,9 +153,25 @@
+         self.busy = False
+         self.notify()
+ 
++        def launch():
++            if epoch!=self.generation:return
++            if self.request_batch is None:self.initial_page(epoch,0,None)
++            else:self.initial_batch(epoch)
++
++        if self.cache_request is not None:
++            if not reuse_cache:launch();return
++            def cached_done(result,error):
++                if epoch!=self.generation:return
++                if result is not None and not error:
++                    self.rows,self.more=result
++                    self.more_initialized=True
++                    if self.rows:self.notify()
++                launch()
++            self.cache_request(None,self.INITIAL,cached_done)
++            return
++
+         def warm():
+-            if epoch != self.generation:
+-                return
++            if epoch != self.generation:return
+             if reuse_cache and len(self.rows) < self.INITIAL and (not self.rows or self.more):
+                 cur = self.rows[-1] if self.rows else None
+                 found = self.cached(cur)
+@@ -131,11 +180,36 @@
+                     self.more_initialized = True
+                     if row is not None:
+                         self.rows.append(row)
+-                        self.notify()
+-                        QTimer.singleShot(0, self, warm)
++                        QTimer.singleShot(0,self,warm)
+                         return
+-            self.initial_page(epoch, 0, None)
++            if self.rows:self.notify()
++            launch()
+         warm()
++
++    def initial_batch(self,epoch):
++        """One initial JSON call instead of a five-request dependency chain."""
++        self.busy=True
++        def done(data,error):
++            if epoch!=self.generation:return
++            if error is not None:
++                self.failed(error,initial=True,cached_shown=bool(self.rows));return
++            try:rows,more=_batch(data,None,self.INITIAL)
++            except (ValueError,TypeError) as exc:
++                self.failed(exc,initial=True,cached_shown=bool(self.rows));return
++            cursor=None
++            # Each authoritative row still has the same per-cursor cache key as
++            # the old client; an empty first page also clears old content.
++            if rows:
++                for i,row in enumerate(rows):
++                    key=self.key(cursor);self.keys_read.add(key)
++                    self.write(key,{'items':[row],'has_more':i+1<len(rows) or more})
++                    cursor=row
++            else:
++                key=self.key(None);self.keys_read.add(key)
++                self.write(key,{'items':[],'has_more':False})
++            self.rows=rows;self.more=more;self.more_initialized=True
++            self.error='';self.initializing=self.busy=False;self.notify()
++        self.request_batch(None,done)
+ 
+     def initial_page(self, epoch, position, cursor):
+         if epoch != self.generation:
+@@ -190,8 +264,12 @@
+     def failed(self, error, *, initial, cached_shown):
+         self.busy = self.initializing = False
+         if getattr(error, 'status', 0) in (401, 403, 404):
+-            for key in self.keys_read:
+-                self.forget(key)
++            keys=set(self.keys_read)
++            cursor=None
++            for row in self.rows:
++                keys.add(self.key(cursor));keys.add(self.key(cursor,legacy=True));cursor=row
++            keys.add(self.key(None));keys.add(self.key(None,legacy=True))
++            for key in keys:self.forget(key)
+             self.legacy.clear()
+             self.rows.clear()
+             self.more = False
+@@ -211,19 +289,22 @@
+         self.error = ''
+         epoch, cursor = self.generation, self.rows[-1]
+         position = len(self.rows)
+-        cached = self.cached(cursor)
+-        cached_shown = bool(cached and cached[0])
+-        if cached_shown:
+-            row, self.more = cached
+-            self.rows.append(row)
+-        self.notify()
+-
+-        def loaded(row, more):
+-            self.rows = self.rows[:position] + ([row] if row else [])
+-            self.more = more
+-            self.busy = False
++        def fetched_cache(cached):
++            if epoch!=self.generation:return
++            cached_shown=bool(cached and cached[0])
++            if cached_shown:
++                row,self.more=cached;self.rows.append(row)
+             self.notify()
+-        self.fetch(epoch, cursor, loaded, cached_shown=cached_shown)
++            def loaded(row,more):
++                self.rows=self.rows[:position]+([row] if row else [])
++                self.more=more;self.busy=False;self.notify()
++            self.fetch(epoch,cursor,loaded,cached_shown=cached_shown)
++        if self.cache_request is not None:
++            def cached_done(result,error):
++                rowset,more=result if result is not None and not error else ([],False)
++                fetched_cache((rowset[0],more) if rowset else None)
++            self.cache_request(cursor,1,cached_done)
++        else:fetched_cache(self.cached(cursor))
+ 
+     def arm(self, motion_at_bottom=True):
+         if self.busy or self.initializing or not self.more or self.motion is not None:
+--- a/app/social_native.py
++++ b/app/social_native.py
+@@ -75,7 +75,7 @@
+         params = {'photo':photo_id}
+         if thumb:
+             params['thumb'] = 1
+-        return app.api.call('/api/friend-media',params,raw=True)
++        return app.social_read('/api/friend-media',params,raw=True)
+     def open_image():
+         def fetch(variant, callback, user_action):
+             if variant != 'get' or not user_action:
+@@ -88,7 +88,7 @@
+                     return
+                 delivered = True
+                 callback(raw, err)
+-            app.cached_job('image:moment:'+photo_id,lambda:image(False),done)
++            app.cached_job('image:moment:'+photo_id,lambda:image(False),done,async_cache=True,pool=app.media_pool,priority=5)
+         dialog = PhotoDialog(
+             app, cached_thumb=lambda: thumb_raw, fetch=fetch, decode=image_from,
+             save=lambda parent, raw: save_photo(parent, raw, photo_id), spinner_factory=Spinner)
+@@ -101,7 +101,7 @@
+         return g
+     def show(raw,e):
+         nonlocal thumb_raw
+-        if e:
++        if e or not isValid(g):
+             return
+         pix = image_from(raw)
+         if not pix.isNull():
+@@ -111,7 +111,7 @@
+             g.setIcon(QIcon(pix))
+             g.setIconSize(pix.size())
+             g.setText('')
+-    app.cached_job('thumb:moment:'+photo_id,lambda:image(True),show)
++    app.cached_job('thumb:moment:'+photo_id,lambda:image(True),show,async_cache=True,pool=app.media_pool,priority=0)
+     return g
+ 
+ def moment_comment(app, parent, rows, layout):
+--- a/app/version.txt
++++ b/app/version.txt
+@@ -1 +1 @@
+-0.4.35
++0.4.36
+--- a/README-Source.txt
++++ b/README-Source.txt
+@@ -1,4 +1,5 @@
+-潼Chat 0.4.35 Windows 源码。此源码包不含嵌入式 Python、FFmpeg EXE 和语音 DLL；这些文件见对应的完整 Windows 更新包。
++潼Chat 0.4.36 Windows 源码。此源码包不含嵌入式 Python、FFmpeg EXE 和语音 DLL；这些文件见对应的完整 Windows 更新包。
++本版优化 Windows 社交页：首屏五条合并请求，主页三个只读接口并行，缓存与媒体队列后台处理，保留现有登录续期及交易串行机制。合成网络延迟和真实 Qt 入口测试通过，未 Windows 真机验收。
+ 本版使用真实圆角窗体区域，恢复窗口时裁切四角，最大化时撤销；使用透明圆润猫耳品牌图标。
+ 本版由 0.4.33 继续开发，优化原生窗口标题栏、三栏分割线与卡片圆角，删除浅色缝隙，保留键盘焦点描边和窗口拖动、缩放操作，Windows 11 优先使用系统 DWM 圆角。原先 0.4.33 版本，统一少女系淡粉、淡紫、浅蓝界面配色与深紫文字、AI 小助手头像同步；保留游戏牌色/胜负、潼币与警告等语义颜色，本版统一窗口标题、任务栏、托盘、桌面快捷方式与安装器的用户确认最终淡紫猫耳「潼」字大图标 Logo（原图 SHA-256：052d57c042eeefd13dbbd087c0bf91587226676859ca6e1bd7e84c7de5a54b3d）；同时统一版本显示和更新检查读取 version.txt，防止重复升级。更新六款联机小游戏界面、斗地主滑选/提示/特效、联机断线重连/托管/超时判负及退出确认，保留原生轻应用与 PDF 转 Word。联机新规则需配套服务器部署。
+ 运行：使用同版本完整包的运行库，或在开发环境安装 PySide6、PyMuPDF、Pillow、python-docx、pdfplumber 等依赖。入口为 app/launch.py。

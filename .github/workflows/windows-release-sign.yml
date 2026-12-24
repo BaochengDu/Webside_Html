@@ -10,6 +10,11 @@ on:
         description: Independently verified SHA-256 of the official ZIP
         required: true
         type: string
+      tokyo_mirror:
+        description: Use the byte-verified official Tokyo download mirror instead of GitHub
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -28,6 +33,7 @@ jobs:
         env:
           RELEASE_VERSION: ${{ inputs.version }}
           ARCHIVE_SHA: ${{ inputs.archive_sha256 }}
+          TOKYO_MIRROR: ${{ inputs.tokyo_mirror }}
         run: |
           set -euo pipefail
           [[ $RELEASE_VERSION =~ ^(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})$ && $ARCHIVE_SHA =~ ^[0-9a-f]{64}$ ]] || exit 2
@@ -36,6 +42,15 @@ jobs:
           url="https://github.com/BaochengDu/Webside_Html/releases/download/tongchat-windows-v$RELEASE_VERSION/TongChat-Windows-x64-$RELEASE_VERSION.zip"
           curl --fail --silent --show-error --location --max-redirs 2 --proto '=https' --proto-redir '=https' --max-time 160 --max-filesize 367001600 -o "$d/package.zip" "$url"
           printf '%s  %s\n' "$ARCHIVE_SHA" "$d/package.zip" | sha256sum --check --status
+          if [[ "$TOKYO_MIRROR" == "true" ]]; then
+            mirror="https://duyuetong.com/windows-release/TongChat-Windows-x64-$RELEASE_VERSION.zip"
+            # The original GitHub asset has already been verified. No redirect,
+            # alternative host, arbitrary input URL, or changed bytes permitted.
+            curl --fail --silent --show-error --proto '=https' --max-time 160 --max-filesize 367001600 -o "$d/mirror.zip" "$mirror"
+            printf '%s  %s\n' "$ARCHIVE_SHA" "$d/mirror.zip" | sha256sum --check --status
+            cmp --silent "$d/package.zip" "$d/mirror.zip"
+            url="$mirror"
+          fi
           export VERIFIED_DIR="$d" PACKAGE_URL="$url"
           python3 - <<'PY'
           import json, os, pathlib, re, zipfile
