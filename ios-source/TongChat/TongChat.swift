@@ -319,10 +319,101 @@ struct ThreadsView: View {
         }.task{while !Task.isCancelled{await store.refresh();try? await Task.sleep(for:.seconds(20))}}
     }
 }
+enum ContactDirectoryOrder {
+    private static let locale = Locale(identifier: "zh_Hans_CN")
+    static func key(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (trimmed.applyingTransform(.toLatin, reverse: false) ?? trimmed)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: locale)
+            .uppercased(with: locale)
+    }
+    static func section(_ name: String) -> String {
+        guard let first = key(name).unicodeScalars.first, (65...90).contains(first.value) else { return "#" }
+        return String(first)
+    }
+    static func matches(nickname: String, username: String, query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return true }
+        if nickname.localizedCaseInsensitiveContains(q) || username.localizedCaseInsensitiveContains(q) { return true }
+        return key(nickname).replacingOccurrences(of: " ", with: "").contains(key(q).replacingOccurrences(of: " ", with: ""))
+    }
+    static func precedes(_ lhs: Contact, _ rhs: Contact) -> Bool {
+        let a = key(lhs.nickname), b = key(rhs.nickname)
+        if a != b { return a < b }
+        return lhs.username < rhs.username
+    }
+}
 struct ContactsView: View {
-    @ObservedObject var store:Store
-    @State private var search=""
-    var body:some View {NavigationStack{List{if store.contacts.isEmpty{ContentUnavailableView("暂无好友",systemImage:"person.2",description:Text("好友与其他端同步。"))};ForEach(store.contacts.filter{search.isEmpty || $0.nickname.localizedCaseInsensitiveContains(search) || $0.username.localizedCaseInsensitiveContains(search)}){c in NavigationLink{NativeProfile(store:store,handle:c.username)}label:{HStack{Avatar(name:c.nickname,username:c.username);VStack(alignment:.leading){Text(c.nickname).foregroundStyle(themeInk).font(.headline);Text("@"+c.username).font(.caption).foregroundStyle(.secondary)};Spacer();Image(systemName:"chevron.right").font(.caption).foregroundStyle(.secondary)}}.buttonStyle(.plain).listRowBackground(themeSurface)}}.tongThemeList().navigationTitle("通讯录").searchable(text:$search,prompt:"搜索好友").refreshable{await store.refresh()}}}
+    @ObservedObject var store: Store
+    @State private var search = ""
+    private var filtered: [Contact] {
+        store.contacts.filter { ContactDirectoryOrder.matches(nickname: $0.nickname, username: $0.username, query: search) }
+            .sorted(by: ContactDirectoryOrder.precedes)
+    }
+    private var sections: [(letter: String, contacts: [Contact])] {
+        let groups = Dictionary(grouping: filtered) { ContactDirectoryOrder.section($0.nickname) }
+        return groups.keys.sorted { a, b in
+            if a == "#" { return false }
+            if b == "#" { return true }
+            return a < b
+        }.map { (letter: $0, contacts: groups[$0] ?? []) }
+    }
+    private var showHelper: Bool { ContactDirectoryOrder.matches(nickname: "AI 小助手", username: "AI helper", query: search) }
+    private var showBowen: Bool { ContactDirectoryOrder.matches(nickname: "AI Bowen 分身", username: "Bowen", query: search) }
+    var body: some View {
+        NavigationStack {
+            List {
+                if showHelper || showBowen {
+                    Section("AI 置顶") {
+                        if showHelper {
+                            NavigationLink {
+                                AIConversation(store: store, isAvatar: false).toolbar(.hidden, for: .tabBar)
+                            } label: {
+                                AIEntryRow(model: store.aiState(false), title: "AI 小助手", symbol: "sparkles", color: plum)
+                            }.listRowBackground(themeSurface)
+                        }
+                        if showBowen {
+                            NavigationLink {
+                                AIConversation(store: store, isAvatar: true).toolbar(.hidden, for: .tabBar)
+                            } label: {
+                                AIEntryRow(model: store.aiState(true), title: "AI Bowen 分身", symbol: "person.crop.circle.fill", color: themePink)
+                            }.listRowBackground(themeSurface)
+                        }
+                    }
+                }
+                if sections.isEmpty {
+                    Section("好友") {
+                        if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            ContentUnavailableView("暂无好友", systemImage: "person.2", description: Text("好友与其他端同步。"))
+                        } else if !showHelper && !showBowen {
+                            ContentUnavailableView.search(text: search)
+                        }
+                    }.listRowBackground(themeSurface)
+                }
+                ForEach(sections, id: \.letter) { group in
+                    Section(group.letter) {
+                        ForEach(group.contacts) { c in
+                            NavigationLink {
+                                NativeProfile(store: store, handle: c.username)
+                            } label: {
+                                HStack {
+                                    Avatar(name: c.nickname, username: c.username)
+                                    VStack(alignment: .leading) {
+                                        Text(c.nickname).foregroundStyle(themeInk).font(.headline)
+                                        Text("@" + c.username).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                }.padding(.vertical, 4)
+                            }.listRowBackground(themeSurface)
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped).tongThemeList().navigationTitle("通讯录")
+            .searchable(text: $search, prompt: "搜索好友或 AI")
+            .refreshable { await store.refresh() }
+        }
+    }
 }
 struct RootView:View{
     @StateObject private var store=Store()
