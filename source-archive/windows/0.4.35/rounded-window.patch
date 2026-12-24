@@ -1,0 +1,134 @@
+--- a/app/window_shell.py
++++ b/app/window_shell.py
+@@ -1,13 +1,13 @@
+-"""Polished native Qt shell: seamless panes and optional Windows 11 DWM corners.
++"""Polished native Qt shell with actual rounded native window regions.
+ 
+-No transparent/layered native window, masks, or native hit-test replacement.
++The outer window mask removes corner pixels rather than merely painting them.
+ Existing Qt system move and edge-resize paths retain ownership of interaction.
+ """
+ import ctypes
+ import sys
+-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
++from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QRectF
+ from shiboken6 import isValid
+-from PySide6.QtGui import QColor, QPainter, QPalette
++from PySide6.QtGui import QColor, QPainter, QPalette, QPainterPath, QRegion
+ from PySide6.QtWidgets import QSplitter, QSplitterHandle
+ 
+ def shell_colors(dark=False):
+@@ -72,39 +72,60 @@
+         palette.setColor(role,QColor(colors[key]))
+     widget.setPalette(palette)
+ 
++def rounded_window_region(width,height,radius=18):
++    """A real window silhouette in Qt logical coordinates."""
++    if width<=0 or height<=0:return QRegion()
++    radius=min(radius,width/2,height/2)
++    path=QPainterPath()
++    path.addRoundedRect(QRectF(0,0,width,height),radius,radius)
++    return QRegion(path.toFillPolygon().toPolygon())
++
+ class NativeCorners(QObject):
+-    """Ask Windows 11 DWM for rounding without changing Qt's window flags.
++    """Enforce the shape even for frameless windows where DWM ignores hints.
+ 
+-    DWM may decline rounding for a particular GPU/RDP configuration; the
+-    correctly colored rectangular fallback continues to resize normally.
++    A restored window has no pixels or hit surface outside the rounded region.
++    Maximize/fullscreen clear the clip so the whole screen is usable.
+     """
+     def __init__(self,window):
+         super().__init__(window)
+         self.window=window
+         self.dark=False
+         self.applied=False
++        self._last_geometry=None
+         window.installEventFilter(self)
+     def set_theme(self,dark):
+         self.dark=dark
+         if self.window.isVisible():self.apply()
+     def eventFilter(self,obj,event):
+-        if sys.platform=='win32' and isValid(self.window) and event.type() in (QEvent.Type.Show,QEvent.Type.WindowStateChange,QEvent.Type.WinIdChange):
+-            if self.window.isVisible():QTimer.singleShot(0,self,self.apply)
++        if isValid(self.window) and event.type() in (QEvent.Type.Show,QEvent.Type.Resize,QEvent.Type.WindowStateChange,QEvent.Type.WinIdChange):
++            if self.window.isVisible():
++                if event.type()==QEvent.Type.WinIdChange:self._last_geometry=None
++                # Resize must update synchronously; show/restore also gets a
++                # deferred update after the platform has changed window states.
++                self.apply()
++                if event.type()!=QEvent.Type.Resize:QTimer.singleShot(0,self,self.apply)
+         return False
+     def apply(self):
++        if not isValid(self.window) or not self.window.isVisible() or not self.window.windowHandle():return
++        full=self.window.isMaximized() or self.window.isFullScreen()
++        geometry=(self.window.width(),self.window.height(),full)
++        if geometry!=self._last_geometry:
++            self._last_geometry=geometry
++            if full:self.window.clearMask()
++            else:self.window.setMask(rounded_window_region(*geometry[:2]))
++            self.applied=not full and not self.window.mask().isEmpty()
++        # Keep optional native border coloring; the region itself guarantees
++        # clipped corners rather than relying on Windows 11's eligibility rules.
+         if sys.platform!='win32' or sys.getwindowsversion().build<22000:return
+-        if not isValid(self.window) or not self.window.isVisible() or not self.window.windowHandle():return
+         try:
+             fn=ctypes.windll.dwmapi.DwmSetWindowAttribute
+             fn.argtypes=(ctypes.c_void_p,ctypes.c_uint,ctypes.c_void_p,ctypes.c_uint)
+             fn.restype=ctypes.c_long
+             hwnd=ctypes.c_void_p(int(self.window.winId()))
+-            # DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND / ROUND.
+-            value=ctypes.c_int(1 if self.window.isMaximized() or self.window.isFullScreen() else 2)
+-            self.applied=fn(hwnd,33,ctypes.byref(value),ctypes.sizeof(value))==0
++            value=ctypes.c_int(1) # avoid a second incompatible DWM clip
++            fn(hwnd,33,ctypes.byref(value),ctypes.sizeof(value))
+             c=QColor(shell_colors(self.dark)['line'])
+             border=ctypes.c_uint32(c.red()|(c.green()<<8)|(c.blue()<<16))
+-            # DWMWA_BORDER_COLOR is optional, even when corners are available.
+             fn(hwnd,34,ctypes.byref(border),ctypes.sizeof(border))
+         except (AttributeError,OSError,ValueError):
+-            self.applied=False
++            pass
+--- a/app/theme.py
++++ b/app/theme.py
+@@ -21,7 +21,7 @@
+ QWidget {{color:{fg};font-family:'Microsoft YaHei UI','Noto Sans CJK SC';font-size:14px;}}
+ QMainWindow,#Root,QDialog,QMenu {{background:{bg};}}
+ #Root {{background:{shell_line};border:0;}}
+-#WindowBar {{background:{title};border-top-left-radius:10px;border-top-right-radius:10px;border-bottom:1px solid {shell_line};}}
++#WindowBar {{background:{title};border-top-left-radius:17px;border-top-right-radius:17px;border-bottom:1px solid {shell_line};}}
+ #WindowName {{font-size:14px;font-weight:700;}}
+ #ProfileBalance {{background:{shallow};border:1px solid {line};border-radius:9px;}}
+ #ProfileBalanceAmount {{font-weight:650;}}
+--- a/app/version.txt
++++ b/app/version.txt
+@@ -1 +1 @@
+-0.4.34
++0.4.35
+--- a/qa/test_0434_shell_qt.py
++++ b/qa/test_0434_shell_qt.py
+@@ -51,7 +51,11 @@
+     w=App(api=API(),autoplay=False)
+     w.timer.stop();w.fast_chat_timer.stop();w.travel_cleanup.stop()
+     w.show();app.processEvents()
+-    new=APP_VERSION=='0.4.34'
++    from window_shell import rounded_window_region
++    r=rounded_window_region(835,545)
++    assert not r.contains(QPoint(0,0)) and not r.contains(QPoint(834,544)) and r.contains(QPoint(417,0))
++    assert w.mask().contains(QPoint(100,0)) and not w.mask().contains(QPoint(0,0))
++    new=APP_VERSION in ('0.4.34','0.4.35')
+     for mode in ('light','dark'):
+         w.settings.setValue('theme',mode);w.apply_theme();fixture_profile(w)
+         for width,height in ((835,545),(1250,805),(1580,875)):
+@@ -81,8 +85,10 @@
+                 QTest.keyClick(b,Qt.Key.Key_Space);assert called;b.close()
+             w.grab().save(str(out/f'keyboard-{mode}.png'))
+             normal=w.size();w.maximize();app.processEvents();assert w.isMaximized()
++            assert w.mask().isEmpty()
+             assert all(not h.isVisible() for h in w.resize_edges.handles)
+             w.maximize();app.processEvents();assert not w.isMaximized()
++            assert not w.mask().isEmpty() and not w.mask().contains(QPoint(0,0))
+             assert any(h.isVisible() for h in w.resize_edges.handles)
+             assert w.maximize_button.text()=='□'
+         # Discover native rows and cards must not regress.

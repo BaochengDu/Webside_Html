@@ -14,7 +14,7 @@ function init(){
   const button=document.createElement('button');button.type='button';button.id='bowen-help-launch';
   const hubName=supportOnly?'AI 小助手':'消息中心';
   button.title=hubName;button.setAttribute('aria-label','打开'+hubName);button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','bowen-help-panel');
-  const brand=document.createElement('img');brand.src="/image/brand/bowen-180.png?v=20261223-logo";brand.alt='';brand.decoding='async';brand.width=44;brand.height=44;
+  const brand=document.createElement('img');brand.src="/image/brand/bowen-180.png?v=20261224-rounded";brand.alt='';brand.decoding='async';brand.width=44;brand.height=44;
   button.append(brand);
   const panel=document.createElement('section');panel.id='bowen-help-panel';panel.hidden=true;panel.setAttribute('aria-label',hubName);
   const header=document.createElement('div');header.className='bowen-help-title';
@@ -28,7 +28,7 @@ function init(){
   standalone.textContent='↗';standalone.target='_blank';standalone.rel='noopener';
   standalone.title='在新页面打开';standalone.setAttribute('aria-label',standalone.title);
   const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','关闭消息中心');header.append(title,peerHeader,standalone,close);
-  const defs=[['AI 小助手','/site-help.html','/image/brand/bowen-180.png?v=20261223-logo'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
+  const defs=[['AI 小助手','/site-help.html','/image/brand/bowen-180.png?v=20261224-rounded'],['Bowen 分身 · AI','/ai-avatar.html','/image/touxiang.png'],['发起聊天','/direct-messages.html',null]];
   let active=!supportOnly&&query.get('chat')==='avatar'?1:0, selected=null, peers=[], menuSerial=0, lastList=0, listBusy=false;
   window.addEventListener('pageshow',event=>{if(event.persisted&&!supportOnly){peers=[];lastList=0;void refreshPeers();}});
   const peerList=document.createElement('div');peerList.className='bowen-help-real';
